@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comms Delay</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;700&display=swap">
+<style>
+:root{--bg:#04090d;--panel:#07141b;--line:#1b6b80;--cyan:#4fd8ff;--amber:#ffb347;--dim:#5f8794;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--cyan);font-family:'Share Tech Mono',ui-monospace,monospace;padding:14px;max-width:760px;margin-inline:auto}
+h1{font:700 20px 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-transform:uppercase}
+.sub{color:var(--dim);font-size:12px;margin-bottom:12px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:12px;position:relative;
+clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.panel h2{font:500 12px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
+.tr{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;padding:5px 0;border-bottom:1px dashed #12394a;font-size:13px;align-items:baseline}
+.tr:last-child{border:0}.tr.h{color:var(--dim);font-size:10px;letter-spacing:.12em}
+.tr span:not(:first-child){text-align:right;color:var(--amber)}.tr.h span:not(:first-child){color:var(--dim)}
+.tr .rt{font:700 18px 'Rajdhani',sans-serif}
+.nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
+svg{width:100%;height:auto;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,input{background:transparent;color:var(--cyan);border:1px solid var(--line);font:inherit;font-size:12px;padding:6px 8px}
+button:active,button.on{background:var(--line);color:#fff}
+.note{color:var(--dim);font-size:11px;line-height:1.4;margin-top:6px}
+</style>
+</head>
+<body>
+<h1 id="ttl">Comms Delay</h1>
+<div class="sub" id="clock">—</div>
+
+<div class="panel"><h2>Schematic (not to scale)</h2>
+<svg viewBox="0 0 340 340" id="map"></svg></div>
+
+<div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div></div>
+
+<div class="panel"><h2>Orbital positions</h2><div id="pos"></div></div>
+
+<div class="panel"><h2>Time control / validation</h2>
+<div class="ctl">
+<button id="live" class="on">LIVE</button>
+<button id="ecc" class="on">ECC CORRECTION: ON</button>
+<input type="datetime-local" id="dt">
+</div>
+<div class="ctl" style="margin-top:6px">
+<button data-d="2003-08-27T00:00" data-x="Mars closest approach: ~0.37 AU, round trip ~6m 12s">Mars close 2003-08-27</button>
+<button data-d="2012-01-31T00:00" data-x="Eros closest approach: ~0.18 AU, round trip ~3m">Eros close 2012-01-31</button>
+<button data-d="2009-02-25T00:00" data-x="Ceres closest approach: ~1.58 AU, round trip ~26m">Ceres close 2009-02-25</button>
+<button data-d="2022-09-26T00:00" data-x="Jupiter closest approach: ~3.95 AU, round trip ~1h 06m">Jupiter close 2022-09-26</button>
+<button data-d="2003-12-31T00:00" data-x="Saturn opposition (near closest): ~8.1 AU, round trip ~2h 14m">Saturn close 2003-12-31</button>
+<button data-d="2025-11-05T22:00" data-x="Luna perigee: ~357,000 km, round trip ~2.38 s">Luna perigee 2025-11-05</button>
+<button data-d="2025-01-16T00:00" data-x="Mars opposition: ~0.64 AU, round trip ~10m 40s">Mars opp 2025-01-16</button>
+<button data-d="2026-01-09T00:00" data-x="Mars solar conjunction: ~2.6 AU, round trip ~43m">Mars conj 2026-01-09</button>
+</div>
+<div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
+<div class="note" id="exp" style="color:var(--amber)"></div>
+<div class="note">Δ = target angle minus Earth angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+</div>
+
+<script>
+// Circular orbit + optional eccentricity correction.
+// L0 mean longitude at J2000 (deg), P period (d), r semi-major axis (AU), e eccentricity, w longitude of perihelion (deg), vr = schematic radius
+const BODIES={
+  earth:{L0:100.46,P:365.256,r:1.0,e:0.0167,w:102.94,col:'#4fd8ff',vr:28},
+  mars:{L0:355.45,P:686.980,r:1.524,e:0.0934,w:336.04,col:'#ff7a4f',vr:60},
+  eros:{L0:180.83,P:643.12,r:1.458,e:0.2228,w:123.14,i:10.828,om:304.32,col:'#e6a8ff',vr:44}, // 3D: i, om = inclination, ascending node
+  ceres:{L0:161.1,P:1681.6,r:2.767,e:0.0758,w:153.9,col:'#b6f08a',vr:86},
+  jupiter:{L0:34.40,P:4332.59,r:5.2026,e:0.0484,w:14.75,col:'#ffd27a',vr:114},
+  saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142}
+};
+const TARGETS=['mars','eros','ceres','jupiter','saturn'];
+const LUNA='#c8cdd0';
+// Earth–Moon distance (km): main periodic terms of Meeus' lunar theory (accurate to roughly ±100 km)
+function lunaKm(days){
+  const T=days/36525, d=x=>rad(((x%360)+360)%360);
+  const D=d(297.8501921+445267.1114034*T), M=d(357.5291092+35999.0502909*T),
+        Mp=d(134.9633964+477198.8675055*T), F=d(93.2720950+483202.0175233*T);
+  return 385000.56-20905.355*Math.cos(Mp)-3699.111*Math.cos(2*D-Mp)-2955.968*Math.cos(2*D)
+    -569.925*Math.cos(2*Mp)+48.888*Math.cos(M)-3.149*Math.cos(2*F)+246.158*Math.cos(2*D-2*Mp)
+    -152.138*Math.cos(2*D-M-Mp)-170.733*Math.cos(2*D+Mp)-204.586*Math.cos(2*D-M)
+    -129.620*Math.cos(Mp-M)+108.743*Math.cos(D)+104.755*Math.cos(Mp+M);
+}
+const AU_KM=149597870.7, C=299792.458, J2000=Date.UTC(2000,0,1,12,0,0);
+const $=id=>document.getElementById(id), rad=d=>d*Math.PI/180;
+let useEcc=true, fixed=null;
+
+function position(b,days){
+  const L=((b.L0+360*days/b.P)%360+360)%360;
+  let th=L, r=b.r;
+  if(useEcc){ // solve Kepler's equation for the true anomaly and radius
+    const e=b.e, M=rad(L-b.w);
+    let E=M; for(let k=0;k<8;k++)E=M+e*Math.sin(E);
+    const nu=2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));
+    r=b.r*(1-e*Math.cos(E));
+    th=((b.w+nu*180/Math.PI)%360+360)%360;
+  }
+  // tilt out of the ecliptic (i=0 and om=0 for the flat planets)
+  const i=rad(b.i||0), O=rad(b.om||0), u=rad(th)-O;
+  const x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i));
+  const y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i));
+  const z=r*Math.sin(u)*Math.sin(i);
+  return {th:((Math.atan2(y,x)*180/Math.PI)%360+360)%360,x,y,z};
+}
+function fmtTime(s){
+  s=Math.round(s);
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  return h?h+'h '+String(m).padStart(2,'0')+'m':m+'m '+String(r).padStart(2,'0')+'s';
+}
+const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
+
+let origin='earth';
+const COL=k=>k==='luna'?LUNA:BODIES[k].col;
+const ORDER=['luna','earth','mars','eros','ceres','jupiter','saturn'];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
+const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
+const wrap=a=>((a+180)%360+360)%360-180;
+
+function compute(date){
+  const days=(date.getTime()-J2000)/86400000, P={};
+  for(const k in BODIES)P[k]=position(BODIES[k],days);
+  const lk=lunaKm(days);
+  // Luna has no orbit of its own here: it sits at Earth's heliocentric position
+  const pos=k=>k==='luna'?P.earth:P[k];
+  const so=origin==='luna'?'earth':origin; // schematic origin
+  const km=k=>{
+    if((origin==='luna'&&k==='earth')||(origin==='earth'&&k==='luna'))return lk;
+    return dist(pos(origin),pos(k))*AU_KM;
+  };
+  const name=origin.toUpperCase();
+  $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
+  document.title='Comms Delay // '+name;
+  $('hdr').textContent='From '+origin+' → targets';
+  $('clock').textContent='T = '+date.toISOString().replace('T',' ').slice(0,19)+' UTC  //  '+(fixed?'FIXED':'LIVE')+'  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
+  let t='<div class="tr h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
+  let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
+  const rts={};
+  for(const k of ORDER){
+    if(k===origin)continue;
+    const d=km(k), ow=d/C; rts[k]=ow*2;
+    t+=`<div class="tr"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)}</span></div>`;
+  }
+  for(const k in BODIES)p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)));
+  $('targets').innerHTML=t; $('pos').innerHTML=p;
+  draw(P,rts,so);
+}
+function row(k,q,d){
+  return `<div class="tr pos"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
+}
+function draw(P,rts,so){
+  const cx=170,cy=170,pt=k=>[cx+BODIES[k].vr*Math.cos(rad(P[k].th)),cy-BODIES[k].vr*Math.sin(rad(P[k].th))];
+  const [ox,oy]=pt(so); let s='';
+  for(const k in BODIES)s+=`<circle cx="${cx}" cy="${cy}" r="${BODIES[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/><circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#ffb347" opacity=".4"/>`;
+  for(const k in BODIES){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${BODIES[k].col}" stroke-opacity=".55"/>`;}
+  const F='font-family="Share Tech Mono,monospace" font-size="9"';
+  for(const k in BODIES){
+    const [x,y]=pt(k), c=BODIES[k].col, right=x<=cx+10, me=k===so;
+    const lab=me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'');
+    s+=`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/><circle cx="${x}" cy="${y}" r="${me?12:8}" fill="none" stroke="${c}" stroke-width="${me?1.8:1}"/>`+
+       `<text x="${right?x+(me?16:11):x-(me?16:11)}" y="${y+3}" fill="${c}" text-anchor="${right?'start':'end'}" ${F}>${lab}</text>`;
+  }
+  $('map').innerHTML=s;
+}
+$('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
+const tick=()=>compute(fixed||new Date());
+$('live').onclick=()=>{$('exp').textContent='';fixed=null;$('live').classList.add('on');tick();};
+$('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('ecc').textContent='ECC CORRECTION: '+(useEcc?'ON':'OFF');tick();};
+function setFixed(d){fixed=d;$('live').classList.remove('on');tick();}
+$('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(new Date(e.target.value+':00Z'));};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
+tick(); setInterval(()=>{if(!fixed)tick();},1000);
+</script>
+</body>
+</html>
