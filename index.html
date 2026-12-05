@@ -28,6 +28,7 @@ summary:hover{color:var(--cyan)}
 .step{display:inline-flex;align-items:stretch;border:1px solid var(--line)}
 .step button{border:0;padding:6px 10px;font-size:14px;line-height:1}
 .step i{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
+.tr.sep{border-top:2px solid var(--line);padding-top:7px;margin-top:3px}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -42,8 +43,8 @@ button:active,button.on{background:var(--line);color:#fff}
 <div class="sub" id="clock">—</div>
 
 <div class="panel" style="padding:10px 2px 8px"><h2 style="padding-left:10px">Schematic (not to scale)</h2>
-<svg viewBox="0 0 340 340" id="map"></svg>
-<div class="ctl" style="margin:4px 0 0 10px"><button id="sc">SCALE: EVEN</button></div></div>
+<div style="overflow:hidden"><svg viewBox="0 0 340 340" id="map"></svg></div>
+<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><button id="vw" style="display:none">VIEW: SOLAR</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div></div>
 
@@ -63,13 +64,13 @@ button:active,button.on{background:var(--line);color:#fff}
 <button data-d="2009-02-25T00:00" data-x="Ceres closest approach: ~1.58 AU, round trip ~26m">Ceres close 2009-02-25</button>
 <button data-d="2022-09-26T00:00" data-x="Jupiter closest approach: ~3.95 AU, round trip ~1h 06m">Jupiter close 2022-09-26</button>
 <button data-d="2003-12-31T00:00" data-x="Saturn opposition (near closest): ~8.1 AU, round trip ~2h 14m">Saturn close 2003-12-31</button>
-<button data-d="2025-11-05T22:00" data-x="Luna perigee: ~357,000 km, round trip ~2.38 s">Luna perigee 2025-11-05</button>
+<button data-d="2025-11-05T22:00" data-x="Luna perigee: real ~357,000 km (round trip ~2.38 s); the simple orbit model reads ~2% high">Luna perigee 2025-11-05</button>
 <button data-d="2025-01-16T00:00" data-x="Mars opposition: ~0.64 AU, round trip ~10m 40s">Mars opp 2025-01-16</button>
 <button data-d="2026-01-09T00:00" data-x="Mars solar conjunction: ~2.6 AU, round trip ~43m">Mars conj 2026-01-09</button>
 </div>
 <div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. ECC correction (eccentricity) ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion; OFF treats every orbit as a perfect circle at constant speed. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Moons orbit their planets with the same model (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second. ECC correction (eccentricity) ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion; OFF treats every orbit as a perfect circle at constant speed. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
 </details>
 <div class="ctl" style="margin-top:6px"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
 </div>
@@ -89,7 +90,27 @@ const BODIES={
   saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142}
 };
 const TARGETS=['mars','eros','ceres','jupiter','saturn'];
-const LUNA='#c8cdd0';
+// Jupiter's Galilean moons: same orbit model, positions are offsets from Jupiter (r in AU)
+const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases are approximate
+ luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,wd:0.1114,col:'#c8cdd0',vr:0},
+ phobos:{p:'mars',L0:215.20,P:0.31891,r:0.00006267,e:0.015,w:25.50,wd:0,col:'#d9a98f',vr:0},
+ deimos:{p:'mars',L0:259.30,P:1.26244,r:0.00015680,e:0.0003,w:54.30,wd:0,col:'#a8c9bc',vr:0},
+ io:{p:'jupiter',L0:20.00,P:1.769138,r:0.00281956,e:0.004,w:49.10,wd:0,col:'#ffe14d',vr:0},
+ europa:{p:'jupiter',L0:214.40,P:3.551181,r:0.00448603,e:0.009,w:229.00,wd:0,col:'#d9ecff',vr:0},
+ ganymede:{p:'jupiter',L0:221.60,P:7.154553,r:0.00715518,e:0.001,w:256.80,wd:0,col:'#d2a679',vr:0},
+ callisto:{p:'jupiter',L0:80.30,P:16.689017,r:0.01258507,e:0.007,w:352.90,wd:0,col:'#a9b4c8',vr:0},
+ titan:{p:'saturn',L0:168.60,P:15.945421,r:0.00816790,e:0.029,w:156.90,wd:0,col:'#ffb347',vr:0},
+ rhea:{p:'saturn',L0:209.50,P:4.5175,r:0.00352411,e:0.001,w:178.00,wd:0,col:'#d4dde8',vr:0},
+ iapetus:{p:'saturn',L0:55.80,P:79.3215,r:0.02380849,e:0.028,w:341.00,wd:0,col:'#b9a2ea',vr:0},
+ phoebe:{p:'saturn',L0:21.00,P:-550.304,r:0.08642770,e:0.164,w:73.00,wd:0,col:'#8fd9a8',vr:0}
+};
+const MOON_KEYS=Object.keys(MOONS);
+const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
+const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
+const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN'};
+const SYS_SETS={};
+const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
+let viewMode='solar', lastView='solar', solarPos=[170,170]; // solarPos = selected body's spot on the solar diagram
 // Earth–Moon distance (km): main periodic terms of Meeus' lunar theory (accurate to roughly ±100 km)
 function lunaKm(days){
   const T=days/36525, d=x=>rad(((x%360)+360)%360);
@@ -108,11 +129,11 @@ function position(b,days){
   const L=((b.L0+360*days/b.P)%360+360)%360;
   let th=L, r=b.r;
   if(useEcc){ // solve Kepler's equation for the true anomaly and radius
-    const e=b.e, M=rad(L-b.w);
+    const e=b.e, w=b.w+(b.wd||0)*days, M=rad(L-w);
     let E=M; for(let k=0;k<8;k++)E=M+e*Math.sin(E);
     const nu=2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));
     r=b.r*(1-e*Math.cos(E));
-    th=((b.w+nu*180/Math.PI)%360+360)%360;
+    th=((w+nu*180/Math.PI)%360+360)%360;
   }
   // tilt out of the ecliptic (i=0 and om=0 for the flat planets)
   const i=rad(b.i||0), O=rad(b.om||0), u=rad(th)-O;
@@ -129,8 +150,8 @@ function fmtTime(s){
 const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 
 let origin='earth', scaleMode='even';
-const COL=k=>k==='luna'?LUNA:BODIES[k].col;
-const ORDER=['luna','venus','earth','mars','eros','ceres','jupiter','saturn'];
+const COL=k=>(BODIES[k]||MOONS[k]).col;
+const ORDER=['venus','earth','mars','eros','ceres','jupiter','saturn'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
@@ -140,20 +161,23 @@ const wrap=a=>((a+180)%360+360)%360-180;
 function distsAt(days){
   const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
-  const lk=lunaKm(days), out={};
-  // Luna has no orbit of its own here: it sits at Earth's heliocentric position
-  const pos=k=>k==='luna'?P.earth:P[k];
-  for(const k of ORDER){
+  for(const k in MOONS)P[k]=position(MOONS[k],days); // moons: offset from their parent
+  const out={};
+  const pos=k=>{const m=MOONS[k];return m?{x:P[m.p].x+P[k].x,y:P[m.p].y+P[k].y,z:P[m.p].z+P[k].z}:P[k];};
+  for(const k of [...ORDER,...MOON_KEYS]){
     if(k===origin)continue;
-    out[k]=((origin==='luna'&&k==='earth')||(origin==='earth'&&k==='luna'))?lk:dist(pos(origin),pos(k))*AU_KM;
+    out[k]=dist(pos(origin),pos(k))*AU_KM;
   }
   return {P,out};
 }
 function compute(date){
   const days=(date.getTime()-J2000)/86400000;
   const now=distsAt(days), later=distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
-  const so=origin==='luna'?'earth':origin; // schematic origin
+  const so=MOONS[origin]?MOONS[origin].p:origin; // origin as seen on the solar diagram
   const km=k=>now.out[k];
+  const sys=sysOf(origin); // moon system you are in, or null
+  if(!sys)viewMode='solar';
+  $('vw').style.display=sys?'':'none'; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
@@ -162,34 +186,49 @@ function compute(date){
   let t='<div class="tr h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
   const rts={};
-  for(const k of ORDER){
-    if(k===origin||(k==='luna'&&origin!=='earth'))continue; // Luna is listed only when you are on Earth
+  // Jovian bodies first (when you are at Jupiter or a moon), then everything else
+  const jl=!sys?[]:origin===sys?kids(sys):[sys,...kids(sys).filter(k=>k!==origin)];
+  const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k));
+  [...jl,...rest].forEach((k,n)=>{
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
-    t+=`<div class="tr"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
-  }
-  for(const k in BODIES)p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)));
+    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
+});
+  if(sys)for(const k of kids(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
+  let first=true;
+  for(const k in BODIES){p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
   $('targets').innerHTML=t; $('pos').innerHTML=p;
   draw(P,rts,so);
 }
-function row(k,q,d){
-  return `<div class="tr pos"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
+function mrow(k,q,d){
+  const m=v=>(v*AU_KM/1e6).toFixed(2);
+  return `<div class="tr pos"><span style="color:${MOONS[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${m(q.x)}, ${m(q.y)}, ${m(q.z)} Mkm</span></div>`;
+}
+function row(k,q,d,sep){
+  return `<div class="tr pos${sep?' sep':''}"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
 }
 // Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = log of semi-major axis, 'linear' = true proportional scale
-function setVr(){
-  const ks=Object.keys(BODIES).sort((a,b)=>BODIES[a].r-BODIES[b].r), n=ks.length-1, R0=28, R1=156, amax=BODIES[ks[n]].r, amin=BODIES[ks[0]].r;
-  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*BODIES[k].r/amax:R0+(R1-R0)*Math.log(BODIES[k].r/amin)/Math.log(amax/amin);});
+function setVr(S){
+  const ks=Object.keys(S).sort((a,b)=>S[a].r-S[b].r), n=ks.length-1, R0=28, R1=156, amax=S[ks[n]].r, amin=S[ks[0]].r;
+  ks.forEach((k,i)=>{S[k].vr=(n===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*S[k].r/amax:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin);});
 }
-function draw(P,rts,so){
-  setVr();
-  const cx=170,cy=170,pt=k=>[cx+BODIES[k].vr*Math.cos(rad(P[k].th)),cy-BODIES[k].vr*Math.sin(rad(P[k].th))];
-  const [ox,oy]=pt(so); let s='';
-  for(const k in BODIES)s+=`<circle cx="${cx}" cy="${cy}" r="${BODIES[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
-  s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
-  for(const k in BODIES){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${BODIES[k].col}" stroke-opacity=".55"/>`;}
+function draw(P,rts,so0){
+  const jov=viewMode==='system', sys=sysOf(origin), SET=jov?sysSet(sys):BODIES, so=jov?origin:so0;
+  setVr(jov?Object.fromEntries(kids(sys).map(k=>[k,MOONS[k]])):BODIES);
+  const cx=170,cy=170,pt=k=>[cx+SET[k].vr*Math.cos(rad(P[k].th)),cy-SET[k].vr*Math.sin(rad(P[k].th))];
+  const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
+  if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
+    const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=SET[sys].col;
+    s+=`<line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity=".45" stroke-dasharray="7 5"/>`
+     +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
+     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${c}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
+  }
+  for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
+  if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
+  for(const k in SET){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SET[k].col}" stroke-opacity=".55"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
-  const items=Object.keys(BODIES).map(k=>{
+  const items=Object.keys(SET).map(k=>{
     const [x,y]=pt(k), me=k===so;
-    return {k,x,y,me,c:BODIES[k].col,r:me?12:8,
+    return {k,x,y,me,c:SET[k].col,r:me?12:8,
       lab:me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'')};
   });
   items.sort((a,b)=>b.me-a.me); // your own label gets first pick of position
@@ -226,7 +265,18 @@ function draw(P,rts,so){
        `<text x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text>`;
   }
   $('map').innerHTML=s;
+  if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
+    lastView=viewMode;
+    $('map').style.transformOrigin=jov?'50% 50%':solarPos.map(v=>v/3.4+'%').join(' '); // solar diagram zooms about the selected body
+    $('map').animate([{transform:`scale(${jov?0.3:3})`,opacity:0},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
+  }
 }
+$('vw').onclick=()=>{
+  const next=viewMode==='solar'?'system':'solar';
+  $('map').style.transformOrigin=next==='system'?solarPos.map(v=>v/3.4+'%').join(' '):'50% 50%';
+  const out=$('map').animate([{transform:'scale(1)',opacity:1},{transform:next==='system'?'scale(3)':'scale(0.3)',opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
+  out.onfinish=()=>{viewMode=next;tick();out.cancel();};
+};
 $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
 $('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
 const tick=()=>compute(fixed||new Date());
