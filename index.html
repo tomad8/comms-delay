@@ -81,13 +81,19 @@ button:active,button.on{background:var(--line);color:#fff}
 // Circular orbit + optional eccentricity correction.
 // L0 mean longitude at J2000 (deg), P period (d), r semi-major axis (AU), e eccentricity, w longitude of perihelion (deg), vr = schematic radius
 const BODIES={
+  mercury:{L0:252.25,P:87.969,r:0.38709927,e:0.2056,w:77.46,col:'#c9b8a0',vr:0},
   venus:{L0:181.98,P:224.701,r:0.7233,e:0.0068,w:131.60,col:'#ff9fc2',vr:20},
   earth:{L0:100.46,P:365.256,r:1.0,e:0.0167,w:102.94,col:'#4fd8ff',vr:28},
   mars:{L0:355.45,P:686.980,r:1.524,e:0.0934,w:336.04,col:'#ff7a4f',vr:60},
   eros:{L0:180.83,P:643.12,r:1.458,e:0.2228,w:123.14,i:10.828,om:304.32,col:'#e6a8ff',vr:44}, // 3D: i, om = inclination, ascending node
   ceres:{L0:161.1,P:1681.6,r:2.767,e:0.0758,w:153.9,col:'#b6f08a',vr:86},
+  vesta:{L0:233.82,P:1325.389,r:2.3615,e:0.0902,w:255.24,i:7.14,om:103.7,ring:'ceres',col:'#f0a8a0',vr:0},
+  pallas:{L0:113.58,P:1683.571,r:2.7721,e:0.2301,w:123.78,i:34.93,om:172.9181,ring:'ceres',col:'#9ad0f0',vr:0},
+  hygiea:{L0:217.59,P:2032.291,r:3.14,e:0.111,w:235.65,i:3.83,om:283.17,ring:'ceres',col:'#d0e08a',vr:0},
   jupiter:{L0:34.40,P:4332.59,r:5.2026,e:0.0484,w:14.75,col:'#ffd27a',vr:114},
-  saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142}
+  saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142},
+  uranus:{L0:313.23,P:30688.5,r:19.18916,e:0.04726,w:170.96,col:'#9be8d8',vr:0},
+  neptune:{L0:304.88,P:60190,r:30.06992,e:0.00859,w:44.97,col:'#6f8cff',vr:0}
 };
 const TARGETS=['mars','eros','ceres','jupiter','saturn'];
 // Jupiter's Galilean moons: same orbit model, positions are offsets from Jupiter (r in AU)
@@ -102,12 +108,20 @@ const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases a
  titan:{p:'saturn',L0:168.60,P:15.945421,r:0.00816790,e:0.029,w:156.90,wd:0,col:'#ffb347',vr:0},
  rhea:{p:'saturn',L0:209.50,P:4.5175,r:0.00352411,e:0.001,w:178.00,wd:0,col:'#d4dde8',vr:0},
  iapetus:{p:'saturn',L0:55.80,P:79.3215,r:0.02380849,e:0.028,w:341.00,wd:0,col:'#b9a2ea',vr:0},
- phoebe:{p:'saturn',L0:21.00,P:-550.304,r:0.08642770,e:0.164,w:73.00,wd:0,col:'#8fd9a8',vr:0}
+ phoebe:{p:'saturn',L0:21.00,P:-550.304,r:0.08642770,e:0.164,w:73.00,wd:0,col:'#8fd9a8',vr:0},
+ miranda:{p:'uranus',L0:328.70,P:1.413479,r:0.00086797,e:0.001,w:255.70,wd:0,col:'#cfe8ee',vr:0},
+ ariel:{p:'uranus',L0:203.10,P:2.520379,r:0.00127628,e:0.001,w:9.60,wd:0,col:'#d9d9e8',vr:0},
+ umbriel:{p:'uranus',L0:251.20,P:4.144177,r:0.00177801,e:0.004,w:358.20,wd:0,col:'#9aa6b8',vr:0},
+ titania:{p:'uranus',L0:281.60,P:8.705869,r:0.00291647,e:0.002,w:213.50,wd:0,col:'#e8c9b0',vr:0},
+ oberon:{p:'uranus',L0:352.60,P:13.463237,r:0.00390053,e:0.002,w:209.00,wd:0,col:'#b59fc4',vr:0},
+ triton:{p:'neptune',L0:240.70,P:-5.8792,r:0.00237169,e:0.0002,w:177.70,wd:0,col:'#f0d0e0',vr:0},
+ proteus:{p:'neptune',L0:290.10,P:1.1229,r:0.00078678,e:0.001,w:352.70,wd:0,col:'#a0a8b8',vr:0},
+ nereid:{p:'neptune',L0:214.80,P:360.133,r:0.03685814,e:0.751,w:256.30,wd:0,col:'#c8b8f0',vr:0}
 };
 const MOON_KEYS=Object.keys(MOONS);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
-const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN'};
+const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN'};
 const SYS_SETS={};
 const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
 let viewMode='solar', lastView='solar', solarPos=[170,170]; // solarPos = selected body's spot on the solar diagram
@@ -153,7 +167,7 @@ const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 
 let origin='earth', scaleMode='even';
 const COL=k=>(BODIES[k]||MOONS[k]).col;
-const ORDER=['venus','earth','mars','eros','ceres','jupiter','saturn'];
+const ORDER=['mercury','venus','earth','mars','eros','vesta','ceres','pallas','hygiea','jupiter','saturn','uranus','neptune'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
@@ -211,7 +225,8 @@ function row(k,q,d,sep){
 // Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = log of semi-major axis, 'linear' = true proportional scale
 function setVr(S){
   const ks=Object.keys(S).sort((a,b)=>S[a].r-S[b].r), n=ks.length-1, R0=28, R1=156, amax=S[ks[n]].r, amin=S[ks[0]].r;
-  ks.forEach((k,i)=>{S[k].vr=(n===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*S[k].r/amax:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin);});
+  const rings=ks.filter(k=>!S[k].ring), nr=rings.length-1; // EVEN mode: bodies with a 'ring' (belt asteroids) share that body's orbit circle
+  ks.forEach(k=>{S[k].vr=(nr===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*rings.indexOf(S[k].ring||k)/nr:scaleMode==='linear'?R1*S[k].r/amax:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin);});
 }
 function draw(P,rts,so0){
   const jov=viewMode==='system', sys=sysOf(origin), SET=jov?sysSet(sys):BODIES, so=jov?origin:so0;
