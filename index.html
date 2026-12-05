@@ -29,6 +29,14 @@ summary:hover{color:var(--cyan)}
 .step button{border:0;padding:6px 10px;font-size:14px;line-height:1}
 .step i{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
 .tr.sep{border-top:2px solid var(--line);padding-top:7px;margin-top:3px}
+.orb{grid-template-columns:.95fr 1.1fr .9fr .7fr .6fr;font-size:11px}
+.panel>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;padding:4px 0;transition:margin .28s ease}
+.panel>h2.fold::before{content:"\25BE";color:var(--cyan);display:inline-block;transition:transform .28s ease}
+.panel.collapsed>h2.fold{margin-bottom:0}
+.panel.collapsed>h2.fold::before{transform:rotate(-90deg)}
+.pbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
+.panel.collapsed>.pbody{grid-template-rows:0fr}
+.pinner{overflow:hidden;min-height:0}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -46,7 +54,8 @@ button:active,button.on{background:var(--line);color:#fff}
 <div style="overflow:hidden"><svg viewBox="0 0 340 340" id="map"></svg></div>
 <div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><button id="vw" style="display:none">VIEW: SOLAR</button></div></div>
 
-<div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div></div>
+<div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div>
+<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div></div>
 
 <div class="panel"><h2>Time control / validation</h2>
 <div class="ctl">
@@ -70,12 +79,19 @@ button:active,button.on{background:var(--line);color:#fff}
 </div>
 <div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Moons orbit their planets with the same model (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second. ECC correction (eccentricity) ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion; OFF treats every orbit as a perfect circle at constant speed. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+<div class="note">Preset reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
 </details>
-<div class="ctl" style="margin-top:6px"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
 </div>
 
-<div class="panel"><h2>Orbital positions</h2><div id="pos"></div></div>
+<div class="panel"><h2>Orbital positions</h2><div id="pos"></div>
+<div class="note">Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction.</div></div>
+
+<div class="panel"><h2>Orbital data</h2><div id="orb"></div></div>
+
+<div class="panel"><h2>Settings</h2>
+<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
+<div class="note">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every planet and asteroid uses a 3D orbit (real inclination); moons are modelled flat. Moons use the same orbit model around their planet (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second.</div>
+</div>
 
 <script>
 // Circular orbit + optional eccentricity correction.
@@ -97,6 +113,9 @@ const BODIES={
 };
 const TARGETS=['mars','eros','ceres','jupiter','saturn'];
 // Jupiter's Galilean moons: same orbit model, positions are offsets from Jupiter (r in AU)
+// Real inclination (deg) and ascending node (deg) so every body uses the same 3D orbit calculation (Earth defines the ecliptic)
+const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169]};
+for(const k in TILT3D){BODIES[k].i=TILT3D[k][0];BODIES[k].om=TILT3D[k][1];}
 const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases are approximate
  luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,wd:0.1114,col:'#c8cdd0',vr:0},
  phobos:{p:'mars',L0:215.20,P:0.31891,r:0.00006267,e:0.015,w:25.50,wd:0,col:'#d9a98f',vr:0},
@@ -174,6 +193,15 @@ const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
 const wrap=a=>((a+180)%360+360)%360-180;
 
 // distances (km) from the current origin to every other body at a given time
+// Real inclinations (deg) for the orbital data table: planets/asteroids to the ecliptic, moons to their local plane (Luna: ecliptic)
+const INC={mercury:7.0,venus:3.39,earth:0,mars:1.85,jupiter:1.3,saturn:2.49,uranus:0.77,neptune:1.77,ceres:10.59,luna:5.16,phobos:1.1,deimos:1.8,io:0,europa:0.5,ganymede:0.2,callisto:0.3,titan:0.3,rhea:0.3,iapetus:7.6,phoebe:175.2,miranda:4.4,ariel:0,umbriel:0.1,titania:0.1,oberon:0.1,triton:157.3,proteus:0.6,nereid:5.1};
+function orbRow(k,sep){
+  const b=BODIES[k]||MOONS[k], moon=!!MOONS[k];
+  const rad=moon?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU';
+  const d=Math.abs(b.P), per=(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+(b.P<0?' R':'');
+  const inc=b.i!==undefined?b.i:INC[k];
+  return `<div class="tr orb${sep?' sep':''}"><span style="color:${b.col}">${k.toUpperCase()}</span><span>${rad}</span><span>${per}</span><span>${b.e.toFixed(b.e<0.01?4:3)}</span><span>${inc.toFixed(1)}°</span></div>`;
+}
 function distsAt(days){
   const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
@@ -212,7 +240,11 @@ function compute(date){
   if(sys)for(const k of kids(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
   for(const k in BODIES){p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
-  $('targets').innerHTML=t; $('pos').innerHTML=p;
+  let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span></div>';
+  if(sys)for(const k of kids(sys))o+=orbRow(k);
+  Object.keys(BODIES).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
+  o+='<div class="note">Radius = semi-major axis. R = retrograde. Tilt: planets and asteroids to the ecliptic, moons to their local plane (Luna: ecliptic). All bodies use a 3D orbit in the distance calculation; moons are modelled flat.</div>';
+  $('targets').innerHTML=t; $('pos').innerHTML=p; $('orb').innerHTML=o;
   draw(P,rts,so);
 }
 function mrow(k,q,d){
@@ -353,6 +385,15 @@ const fsSync=()=>{fsBtn.textContent=inFS()?'EXIT FULLSCREEN':'FULLSCREEN';fsBtn.
 document.addEventListener('fullscreenchange',fsSync);
 document.addEventListener('webkitfullscreenchange',fsSync);
 
+// Collapsible sections: wrap each panel's content so the heading can slide it open and shut
+document.querySelectorAll('.panel').forEach(p=>{
+  const h=p.querySelector(':scope>h2'); if(!h)return;
+  const body=document.createElement('div'), inner=document.createElement('div');
+  body.className='pbody'; inner.className='pinner';
+  while(h.nextSibling)inner.appendChild(h.nextSibling);
+  body.appendChild(inner); p.appendChild(body);
+  h.classList.add('fold'); h.onclick=()=>p.classList.toggle('collapsed');
+});
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
 </script>
 </body>
