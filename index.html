@@ -41,8 +41,9 @@ button:active,button.on{background:var(--line);color:#fff}
 <h1 id="ttl">Comms Delay</h1>
 <div class="sub" id="clock">—</div>
 
-<div class="panel"><h2>Schematic (not to scale)</h2>
-<svg viewBox="0 0 340 340" id="map"></svg></div>
+<div class="panel" style="padding:10px 2px 8px"><h2 style="padding-left:10px">Schematic (not to scale)</h2>
+<svg viewBox="0 0 340 340" id="map"></svg>
+<div class="ctl" style="margin:4px 0 0 10px"><button id="sc">SCALE: EVEN</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div></div>
 
@@ -67,7 +68,7 @@ button:active,button.on{background:var(--line);color:#fff}
 </div>
 <div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. ECC correction (eccentricity) ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion; OFF treats every orbit as a perfect circle at constant speed. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
 </details>
 <div class="ctl" style="margin-top:6px"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
 </div>
@@ -125,7 +126,7 @@ function fmtTime(s){
 }
 const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 
-let origin='earth';
+let origin='earth', scaleMode='even';
 const COL=k=>k==='luna'?LUNA:BODIES[k].col;
 const ORDER=['luna','earth','mars','eros','ceres','jupiter','saturn'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -171,21 +172,60 @@ function compute(date){
 function row(k,q,d){
   return `<div class="tr pos"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
 }
+// Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = true log of semi-major axis
+function setVr(){
+  const ks=Object.keys(BODIES).sort((a,b)=>BODIES[a].r-BODIES[b].r), n=ks.length-1, R0=28, R1=156, amax=BODIES[ks[n]].r;
+  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:R0+(R1-R0)*Math.log(BODIES[k].r)/Math.log(amax);});
+}
 function draw(P,rts,so){
+  setVr();
   const cx=170,cy=170,pt=k=>[cx+BODIES[k].vr*Math.cos(rad(P[k].th)),cy-BODIES[k].vr*Math.sin(rad(P[k].th))];
   const [ox,oy]=pt(so); let s='';
   for(const k in BODIES)s+=`<circle cx="${cx}" cy="${cy}" r="${BODIES[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
   s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/><circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#ffb347" opacity=".4"/>`;
   for(const k in BODIES){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${BODIES[k].col}" stroke-opacity=".55"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
-  for(const k in BODIES){
-    const [x,y]=pt(k), c=BODIES[k].col, right=x<=cx+10, me=k===so;
-    const lab=me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'');
-    s+=`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/><circle cx="${x}" cy="${y}" r="${me?12:8}" fill="none" stroke="${c}" stroke-width="${me?1.8:1}"/>`+
-       `<text x="${right?x+(me?16:11):x-(me?16:11)}" y="${y+3}" fill="${c}" text-anchor="${right?'start':'end'}" ${F}>${lab}</text>`;
+  const items=Object.keys(BODIES).map(k=>{
+    const [x,y]=pt(k), me=k===so;
+    return {k,x,y,me,c:BODIES[k].col,r:me?12:8,
+      lab:me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'')};
+  });
+  items.sort((a,b)=>b.me-a.me); // your own label gets first pick of position
+  // Label placement: candidates are tried in order of preference (default side, other side, centred above, centred below,
+  // then small vertical shifts capped at the centred-above/below distance). First candidate with no overlap wins;
+  // if every candidate overlaps something, the one with the least overlap wins.
+  const placed=[], marks=items.map(i=>({k:i.k,x0:i.x-i.r+2,x1:i.x+i.r-2,y0:i.y-i.r+2,y1:i.y+i.r-2}));
+  const area=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+  for(const i of items){
+    const w=i.lab.length*4.8, off=i.me?16:11, pref=i.x<=cx+10, lim=i.r+6, cands=[];
+    const add=(anchor,tx,ty)=>{
+      const x0=anchor==='start'?tx:anchor==='end'?tx-w:tx-w/2;
+      cands.push({tx,ty,anchor,box:{x0,x1:x0+w,y0:ty-6.5,y1:ty+1.5}});
+    };
+    const sides=pref?['start','end']:['end','start'];
+    for(const an of sides)add(an,an==='start'?i.x+off:i.x-off,i.y+3);
+    add('middle',i.x,i.y-i.r-3);   // centred above
+    add('middle',i.x,i.y+i.r+9);   // centred below
+    for(const dy of [-5,5,-10,10,-15,15])if(Math.abs(dy)<=lim)for(const an of sides)add(an,an==='start'?i.x+off:i.x-off,i.y+3+dy);
+    let best=null,bestScore=Infinity;
+    for(const c of cands){
+      const bx=c.box;
+      if(bx.x0<2||bx.x1>338||bx.y0<2||bx.y1>338)continue;
+      let sc=0;
+      for(const p of placed)sc+=area(p,bx);
+      for(const m of marks)if(m.k!==i.k)sc+=area(m,bx);
+      if(sc<bestScore){best=c;bestScore=sc;if(sc===0)break;}
+    }
+    if(!best)best=cands[0];
+    placed.push(best.box); i.pos=best;
+  }
+  for(const i of items){
+    s+=`<circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
+       `<text x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text>`;
   }
   $('map').innerHTML=s;
 }
+$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
 $('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
 const tick=()=>compute(fixed||new Date());
 $('live').onclick=()=>{$('exp').textContent='';$('dt').value='';fixed=null;$('live').classList.add('on');tick();};
