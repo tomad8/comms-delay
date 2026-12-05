@@ -44,6 +44,7 @@ button:active,button.on{background:var(--line);color:#fff}
 <div class="ctl">
 <button id="live" class="on">LIVE</button>
 <button id="ecc" class="on">ECC CORRECTION: ON</button>
+<button id="fs">FULLSCREEN</button>
 <input type="datetime-local" id="dt">
 </div>
 <div class="ctl" style="margin-top:6px">
@@ -173,6 +174,20 @@ $('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('e
 function setFixed(d){fixed=d;$('live').classList.remove('on');tick();}
 $('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(new Date(e.target.value+':00Z'));};
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
+// Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
+const fsEl=document.documentElement, fsBtn=$('fs');
+const reqFS=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen;
+const exitFS=document.exitFullscreen||document.webkitExitFullscreen;
+const inFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(!reqFS)fsBtn.style.display='none';
+fsBtn.onclick=async()=>{
+  try{ if(inFS())await exitFS.call(document); else await reqFS.call(fsEl); }
+  catch(e){fsBtn.textContent='FULLSCREEN BLOCKED';setTimeout(()=>{fsBtn.textContent='FULLSCREEN';},2500);}
+};
+const fsSync=()=>{fsBtn.textContent=inFS()?'EXIT FULLSCREEN':'FULLSCREEN';fsBtn.classList.toggle('on',inFS());};
+document.addEventListener('fullscreenchange',fsSync);
+document.addEventListener('webkitfullscreenchange',fsSync);
+
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
 </script>
 </body>
