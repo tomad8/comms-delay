@@ -111,6 +111,8 @@ const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SAT
 const SYS_SETS={};
 const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
 let viewMode='solar', lastView='solar', solarPos=[170,170]; // solarPos = selected body's spot on the solar diagram
+// CSS transform for the diagram: shift by (dx,dy) diagram units, then scale about the middle
+const xf=(dx,dy,sc)=>`translate(${dx/3.4}%,${dy/3.4}%) scale(${sc})`;
 // Earth–Moon distance (km): main periodic terms of Meeus' lunar theory (accurate to roughly ±100 km)
 function lunaKm(days){
   const T=days/36525, d=x=>rad(((x%360)+360)%360);
@@ -267,14 +269,18 @@ function draw(P,rts,so0){
   $('map').innerHTML=s;
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
-    $('map').style.transformOrigin=jov?'50% 50%':solarPos.map(v=>v/3.4+'%').join(' '); // solar diagram zooms about the selected body
-    $('map').animate([{transform:`scale(${jov?0.3:3})`,opacity:0},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
+    $('map').style.transformOrigin='50% 50%';
+    const bx=solarPos[0]-170, by=solarPos[1]-170; // selected body's offset from the diagram centre
+    // entering a system: the planet starts where it was on the solar diagram and slides to the centre; returning: solar diagram starts zoomed with the body centred and slides back
+    $('map').animate([{transform:jov?xf(bx,by,0.3):xf(-2.4*bx,-2.4*by,3),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
   }
 }
 $('vw').onclick=()=>{
   const next=viewMode==='solar'?'system':'solar';
-  $('map').style.transformOrigin=next==='system'?solarPos.map(v=>v/3.4+'%').join(' '):'50% 50%';
-  const out=$('map').animate([{transform:'scale(1)',opacity:1},{transform:next==='system'?'scale(3)':'scale(0.3)',opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
+  $('map').style.transformOrigin='50% 50%';
+  const bx=solarPos[0]-170, by=solarPos[1]-170;
+  const to=next==='system'?xf(-2.4*bx,-2.4*by,3):xf(bx,by,0.3); // zoom in: body slides to the centre; zoom out: planet slides back to its solar position
+  const out=$('map').animate([{transform:xf(0,0,1),opacity:1},{transform:to,opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
   out.onfinish=()=>{viewMode=next;tick();out.cancel();};
 };
 $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
