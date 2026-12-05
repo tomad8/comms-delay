@@ -80,6 +80,7 @@ button:active,button.on{background:var(--line);color:#fff}
 // Circular orbit + optional eccentricity correction.
 // L0 mean longitude at J2000 (deg), P period (d), r semi-major axis (AU), e eccentricity, w longitude of perihelion (deg), vr = schematic radius
 const BODIES={
+  venus:{L0:181.98,P:224.701,r:0.7233,e:0.0068,w:131.60,col:'#ff9fc2',vr:20},
   earth:{L0:100.46,P:365.256,r:1.0,e:0.0167,w:102.94,col:'#4fd8ff',vr:28},
   mars:{L0:355.45,P:686.980,r:1.524,e:0.0934,w:336.04,col:'#ff7a4f',vr:60},
   eros:{L0:180.83,P:643.12,r:1.458,e:0.2228,w:123.14,i:10.828,om:304.32,col:'#e6a8ff',vr:44}, // 3D: i, om = inclination, ascending node
@@ -129,7 +130,7 @@ const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 
 let origin='earth', scaleMode='even';
 const COL=k=>k==='luna'?LUNA:BODIES[k].col;
-const ORDER=['luna','earth','mars','eros','ceres','jupiter','saturn'];
+const ORDER=['luna','venus','earth','mars','eros','ceres','jupiter','saturn'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
@@ -162,7 +163,7 @@ function compute(date){
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
   const rts={};
   for(const k of ORDER){
-    if(k===origin)continue;
+    if(k===origin||(k==='luna'&&origin!=='earth'))continue; // Luna is listed only when you are on Earth
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
     t+=`<div class="tr"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
   }
@@ -175,15 +176,15 @@ function row(k,q,d){
 }
 // Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = log of semi-major axis, 'linear' = true proportional scale
 function setVr(){
-  const ks=Object.keys(BODIES).sort((a,b)=>BODIES[a].r-BODIES[b].r), n=ks.length-1, R0=28, R1=156, amax=BODIES[ks[n]].r;
-  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*BODIES[k].r/amax:R0+(R1-R0)*Math.log(BODIES[k].r)/Math.log(amax);});
+  const ks=Object.keys(BODIES).sort((a,b)=>BODIES[a].r-BODIES[b].r), n=ks.length-1, R0=28, R1=156, amax=BODIES[ks[n]].r, amin=BODIES[ks[0]].r;
+  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*BODIES[k].r/amax:R0+(R1-R0)*Math.log(BODIES[k].r/amin)/Math.log(amax/amin);});
 }
 function draw(P,rts,so){
   setVr();
   const cx=170,cy=170,pt=k=>[cx+BODIES[k].vr*Math.cos(rad(P[k].th)),cy-BODIES[k].vr*Math.sin(rad(P[k].th))];
   const [ox,oy]=pt(so); let s='';
   for(const k in BODIES)s+=`<circle cx="${cx}" cy="${cy}" r="${BODIES[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
-  s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/><circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#ffb347" opacity=".4"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
   for(const k in BODIES){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${BODIES[k].col}" stroke-opacity=".55"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(BODIES).map(k=>{
