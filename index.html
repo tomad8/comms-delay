@@ -53,6 +53,7 @@ button:active,button.on{background:var(--line);color:#fff}
 <span class="step"><button data-s="d" data-n="-1">−</button><i>DAY</i><button data-s="d" data-n="1">+</button></span>
 <span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span>
 <input type="datetime-local" id="dt">
+<span class="step"><button id="pp" aria-label="Play"></button><button id="pd" style="display:none;font-size:11px"></button></span>
 </div>
 <details id="presets">
 <summary>PRESETS</summary>
@@ -172,10 +173,10 @@ function compute(date){
 function row(k,q,d){
   return `<div class="tr pos"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
 }
-// Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = true log of semi-major axis
+// Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = log of semi-major axis, 'linear' = true proportional scale
 function setVr(){
   const ks=Object.keys(BODIES).sort((a,b)=>BODIES[a].r-BODIES[b].r), n=ks.length-1, R0=28, R1=156, amax=BODIES[ks[n]].r;
-  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:R0+(R1-R0)*Math.log(BODIES[k].r)/Math.log(amax);});
+  ks.forEach((k,i)=>{BODIES[k].vr=scaleMode==='even'?R0+(R1-R0)*i/n:scaleMode==='linear'?R1*BODIES[k].r/amax:R0+(R1-R0)*Math.log(BODIES[k].r)/Math.log(amax);});
 }
 function draw(P,rts,so){
   setVr();
@@ -225,10 +226,10 @@ function draw(P,rts,so){
   }
   $('map').innerHTML=s;
 }
-$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
+$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
 $('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
 const tick=()=>compute(fixed||new Date());
-$('live').onclick=()=>{$('exp').textContent='';$('dt').value='';fixed=null;$('live').classList.add('on');tick();};
+$('live').onclick=()=>{stopPlay();$('exp').textContent='';$('dt').value='';fixed=null;$('live').classList.add('on');tick();};
 $('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('ecc').textContent='ECC CORRECTION: '+(useEcc?'ON':'OFF');tick();};
 function setFixed(d){fixed=d;$('live').classList.remove('on');tick();}
 $('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(new Date(e.target.value+':00Z'));};
@@ -246,6 +247,26 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
   $('exp').textContent=''; $('dt').value=d.toISOString().slice(0,16); setFixed(d);
 });
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
+// Play / pause: advances the date by a chosen step every second
+const DURS=[['2h/s',d=>new Date(d.getTime()+2*3600e3)],['8h/s',d=>new Date(d.getTime()+8*3600e3)],['1d/s',d=>new Date(d.getTime()+86400e3)],['7d/s',d=>new Date(d.getTime()+7*86400e3)],['1mo/s',d=>addMonths(d,1)]];
+const ICON_PLAY='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
+const ICON_PAUSE='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg>';
+let durIdx=0, playTimer=null;
+const pp=$('pp'), pd=$('pd');
+pp.innerHTML=ICON_PLAY; pd.textContent=DURS[0][0];
+function stopPlay(){
+  if(playTimer){clearInterval(playTimer);playTimer=null;}
+  pp.innerHTML=ICON_PLAY; pp.classList.remove('on'); pd.style.display='none';
+}
+function startPlay(){
+  if(!fixed){const n=new Date();$('dt').value=n.toISOString().slice(0,16);setFixed(n);}
+  $('exp').textContent='';
+  pp.innerHTML=ICON_PAUSE; pp.classList.add('on'); pd.style.display='';
+  playTimer=setInterval(()=>{const d=DURS[durIdx][1](fixed);$('dt').value=d.toISOString().slice(0,16);setFixed(d);},1000);
+}
+pp.onclick=()=>playTimer?stopPlay():startPlay();
+pd.onclick=()=>{durIdx=(durIdx+1)%DURS.length;pd.textContent=DURS[durIdx][0];};
+
 // Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
 const fsEl=document.documentElement, fsBtn=$('fs');
 const reqFS=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen;
