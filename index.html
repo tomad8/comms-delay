@@ -16,10 +16,18 @@ h1{font:700 20px 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-t
 .panel{background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:12px;position:relative;
 clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
 .panel h2{font:500 12px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
-.tr{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;padding:5px 0;border-bottom:1px dashed #12394a;font-size:13px;align-items:baseline}
+.tr{display:grid;grid-template-columns:.75fr .85fr .85fr 1.45fr;gap:6px;padding:5px 0;border-bottom:1px dashed #12394a;font-size:13px;align-items:baseline}
 .tr:last-child{border:0}.tr.h{color:var(--dim);font-size:10px;letter-spacing:.12em}
 .tr span:not(:first-child){text-align:right;color:var(--amber)}.tr.h span:not(:first-child){color:var(--dim)}
-.tr .rt{font:700 18px 'Rajdhani',sans-serif}
+.tr .rt{font:700 18px 'Rajdhani',sans-serif;white-space:nowrap}
+summary{cursor:pointer;list-style:none;font:500 12px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin-top:4px;padding:12px 0;text-transform:uppercase;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--cyan)}
+details[open]>summary::before{content:"▾ "}
+summary:hover{color:var(--cyan)}
+.step{display:inline-flex;align-items:stretch;border:1px solid var(--line)}
+.step button{border:0;padding:6px 10px;font-size:14px;line-height:1}
+.step i{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -38,15 +46,15 @@ button:active,button.on{background:var(--line);color:#fff}
 
 <div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div></div>
 
-<div class="panel"><h2>Orbital positions</h2><div id="pos"></div></div>
-
 <div class="panel"><h2>Time control / validation</h2>
 <div class="ctl">
 <button id="live" class="on">LIVE</button>
-<button id="ecc" class="on">ECC CORRECTION: ON</button>
-<button id="fs">FULLSCREEN</button>
+<span class="step"><button data-s="d" data-n="-1">−</button><i>DAY</i><button data-s="d" data-n="1">+</button></span>
+<span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span>
 <input type="datetime-local" id="dt">
 </div>
+<details id="presets">
+<summary>PRESETS</summary>
 <div class="ctl" style="margin-top:6px">
 <button data-d="2003-08-27T00:00" data-x="Mars closest approach: ~0.37 AU, round trip ~6m 12s">Mars close 2003-08-27</button>
 <button data-d="2012-01-31T00:00" data-x="Eros closest approach: ~0.18 AU, round trip ~3m">Eros close 2012-01-31</button>
@@ -59,8 +67,12 @@ button:active,button.on{background:var(--line);color:#fff}
 </div>
 <div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note">Δ = target angle minus Earth angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction. Times use a 499 s/AU light-travel constant. Luna's distance uses a truncated lunar-theory series, so it varies by roughly ±5% over a month. Eros uses a full 3D orbit (inclination 10.8°); the others are flat. At the Eros preset the real distance is ~0.18 AU — switch ECC off to see why circular orbits fail for it.</div>
+</details>
+<div class="ctl" style="margin-top:6px"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
 </div>
+
+<div class="panel"><h2>Orbital positions</h2><div id="pos"></div></div>
 
 <script>
 // Circular orbit + optional eccentricity correction.
@@ -121,17 +133,24 @@ const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
 const wrap=a=>((a+180)%360+360)%360-180;
 
-function compute(date){
-  const days=(date.getTime()-J2000)/86400000, P={};
+// distances (km) from the current origin to every other body at a given time
+function distsAt(days){
+  const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
-  const lk=lunaKm(days);
+  const lk=lunaKm(days), out={};
   // Luna has no orbit of its own here: it sits at Earth's heliocentric position
   const pos=k=>k==='luna'?P.earth:P[k];
+  for(const k of ORDER){
+    if(k===origin)continue;
+    out[k]=((origin==='luna'&&k==='earth')||(origin==='earth'&&k==='luna'))?lk:dist(pos(origin),pos(k))*AU_KM;
+  }
+  return {P,out};
+}
+function compute(date){
+  const days=(date.getTime()-J2000)/86400000;
+  const now=distsAt(days), later=distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
   const so=origin==='luna'?'earth':origin; // schematic origin
-  const km=k=>{
-    if((origin==='luna'&&k==='earth')||(origin==='earth'&&k==='luna'))return lk;
-    return dist(pos(origin),pos(k))*AU_KM;
-  };
+  const km=k=>now.out[k];
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
@@ -142,8 +161,8 @@ function compute(date){
   const rts={};
   for(const k of ORDER){
     if(k===origin)continue;
-    const d=km(k), ow=d/C; rts[k]=ow*2;
-    t+=`<div class="tr"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)}</span></div>`;
+    const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
+    t+=`<div class="tr"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
   }
   for(const k in BODIES)p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)));
   $('targets').innerHTML=t; $('pos').innerHTML=p;
@@ -169,10 +188,23 @@ function draw(P,rts,so){
 }
 $('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
 const tick=()=>compute(fixed||new Date());
-$('live').onclick=()=>{$('exp').textContent='';fixed=null;$('live').classList.add('on');tick();};
+$('live').onclick=()=>{$('exp').textContent='';$('dt').value='';fixed=null;$('live').classList.add('on');tick();};
 $('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('ecc').textContent='ECC CORRECTION: '+(useEcc?'ON':'OFF');tick();};
 function setFixed(d){fixed=d;$('live').classList.remove('on');tick();}
 $('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(new Date(e.target.value+':00Z'));};
+function addMonths(d,n){
+  const r=new Date(d.getTime()), day=r.getUTCDate();
+  r.setUTCDate(1); r.setUTCMonth(r.getUTCMonth()+n);
+  const last=new Date(Date.UTC(r.getUTCFullYear(),r.getUTCMonth()+1,0)).getUTCDate();
+  r.setUTCDate(Math.min(day,last)); return r;
+}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
+  const n=+b.dataset.n, base=fixed||new Date();
+  let d;
+  if(b.dataset.s==='d'){d=new Date(base.getTime());d.setUTCDate(d.getUTCDate()+n);}
+  else d=addMonths(base,n);
+  $('exp').textContent=''; $('dt').value=d.toISOString().slice(0,16); setFixed(d);
+});
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
 // Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
 const fsEl=document.documentElement, fsBtn=$('fs');
