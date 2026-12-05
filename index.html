@@ -37,6 +37,8 @@ summary:hover{color:var(--cyan)}
 .pbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
 .panel.collapsed>.pbody{grid-template-rows:0fr}
 .pinner{overflow:hidden;min-height:0}
+#map [data-k]{cursor:pointer}
+#map{touch-action:manipulation}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -309,10 +311,13 @@ function draw(P,rts,so0){
     if(!best)best=cands[0];
     placed.push(best.box); i.pos=best;
   }
+  const mark=s.length; let hits='';
   for(const i of items){
+    hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="14" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
     s+=`<circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
-       `<text x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text>`;
+       `<text data-k="${i.k}" x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text>`;
   }
+  s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
@@ -322,6 +327,12 @@ function draw(P,rts,so0){
     $('map').animate([{transform:jov?xf(bx,by,0.3):xf(-2.4*bx,-2.4*by,3),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
   }
 }
+$('map').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){origin=k;tick();}}; // tap a body on the diagram to go there
+$('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoom into its moon system
+  const k=e.target.dataset&&e.target.dataset.k;
+  if(!k||!kids(k).length||viewMode==='system')return;
+  origin=k; tick(); $('vw').onclick();
+};
 $('vw').onclick=()=>{
   const next=viewMode==='solar'?'system':'solar';
   $('map').style.transformOrigin='50% 50%';
