@@ -93,8 +93,8 @@ button:active,button.on{background:var(--line);color:#fff}
 <div class="panel"><h2>Orbital data</h2><div id="orb"></div></div>
 
 <div class="panel"><h2>Settings</h2>
-<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button></div>
-<div class="note">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every planet and asteroid uses a 3D orbit (real inclination); moons are modelled flat. Moons use the same orbit model around their planet (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second.</div>
+<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button><button id="rt">UPDATE RATE: AUTO</button></div>
+<div class="note">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every planet and asteroid uses a 3D orbit (real inclination); moons are modelled flat. Moons use the same orbit model around their planet (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
 </div>
 
 <script>
@@ -278,9 +278,9 @@ function renderRows(host,html){
   }
   host.dataset.ready='1'; // the first render appears instantly
 }
-function compute(date){
+function compute(date,lite){ // lite = skip the tables (used between table refreshes while playing)
   const days=(date.getTime()-J2000)/86400000;
-  const now=distsAt(days), later=distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
+  const now=distsAt(days), later=lite?null:distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
   const so=MOONS[origin]?MOONS[origin].p:origin; // origin as seen on the solar diagram
   const km=k=>now.out[k];
   const sys=sysOf(origin); // moon system you are in, or null
@@ -292,9 +292,11 @@ function compute(date){
   document.title='Comms Delay // '+name;
   $('hdr').textContent='From '+origin+' → targets';
   $('clock').textContent='T = '+date.toISOString().replace('T',' ').slice(0,19)+' UTC  //  '+(fixed?'FIXED':'LIVE')+'  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
+  const rts={};
+  if(lite){for(const k in now.out)rts[k]=now.out[k]/C*2;} // labels on the diagram still need the round-trip times
+  else{
   let t='<div class="tr h" data-row="_h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
-  const rts={};
   // Jovian bodies first (when you are at Jupiter or a moon), then everything else
   const jl=!sys?[]:origin===sys?kidsV(sys):[sys,...kidsV(sys).filter(k=>k!==origin)];
   const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k));
@@ -310,6 +312,7 @@ function compute(date){
   Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
   o+='<div class="note">Radius = semi-major axis. R = retrograde. Tilt: planets and asteroids to the ecliptic, moons to their local plane (Luna: ecliptic). All bodies use a 3D orbit in the distance calculation; moons are modelled flat.</div>';
   renderRows($('targets'),t); $('pos').innerHTML=p; $('orb').innerHTML=o;
+  }
   draw(P,rts,so);
 }
 function mrow(k,q,d){
@@ -404,12 +407,12 @@ function draw(P,rts,so0){
   const placed=[], marks=items.map(i=>({k:i.k,x0:i.x-i.r+2,x1:i.x+i.r-2,y0:i.y-i.r+2,y1:i.y+i.r-2}));
   const area=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
   for(const i of items){
-    const w=i.lab.length*4.8, off=i.me?16:11, pref=i.x<=cx+10, lim=i.r+6, cands=[];
+    const w=i.lab.length*4.8, off=i.me?16:11, lim=i.r+6, cands=[];
     const add=(anchor,tx,ty)=>{
       const x0=anchor==='start'?tx:anchor==='end'?tx-w:tx-w/2;
       cands.push({tx,ty,anchor,box:{x0,x1:x0+w,y0:ty-6.5,y1:ty+1.5}});
     };
-    const sides=pref?['start','end']:['end','start'];
+    const sides=['start','end']; // right of the dot is the default; the left side is only used if the right would overlap or leave the diagram
     for(const an of sides)add(an,an==='start'?i.x+off:i.x-off,i.y+3);
     add('middle',i.x,i.y-i.r-3);   // centred above
     add('middle',i.x,i.y+i.r+9);   // centred below
@@ -483,25 +486,47 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
   $('exp').textContent=''; $('dt').value=d.toISOString().slice(0,16); setFixed(d);
 });
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
-// Play / pause: advances the date by a chosen step every second
-const DURS=[['2h/s',d=>new Date(d.getTime()+2*3600e3)],['8h/s',d=>new Date(d.getTime()+8*3600e3)],['1d/s',d=>new Date(d.getTime()+86400e3)],['7d/s',d=>new Date(d.getTime()+7*86400e3)],['1mo/s',d=>addMonths(d,1)]];
+// Play / pause: the date advances at a chosen speed (simulated time per real second), updated every animation frame that is due
+const DURS=[['2h/s',2*3600e3],['8h/s',8*3600e3],['1d/s',86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3]];
+// Update rate: AUTO adapts to how long updates take on this device; the others are fixed minimum intervals (ms)
+const RATES=[['AUTO',0],['1 S',1000],['0.5 S',500],['0.2 S',200],['30 FPS',33],['60 FPS',16]];
 const ICON_PLAY='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
 const ICON_PAUSE='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg>';
-let durIdx=0, playTimer=null;
+let durIdx=0, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
 const pp=$('pp'), pd=$('pd');
 pp.innerHTML=ICON_PLAY; pd.textContent=DURS[0][0];
+function playLoop(ts){
+  if(!playing)return;
+  playRaf=requestAnimationFrame(playLoop);
+  // jank detector: a long gap right after a frame we updated means this device is struggling, so back off; recover slowly
+  const gap=ts-prevTs; prevTs=ts;
+  slow=(updated&&gap>40)?Math.min(6,slow*1.4):Math.max(1,slow*0.99); updated=false;
+  const now=performance.now();
+  // AUTO: spend at most ~20% of the time on updates (measured), never faster than 60/s or slower than 1/s
+  const iv=rateIdx===0?Math.min(1000,Math.max(16,cost*5*slow)):RATES[rateIdx][1];
+  if(now-lastUpd<iv-3)return;
+  const dt=Math.min(Math.max(0.25,iv*1.5/1000),(now-lastUpd)/1000); lastUpd=now; // real elapsed time, so speed stays right even if frames drop (capped so a backgrounded tab doesn't leap ahead)
+  fixed=new Date(fixed.getTime()+DURS[durIdx][1]*dt);
+  const lite=iv<250&&now-lastFull<250; // tables refresh at most 4 times a second; the diagram updates every frame
+  if(!lite)lastFull=now;
+  if(now-lastPick>200){$('dt').value=fixed.toISOString().slice(0,16);lastPick=now;}
+  const t0=performance.now(); compute(fixed,lite); cost=cost*0.8+(performance.now()-t0)*0.2; updated=true;
+}
 function stopPlay(){
-  if(playTimer){clearInterval(playTimer);playTimer=null;}
+  const was=playing; playing=false; cancelAnimationFrame(playRaf);
   pp.innerHTML=ICON_PLAY; pp.classList.remove('on'); pd.style.display='none';
+  if(was)tick(); // bring the tables fully up to date
 }
 function startPlay(){
   if(!fixed){const n=new Date();$('dt').value=n.toISOString().slice(0,16);setFixed(n);}
   $('exp').textContent='';
   pp.innerHTML=ICON_PAUSE; pp.classList.add('on'); pd.style.display='';
-  playTimer=setInterval(()=>{const d=DURS[durIdx][1](fixed);$('dt').value=d.toISOString().slice(0,16);setFixed(d);},1000);
+  playing=true; lastUpd=performance.now(); lastFull=0; prevTs=0; updated=false; slow=1;
+  playRaf=requestAnimationFrame(playLoop);
 }
-pp.onclick=()=>playTimer?stopPlay():startPlay();
+pp.onclick=()=>playing?stopPlay():startPlay();
 pd.onclick=()=>{durIdx=(durIdx+1)%DURS.length;pd.textContent=DURS[durIdx][0];};
+$('rt').onclick=()=>{rateIdx=(rateIdx+1)%RATES.length;$('rt').textContent='UPDATE RATE: '+RATES[rateIdx][0];};
 
 // Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
 const fsEl=document.documentElement, fsBtn=$('fs');
