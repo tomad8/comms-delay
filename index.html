@@ -452,6 +452,21 @@ function draw(P,rts,so0){
   }
 }
 $('map').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){origin=k;tick();}}; // tap a body on the diagram to go there
+// Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
+// so it can be stale after switching systems inside a local view)
+function solarPosFor(){
+  if(!lastArgs)return solarPos;
+  const P=lastArgs[0], so=MOONS[origin]?MOONS[origin].p:origin;
+  const SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]]));
+  if(!SOL[so])return solarPos;
+  const cx=170,cy=170;
+  if(scaleMode==='linear'){
+    const sc=156/Math.max(1e-9,...Object.keys(SOL).map(k=>SOL[k].r*(1+(useEcc?SOL[k].e:0))));
+    return [cx+sc*P[so].x,cy-sc*P[so].y];
+  }
+  setVr(SOL);
+  return [cx+SOL[so].vr*Math.cos(rad(P[so].th)),cy-SOL[so].vr*Math.sin(rad(P[so].th))];
+}
 $('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoom into its moon system
   const k=e.target.dataset&&e.target.dataset.k;
   if(!k||!kids(k).length||viewMode==='system')return;
@@ -459,6 +474,7 @@ $('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoo
 };
 $('vw').onclick=()=>{
   const next=viewMode==='solar'?'system':'solar';
+  solarPos=solarPosFor();
   $('map').style.transformOrigin='50% 50%';
   const bx=solarPos[0]-170, by=solarPos[1]-170;
   const to=next==='system'?xf(-2.4*bx,-2.4*by,3):xf(bx,by,0.3); // zoom in: body slides to the centre; zoom out: planet slides back to its solar position
