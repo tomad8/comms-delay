@@ -55,8 +55,8 @@ button:active,button.on{background:var(--line);color:#fff}
 <div class="sub" id="clock">—</div>
 
 <div class="panel" style="padding:10px 2px 8px"><h2 style="padding-left:10px">Schematic (not to scale)</h2>
-<div style="overflow:hidden"><svg viewBox="0 0 340 340" id="map"></svg></div>
-<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><span id="scl" style="flex:1;text-align:center;font-size:11px;color:var(--dim)"></span><button id="vw" style="visibility:hidden">VIEW: SOLAR</button></div></div>
+<div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span></div>
+<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><button id="pov">POV: PLAN</button><button id="vw" style="visibility:hidden">VIEW: SOLAR</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
 <div id="targets"></div>
@@ -123,39 +123,56 @@ const TARGETS=['mars','eros','ceres','jupiter','saturn'];
 const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169]};
 for(const k in TILT3D){BODIES[k].i=TILT3D[k][0];BODIES[k].om=TILT3D[k][1];}
 const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases are approximate
- luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,wd:0.1114,col:'#c8cdd0',vr:0},
- phobos:{p:'mars',L0:215.20,P:0.31891,r:0.00006267,e:0.015,w:25.50,wd:0,col:'#d9a98f',vr:0},
- deimos:{p:'mars',L0:259.30,P:1.26244,r:0.00015680,e:0.0003,w:54.30,wd:0,col:'#a8c9bc',vr:0},
- io:{p:'jupiter',L0:20.00,P:1.769138,r:0.00281956,e:0.004,w:49.10,wd:0,col:'#ffe14d',vr:0},
- europa:{p:'jupiter',L0:214.40,P:3.551181,r:0.00448603,e:0.009,w:229.00,wd:0,col:'#d9ecff',vr:0},
- ganymede:{p:'jupiter',L0:221.60,P:7.154553,r:0.00715518,e:0.001,w:256.80,wd:0,col:'#d2a679',vr:0},
- callisto:{p:'jupiter',L0:80.30,P:16.689017,r:0.01258507,e:0.007,w:352.90,wd:0,col:'#a9b4c8',vr:0},
- titan:{p:'saturn',L0:168.60,P:15.945421,r:0.00816790,e:0.029,w:156.90,wd:0,col:'#ffb347',vr:0},
- rhea:{p:'saturn',L0:209.50,P:4.5175,r:0.00352411,e:0.001,w:178.00,wd:0,col:'#d4dde8',vr:0},
- iapetus:{p:'saturn',L0:55.80,P:79.3215,r:0.02380849,e:0.028,w:341.00,wd:0,col:'#b9a2ea',vr:0},
- phoebe:{p:'saturn',L0:21.00,P:-550.304,r:0.08642770,e:0.164,w:73.00,wd:0,col:'#8fd9a8',vr:0},
- miranda:{p:'uranus',L0:328.70,P:1.413479,r:0.00086797,e:0.001,w:255.70,wd:0,col:'#cfe8ee',vr:0},
- ariel:{p:'uranus',L0:203.10,P:2.520379,r:0.00127628,e:0.001,w:9.60,wd:0,col:'#d9d9e8',vr:0},
- umbriel:{p:'uranus',L0:251.20,P:4.144177,r:0.00177801,e:0.004,w:358.20,wd:0,col:'#9aa6b8',vr:0},
- titania:{p:'uranus',L0:281.60,P:8.705869,r:0.00291647,e:0.002,w:213.50,wd:0,col:'#e8c9b0',vr:0},
- oberon:{p:'uranus',L0:352.60,P:13.463237,r:0.00390053,e:0.002,w:209.00,wd:0,col:'#b59fc4',vr:0},
- triton:{p:'neptune',L0:240.70,P:-5.8792,r:0.00237169,e:0.0002,w:177.70,wd:0,col:'#f0d0e0',vr:0},
- proteus:{p:'neptune',L0:290.10,P:1.1229,r:0.00078678,e:0.001,w:352.70,wd:0,col:'#a0a8b8',vr:0},
- nereid:{p:'neptune',L0:113.00,P:360.133039,r:0.03685814,e:0.751,w:256.30,i:5.1,om:319.5,wd:0,col:'#c8b8f0',vr:0},
- amalthea:{p:'jupiter',L0:53.60,P:0.499918,r:0.00121258,e:0.003,w:103.00,wd:0,col:'#e8a87c',vr:0},
- thebe:{p:'jupiter',L0:189.10,P:0.676105,r:0.00148331,e:0.018,w:7.00,wd:0,col:'#c9a0dc',vr:0},
- himalia:{p:'jupiter',L0:103.60,P:249.909,r:0.07646499,e:0.16,w:25.30,i:28.4,om:64.2,wd:0,col:'#b0c4de',vr:0},
- pasiphae:{p:'jupiter',L0:47.80,P:734.4215,r:0.15684180,e:0.412,w:128.50,i:148.3,om:315.7,wd:0,col:'#8aa0b0',vr:0},
- mimas:{p:'saturn',L0:141.90,P:0.942422,r:0.00124333,e:0.02,w:226.60,wd:0,col:'#dfe6ee',vr:0},
- enceladus:{p:'saturn',L0:176.50,P:1.370218,r:0.00159361,e:0.005,w:119.50,wd:0,col:'#f4f8ff',vr:0},
- tethys:{p:'saturn',L0:248.30,P:1.887802,r:0.00197195,e:0.001,w:248.30,wd:0,col:'#d9e3f0',vr:0},
- dione:{p:'saturn',L0:328.00,P:2.736916,r:0.00252477,e:0.002,w:116.00,wd:0,col:'#c5d3e6',vr:0},
- hyperion:{p:'saturn',L0:64.00,P:21.276658,r:0.00990322,e:0.105,w:301.10,wd:0,col:'#d8b48f',vr:0},
- puck:{p:'uranus',L0:266.20,P:0.761833,r:0.00057490,e:0.0,w:216.10,wd:0,col:'#bcd6e0',vr:0},
- sycorax:{p:'uranus',L0:19.79,P:1286.0,r:0.08150651,e:0.52,w:292.50,i:157.0,om:267.1,wd:0,col:'#a98fb5',vr:0},
- larissa:{p:'neptune',L0:34.50,P:0.5549,r:0.00049199,e:0.001,w:179.40,wd:0,col:'#8fa8c8',vr:0}
+ luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,ref:'ecl',i:5.16,om:125.08,wd:0.1114,col:'#c8cdd0',vr:0},
+ phobos:{p:'mars',L0:215.20,P:0.31891,r:0.00006267,e:0.015,w:25.50,i:1.1,om:169.2,wd:0,col:'#d9a98f',vr:0},
+ deimos:{p:'mars',L0:259.30,P:1.26244,r:0.00015680,e:0.0003,w:54.30,i:1.8,om:54.3,wd:0,col:'#a8c9bc',vr:0},
+ io:{p:'jupiter',L0:20.00,P:1.769138,r:0.00281956,e:0.004,w:49.10,i:0,om:0,wd:0,col:'#ffe14d',vr:0},
+ europa:{p:'jupiter',L0:214.40,P:3.551181,r:0.00448603,e:0.009,w:229.00,i:0.5,om:184.0,wd:0,col:'#d9ecff',vr:0},
+ ganymede:{p:'jupiter',L0:221.60,P:7.154553,r:0.00715518,e:0.001,w:256.80,i:0.2,om:58.5,wd:0,col:'#d2a679',vr:0},
+ callisto:{p:'jupiter',L0:80.30,P:16.689017,r:0.01258507,e:0.007,w:352.90,i:0.3,om:309.1,wd:0,col:'#a9b4c8',vr:0},
+ titan:{p:'saturn',L0:168.60,P:15.945421,r:0.00816790,e:0.029,w:156.90,i:0.3,om:78.6,wd:0,col:'#ffb347',vr:0},
+ rhea:{p:'saturn',L0:209.50,P:4.5175,r:0.00352411,e:0.001,w:178.00,i:0.3,om:133.7,wd:0,col:'#d4dde8',vr:0},
+ iapetus:{p:'saturn',L0:55.80,P:79.3215,r:0.02380849,e:0.028,w:341.00,i:7.6,om:86.5,wd:0,col:'#b9a2ea',vr:0},
+ phoebe:{p:'saturn',L0:21.00,P:550.304,r:0.08642770,e:0.164,w:73.00,i:175.2,om:192.7,ref:'ecl',wd:0,col:'#8fd9a8',vr:0},
+ miranda:{p:'uranus',L0:328.70,P:1.413479,r:0.00086797,e:0.001,w:255.70,i:4.4,om:100.9,wd:0,col:'#cfe8ee',vr:0},
+ ariel:{p:'uranus',L0:203.10,P:2.520379,r:0.00127628,e:0.001,w:9.60,i:0,om:0,wd:0,col:'#d9d9e8',vr:0},
+ umbriel:{p:'uranus',L0:251.20,P:4.144177,r:0.00177801,e:0.004,w:358.20,i:0.1,om:174.8,wd:0,col:'#9aa6b8',vr:0},
+ titania:{p:'uranus',L0:281.60,P:8.705869,r:0.00291647,e:0.002,w:213.50,i:0.1,om:29.5,wd:0,col:'#e8c9b0',vr:0},
+ oberon:{p:'uranus',L0:352.60,P:13.463237,r:0.00390053,e:0.002,w:209.00,i:0.1,om:76.8,wd:0,col:'#b59fc4',vr:0},
+ triton:{p:'neptune',L0:240.70,P:5.8792,r:0.00237169,e:0.0002,w:177.70,i:157.3,om:177.7,wd:0,col:'#f0d0e0',vr:0},
+ proteus:{p:'neptune',L0:290.10,P:1.1229,r:0.00078678,e:0.001,w:352.70,i:0.6,om:355.5,wd:0,col:'#a0a8b8',vr:0},
+ nereid:{p:'neptune',L0:113.00,P:360.133039,r:0.03685814,e:0.751,w:256.30,i:5.1,om:319.5,ref:'ecl',wd:0,col:'#c8b8f0',vr:0},
+ amalthea:{p:'jupiter',L0:53.60,P:0.499918,r:0.00121258,e:0.003,w:103.00,i:0.4,om:282.9,wd:0,col:'#e8a87c',vr:0},
+ thebe:{p:'jupiter',L0:189.10,P:0.676105,r:0.00148331,e:0.018,w:7.00,i:1.1,om:340.4,wd:0,col:'#c9a0dc',vr:0},
+ himalia:{p:'jupiter',L0:103.60,P:249.909,r:0.07646499,e:0.16,w:25.30,i:28.4,om:64.2,ref:'ecl',wd:0,col:'#b0c4de',vr:0},
+ pasiphae:{p:'jupiter',L0:47.80,P:734.4215,r:0.15684180,e:0.412,w:128.50,i:148.3,om:315.7,ref:'ecl',wd:0,col:'#8aa0b0',vr:0},
+ mimas:{p:'saturn',L0:141.90,P:0.942422,r:0.00124333,e:0.02,w:226.60,i:1.6,om:66.2,wd:0,col:'#dfe6ee',vr:0},
+ enceladus:{p:'saturn',L0:176.50,P:1.370218,r:0.00159361,e:0.005,w:119.50,i:0,om:0,wd:0,col:'#f4f8ff',vr:0},
+ tethys:{p:'saturn',L0:248.30,P:1.887802,r:0.00197195,e:0.001,w:248.30,i:1.1,om:273.0,wd:0,col:'#d9e3f0',vr:0},
+ dione:{p:'saturn',L0:328.00,P:2.736916,r:0.00252477,e:0.002,w:116.00,i:0,om:0,wd:0,col:'#c5d3e6',vr:0},
+ hyperion:{p:'saturn',L0:64.00,P:21.276658,r:0.00990322,e:0.105,w:301.10,i:0.6,om:87.1,wd:0,col:'#d8b48f',vr:0},
+ puck:{p:'uranus',L0:266.20,P:0.761833,r:0.00057490,e:0.0,w:216.10,i:0.3,om:216.1,wd:0,col:'#bcd6e0',vr:0},
+ sycorax:{p:'uranus',L0:19.79,P:1286.0,r:0.08150651,e:0.52,w:292.50,i:157.0,om:267.1,ref:'ecl',wd:0,col:'#a98fb5',vr:0},
+ larissa:{p:'neptune',L0:34.50,P:0.5549,r:0.00049199,e:0.001,w:179.40,i:0.2,om:317.4,wd:0,col:'#8fa8c8',vr:0}
 };
 const MOON_KEYS=Object.keys(MOONS);
+// Each planet's equatorial frame, expressed in ecliptic coordinates: n = north pole, e1 = in-plane reference axis, e2 = n x e1
+const POLES={earth:[0,90],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46]};
+const FR={};
+function frame(sys){
+  if(FR[sys])return FR[sys];
+  const R=Math.PI/180, a=POLES[sys][0]*R, d=POLES[sys][1]*R, E=23.4393*R;
+  const q=[Math.cos(d)*Math.cos(a),Math.cos(d)*Math.sin(a),Math.sin(d)];
+  const n=[q[0],q[1]*Math.cos(E)+q[2]*Math.sin(E),-q[1]*Math.sin(E)+q[2]*Math.cos(E)];
+  // e1 = the ecliptic x axis projected onto the planet's equatorial plane (y axis if the pole points almost along x), so a PLAN view
+  // is oriented like the solar view and the planet's own tilt shows up in EDGE
+  let e1=[1-n[0]*n[0],-n[0]*n[1],-n[0]*n[2]]; if(Math.hypot(...e1)<0.3)e1=[-n[1]*n[0],1-n[1]*n[1],-n[1]*n[2]];
+  const l=Math.hypot(...e1); e1=e1.map(v=>v/l);
+  const e2=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]];
+  return FR[sys]={e1,e2,n};
+}
+const toEcl=(f,v)=>[0,1,2].map(i=>v[0]*f.e1[i]+v[1]*f.e2[i]+v[2]*f.n[i]);
+const toPl=(f,v)=>[f.e1,f.e2,f.n].map(a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2]);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
 // Moons filter: DEFAULT = major/inner moons (no distant outliers like Phoebe or Nereid); ALL; NONE. Your own moon is always shown.
@@ -170,6 +187,20 @@ const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,
 let viewMode='solar', lastView='solar', solarPos=[170,170]; // solarPos = selected body's spot on the solar diagram
 // CSS transform for the diagram: shift by (dx,dy) diagram units, then scale about the middle
 const xf=(dx,dy,sc)=>`translate(${dx/3.4}%,${dy/3.4}%) scale(${sc})`;
+// Solar diagram zoomed by sc and turned by rot degrees about the diagram centre, with the body at (bx,by) ending up at keep*(bx,by)
+const xfr=(bx,by,sc,rot,keep)=>{const c=Math.cos(rot*Math.PI/180),s=Math.sin(rot*Math.PI/180);return `translate(${(keep*bx-sc*(c*bx-s*by))/3.4}%,${(keep*by-sc*(s*bx+c*by))/3.4}%) rotate(${rot}deg) scale(${sc})`;};
+// How far (CSS degrees, clockwise) the solar diagram must turn to match the local view's orientation: compares the direction the planet
+// travels round the sun as drawn in the solar view with the same direction in the local view's frame
+function viewRot(){
+  const sys=sysOf(origin); if(!sys||!lastArgs)return 0;
+  const P=lastArgs[0], t=P[sys].th*Math.PI/180, v=[-Math.sin(t),Math.cos(t),0], sp=Math.sin(rad(phi)), cp=Math.cos(rad(phi)), V=toPl(frame(sys),v);
+  const sx=v[0], sy=v[1]*sp, lx=V[0], ly=V[1]*sp+V[2]*cp;
+  // PLAN: turn so the planet's direction of travel lines up in both views (fades out as the camera swings to EDGE)
+  const tan=(Math.hypot(sx,sy)<0.05||Math.hypot(lx,ly)<0.05)?0:(((Math.atan2(sy,sx)-Math.atan2(ly,lx))*180/Math.PI+540)%360-180)*sp*sp;
+  // EDGE: the solar view's horizontal is the ecliptic (its x axis points right); in the planet's frame that axis is tilted by the pole's x component
+  const f=frame(sys), axis=-Math.atan2(f.n[0]*cp,Math.sqrt(Math.max(0,1-f.n[0]*f.n[0])))*180/Math.PI;
+  return tan+axis;
+}
 // Earth–Moon distance (km): main periodic terms of Meeus' lunar theory (accurate to roughly ±100 km)
 function lunaKm(days){
   const T=days/36525, d=x=>rad(((x%360)+360)%360);
@@ -245,7 +276,11 @@ function orbRow(k,sep){
 function distsAt(days){
   const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
-  for(const k in MOONS)P[k]=position(MOONS[k],days); // moons: offset from their parent
+  for(const k in MOONS){ // moons: offset from their parent, kept in ecliptic coordinates (for distances) and in the planet's equatorial frame (for local views)
+    const m=MOONS[k], o=position(m,days), f=frame(m.p), v=[o.x,o.y,o.z];
+    const ecl=m.ref==='ecl'?v:toEcl(f,v), pl=m.ref==='ecl'?toPl(f,v):v;
+    P[k]={x:ecl[0],y:ecl[1],z:ecl[2],th:((Math.atan2(pl[1],pl[0])*180/Math.PI)%360+360)%360,q:{x:pl[0],y:pl[1],z:pl[2]}};
+  }
   const out={};
   const pos=k=>{const m=MOONS[k];return m?{x:P[m.p].x+P[k].x,y:P[m.p].y+P[k].y,z:P[m.p].z+P[k].z}:P[k];};
   for(const k of [...ORDER,...MOON_KEYS]){
@@ -318,8 +353,9 @@ function compute(date,lite){ // lite = skip the tables (used between table refre
   draw(P,rts,so);
 }
 function mrow(k,q,d){
+  const th=q.th; q=q.q||q;
   const m=v=>(v*AU_KM/1e6).toFixed(2);
-  return `<div class="tr pos"><span style="color:${MOONS[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${m(q.x)}, ${m(q.y)}, ${m(q.z)} Mkm</span></div>`;
+  return `<div class="tr pos"><span style="color:${MOONS[k].col}">${k.toUpperCase()}</span><span>${th.toFixed(1)}°</span><span>${d}</span><span>${m(q.x)}, ${m(q.y)}, ${m(q.z)} Mkm</span></div>`;
 }
 function row(k,q,d,sep){
   return `<div class="tr pos${sep?' sep':''}"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
@@ -334,6 +370,8 @@ function setVr(S){
 }
 // Transition state: when a filter changes the diagram morphs from the previous layout to the new one
 let tween=null, lastLayout=null, lastArgs=null, rafId=0;
+// Point of view: camera elevation in degrees. 90 = looking straight down on the ecliptic (TOP), 0 = side-on from the south (SIDE)
+let povTarget=90, phi=90, povAnim=null;
 const startTween=()=>{ if(lastLayout)tween={from:lastLayout,t0:performance.now(),dur:480}; };
 // Radius body k would get if it were part of set S (so hidden/arriving bodies can slide in from, or out beyond, the edge)
 function extrapVr(S,k){
@@ -347,12 +385,14 @@ function extrapVr(S,k){
   const rs=ks.map(x=>S[x].r), amin=Math.min(...rs), amax=Math.max(...rs);
   return amax===amin?(R0+R1)/2:Math.max(0,R0+(R1-R0)*Math.log(def(k).r/amin)/Math.log(amax/amin));
 }
-function orbitPath(b,sc,cx,cy){
+function orbitPath(b,sc,cx,cy,sp,cp,vr,fr){ // sc>0: true scale (px per AU); otherwise every point is pushed onto a ring of radius vr
   const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w:0; let d='';
   for(let n=0;n<=72;n++){
     const nu=rad(n*5), r=b.r*(1-e*e)/(1+e*Math.cos(nu)), u=rad(w)+nu-O;
-    const x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i)), y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i));
-    d+=(n?'L':'M')+(cx+sc*x).toFixed(1)+' '+(cy-sc*y).toFixed(1);
+    let x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i)), y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i)), z=r*Math.sin(u)*Math.sin(i);
+    if(fr&&b.ref==='ecl')[x,y,z]=toPl(fr,[x,y,z]); // local views use the planet's equatorial frame
+    const f=sc>0?sc:vr/(Math.hypot(x,y)||1);
+    d+=(n?'L':'M')+(cx+f*x).toFixed(1)+' '+(cy-f*(y*sp+z*cp)).toFixed(1);
   }
   return d+'Z';
 }
@@ -362,6 +402,11 @@ function draw(P,rts,so0){
   if(Object.keys(vset).length)setVr(vset);
   const cx=170,cy=170, lin=scaleMode==='linear';
   lastArgs=[P,rts,so0];
+  if(povAnim){ // camera swinging between TOP and SIDE
+    const u=Math.min(1,(performance.now()-povAnim.t0)/povAnim.dur), e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+    phi=povAnim.from+(povAnim.to-povAnim.from)*e; if(u>=1){phi=povAnim.to;povAnim=null;}
+  }
+  const sp=Math.sin(rad(phi)), cp=Math.cos(rad(phi)), staticTop=!povAnim&&phi>=89.99;
   const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
   // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
   const scNew=lin&&orbiters.length?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
@@ -384,15 +429,19 @@ function draw(P,rts,so0){
     }
   }
   const orbitersD=Object.keys(SETD).filter(k=>SETD[k].r);
-  const pt=k=>lin&&SETD[k].r?[cx+sc*P[k].x,cy-sc*P[k].y]:[cx+SETD[k].vr*Math.cos(rad(P[k].th)),cy-SETD[k].vr*Math.sin(rad(P[k].th))];
+  const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi); non-linear scales push each body onto its ring radius
+    const p=(jov&&MOONS[k])?P[k].q:P[k], f=lin&&SETD[k].r?sc:SETD[k].vr/(Math.hypot(p.x,p.y)||1);
+    return [cx+f*p.x,cy-f*(p.y*sp+(p.z||0)*cp)];
+  };
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
+  if(cp>0.02)s+=`<line x1="0" y1="${cy}" x2="340" y2="${cy}" stroke="#1b6b80" stroke-opacity="${(0.35*cp*cp).toFixed(2)}"/><text x="332" y="${cy-4}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="8" fill="#5f8794" opacity="${(cp*cp).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`; // the reference plane, seen edge-on
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
-    const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
-    s+=`<line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity="${origin===sys?.45:1}" stroke-dasharray="7 5"/>`
+    const th0=rad(P[sys].th), V=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), vx=V[0], vy=V[1]*sp+V[2]*cp, vl=Math.hypot(vx,vy)||1, dx=vx/vl, dy=-vy/vl, c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
+    s+=`<g opacity="${Math.min(1,vl*3).toFixed(2)}"><line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity="${origin===sys?.45:1}" stroke-dasharray="7 5"/>`
      +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
-     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${origin===sys?c:'#5f8794'}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
+     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${origin===sys?c:'#5f8794'}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text></g>`;
   }
-  if(lin)for(const k of orbitersD)s+=`<path d="${orbitPath(SETD[k],sc,cx,cy)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
+  if(lin||!staticTop)for(const k of orbitersD)s+=`<path d="${orbitPath(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
   else for(const k in SETD)if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
   for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity=".55" opacity="${al(k)}"/>`;}
@@ -440,7 +489,7 @@ function draw(P,rts,so0){
   s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
-  if(tween&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
+  if((tween||povAnim)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
   $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin&&useEcc?'':' (not to scale)'); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
@@ -450,7 +499,7 @@ function draw(P,rts,so0){
     $('map').style.transformOrigin='50% 50%';
     const bx=solarPos[0]-170, by=solarPos[1]-170; // selected body's offset from the diagram centre
     // entering a system: the planet starts where it was on the solar diagram and slides to the centre; returning: solar diagram starts zoomed with the body centred and slides back
-    $('map').animate([{transform:jov?xf(bx,by,0.3):xf(-2.4*bx,-2.4*by,3),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
+    $('map').animate([{transform:jov?xf(bx,by,0.3):xfr(bx,by,3,viewRot(),0.6),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
   }
 }
 $('map').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){origin=k;tick();}}; // tap a body on the diagram to go there
@@ -464,10 +513,10 @@ function solarPosFor(){
   const cx=170,cy=170;
   if(scaleMode==='linear'){
     const sc=156/Math.max(1e-9,...Object.keys(SOL).map(k=>SOL[k].r*(1+(useEcc?SOL[k].e:0))));
-    return [cx+sc*P[so].x,cy-sc*P[so].y];
+    {const p=P[so];return [cx+sc*p.x,cy-sc*(p.y*Math.sin(rad(phi))+p.z*Math.cos(rad(phi)))];}
   }
   setVr(SOL);
-  return [cx+SOL[so].vr*Math.cos(rad(P[so].th)),cy-SOL[so].vr*Math.sin(rad(P[so].th))];
+  {const p=P[so],f=SOL[so].vr/(Math.hypot(p.x,p.y)||1);return [cx+f*p.x,cy-f*(p.y*Math.sin(rad(phi))+p.z*Math.cos(rad(phi)))];}
 }
 $('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoom into its moon system
   const k=e.target.dataset&&e.target.dataset.k;
@@ -479,10 +528,11 @@ $('vw').onclick=()=>{
   solarPos=solarPosFor();
   $('map').style.transformOrigin='50% 50%';
   const bx=solarPos[0]-170, by=solarPos[1]-170;
-  const to=next==='system'?xf(-2.4*bx,-2.4*by,3):xf(bx,by,0.3); // zoom in: body slides to the centre; zoom out: planet slides back to its solar position
+  const to=next==='system'?xfr(bx,by,3,viewRot(),0.6):xf(bx,by,0.3); // zoom in: body slides to the centre; zoom out: planet slides back to its solar position
   const out=$('map').animate([{transform:xf(0,0,1),opacity:1},{transform:to,opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
   out.onfinish=()=>{viewMode=next;tick();out.cancel();};
 };
+$('pov').onclick=()=>{povTarget=povTarget===90?0:90;povAnim={from:phi,to:povTarget,t0:performance.now(),dur:650};$('pov').textContent='POV: '+(povTarget===90?'PLAN':'EDGE');tick();};
 $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
