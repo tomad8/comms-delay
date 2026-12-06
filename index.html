@@ -56,9 +56,10 @@ button:active,button.on{background:var(--line);color:#fff}
 <div style="overflow:hidden"><svg viewBox="0 0 340 340" id="map"></svg></div>
 <div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><span id="scl" style="flex:1;text-align:center;font-size:11px;color:var(--dim)"></span><button id="vw" style="visibility:hidden">VIEW: SOLAR</button></div></div>
 
-<div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div>
+<div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
+<div id="targets"></div>
 <div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
-<div class="ctl" style="margin-top:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button></div></div>
+</div>
 
 <div class="panel"><h2>Time control / validation</h2>
 <div class="ctl">
@@ -138,11 +139,29 @@ const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases a
  oberon:{p:'uranus',L0:352.60,P:13.463237,r:0.00390053,e:0.002,w:209.00,wd:0,col:'#b59fc4',vr:0},
  triton:{p:'neptune',L0:240.70,P:-5.8792,r:0.00237169,e:0.0002,w:177.70,wd:0,col:'#f0d0e0',vr:0},
  proteus:{p:'neptune',L0:290.10,P:1.1229,r:0.00078678,e:0.001,w:352.70,wd:0,col:'#a0a8b8',vr:0},
- nereid:{p:'neptune',L0:214.80,P:360.133,r:0.03685814,e:0.751,w:256.30,wd:0,col:'#c8b8f0',vr:0}
+ nereid:{p:'neptune',L0:113.00,P:360.133039,r:0.03685814,e:0.751,w:256.30,i:5.1,om:319.5,wd:0,col:'#c8b8f0',vr:0},
+ amalthea:{p:'jupiter',L0:53.60,P:0.499918,r:0.00121258,e:0.003,w:103.00,wd:0,col:'#e8a87c',vr:0},
+ thebe:{p:'jupiter',L0:189.10,P:0.676105,r:0.00148331,e:0.018,w:7.00,wd:0,col:'#c9a0dc',vr:0},
+ himalia:{p:'jupiter',L0:103.60,P:249.909,r:0.07646499,e:0.16,w:25.30,i:28.4,om:64.2,wd:0,col:'#b0c4de',vr:0},
+ pasiphae:{p:'jupiter',L0:47.80,P:734.4215,r:0.15684180,e:0.412,w:128.50,i:148.3,om:315.7,wd:0,col:'#8aa0b0',vr:0},
+ mimas:{p:'saturn',L0:141.90,P:0.942422,r:0.00124333,e:0.02,w:226.60,wd:0,col:'#dfe6ee',vr:0},
+ enceladus:{p:'saturn',L0:176.50,P:1.370218,r:0.00159361,e:0.005,w:119.50,wd:0,col:'#f4f8ff',vr:0},
+ tethys:{p:'saturn',L0:248.30,P:1.887802,r:0.00197195,e:0.001,w:248.30,wd:0,col:'#d9e3f0',vr:0},
+ dione:{p:'saturn',L0:328.00,P:2.736916,r:0.00252477,e:0.002,w:116.00,wd:0,col:'#c5d3e6',vr:0},
+ hyperion:{p:'saturn',L0:64.00,P:21.276658,r:0.00990322,e:0.105,w:301.10,wd:0,col:'#d8b48f',vr:0},
+ puck:{p:'uranus',L0:266.20,P:0.761833,r:0.00057490,e:0.0,w:216.10,wd:0,col:'#bcd6e0',vr:0},
+ sycorax:{p:'uranus',L0:19.79,P:1286.0,r:0.08150651,e:0.52,w:292.50,i:157.0,om:267.1,wd:0,col:'#a98fb5',vr:0},
+ larissa:{p:'neptune',L0:34.50,P:0.5549,r:0.00049199,e:0.001,w:179.40,wd:0,col:'#8fa8c8',vr:0}
 };
 const MOON_KEYS=Object.keys(MOONS);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
+// Moons filter: DEFAULT = major/inner moons (no distant outliers like Phoebe or Nereid); ALL; NONE. Your own moon is always shown.
+const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus']);
+let moonMode=0; const MM=['DEFAULT','ALL','NONE'];
+const moonShown=k=>k===origin||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
+const kidsV=s=>kids(s).filter(moonShown);
+const sysSetV=s=>Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kidsV(s).map(k=>({[k]:MOONS[k]})));
 const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN'};
 const SYS_SETS={};
 const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
@@ -213,7 +232,7 @@ const wrap=a=>((a+180)%360+360)%360-180;
 
 // distances (km) from the current origin to every other body at a given time
 // Real inclinations (deg) for the orbital data table: planets/asteroids to the ecliptic, moons to their local plane (Luna: ecliptic)
-const INC={mercury:7.0,venus:3.39,earth:0,mars:1.85,jupiter:1.3,saturn:2.49,uranus:0.77,neptune:1.77,ceres:10.59,luna:5.16,phobos:1.1,deimos:1.8,io:0,europa:0.5,ganymede:0.2,callisto:0.3,titan:0.3,rhea:0.3,iapetus:7.6,phoebe:175.2,miranda:4.4,ariel:0,umbriel:0.1,titania:0.1,oberon:0.1,triton:157.3,proteus:0.6,nereid:5.1};
+const INC={amalthea:0.4,thebe:1.1,mimas:1.6,enceladus:0,tethys:1.1,dione:0,hyperion:0.6,puck:0.3,larissa:0.2,mercury:7.0,venus:3.39,earth:0,mars:1.85,jupiter:1.3,saturn:2.49,uranus:0.77,neptune:1.77,ceres:10.59,luna:5.16,phobos:1.1,deimos:1.8,io:0,europa:0.5,ganymede:0.2,callisto:0.3,titan:0.3,rhea:0.3,iapetus:7.6,phoebe:175.2,miranda:4.4,ariel:0,umbriel:0.1,titania:0.1,oberon:0.1,triton:157.3,proteus:0.6,nereid:5.1};
 function orbRow(k,sep){
   const b=BODIES[k]||MOONS[k], moon=!!MOONS[k];
   const rad=moon?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU';
@@ -240,7 +259,8 @@ function compute(date){
   const km=k=>now.out[k];
   const sys=sysOf(origin); // moon system you are in, or null
   if(!sys)viewMode='solar';
-  $('vw').style.visibility=sys?'visible':'hidden'; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
+  $('vw').style.visibility=sys?'visible':'hidden';
+  $('mb').style.display=sys?'':'none'; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
@@ -250,17 +270,17 @@ function compute(date){
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
   const rts={};
   // Jovian bodies first (when you are at Jupiter or a moon), then everything else
-  const jl=!sys?[]:origin===sys?kids(sys):[sys,...kids(sys).filter(k=>k!==origin)];
+  const jl=!sys?[]:origin===sys?kidsV(sys):[sys,...kidsV(sys).filter(k=>k!==origin)];
   const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k));
   [...jl,...rest].forEach((k,n)=>{
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
     t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
 });
-  if(sys)for(const k of kids(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
+  if(sys)for(const k of kidsV(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
   for(const k in BODIES){if(!shown(k))continue;p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
   let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span></div>';
-  if(sys)for(const k of kids(sys))o+=orbRow(k);
+  if(sys)for(const k of kidsV(sys))o+=orbRow(k);
   Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
   o+='<div class="note">Radius = semi-major axis. R = retrograde. Tilt: planets and asteroids to the ecliptic, moons to their local plane (Luna: ecliptic). All bodies use a 3D orbit in the distance calculation; moons are modelled flat.</div>';
   $('targets').innerHTML=t; $('pos').innerHTML=p; $('orb').innerHTML=o;
@@ -291,22 +311,23 @@ function orbitPath(b,sc,cx,cy){
   return d+'Z';
 }
 function draw(P,rts,so0){
-  const jov=viewMode==='system', sys=sysOf(origin), SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]])), SET=jov?sysSet(sys):SOL, so=jov?origin:so0;
-  setVr(jov?Object.fromEntries(kids(sys).map(k=>[k,MOONS[k]])):SOL);
+  const jov=viewMode==='system', sys=sysOf(origin), SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]])), SET=jov?sysSetV(sys):SOL, so=jov?origin:so0;
+  const vset=jov?Object.fromEntries(kidsV(sys).map(k=>[k,MOONS[k]])):SOL;
+  if(Object.keys(vset).length)setVr(vset);
   const cx=170,cy=170, lin=scaleMode==='linear';
   const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
   // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
-  const sc=lin?156/Math.max(...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
+  const sc=lin?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
   const pt=k=>lin&&SET[k].r?[cx+sc*P[k].x,cy-sc*P[k].y]:[cx+SET[k].vr*Math.cos(rad(P[k].th)),cy-SET[k].vr*Math.sin(rad(P[k].th))];
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
-    const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=SET[sys].col;
-    s+=`<line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity=".45" stroke-dasharray="7 5"/>`
+    const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
+    s+=`<line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity="${origin===sys?.45:1}" stroke-dasharray="7 5"/>`
      +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
-     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${c}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
+     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${origin===sys?c:'#5f8794'}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
   }
-  if(lin)for(const k of orbiters)s+=`<path d="${orbitPath(SET[k],sc,cx,cy)}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
-  else for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
+  if(lin)for(const k of orbiters)s+=`<path d="${orbitPath(SET[k],sc,cx,cy)}" fill="none" stroke="${k===origin?SET[k].col:'#1b6b80'}" stroke-dasharray="2 4"/>`;
+  else for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="${k===origin?SET[k].col:'#1b6b80'}" stroke-dasharray="2 4"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
   for(const k in SET){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SET[k].col}" stroke-opacity=".55"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
@@ -355,7 +376,7 @@ function draw(P,rts,so0){
   $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin?'':' (not to scale)'); // LINEAR is a true-scale view
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
-  $('scl').textContent=lin?'Width '+fmtLen(340/sc):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
+  $('scl').textContent=!orbiters.length?'':lin?'Width '+fmtLen(340/sc):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
     $('map').style.transformOrigin='50% 50%';
@@ -438,6 +459,7 @@ const gBtns=[...document.querySelectorAll('[data-g]')];
 const gLabel=()=>gBtns.forEach(b=>{const g=b.dataset.g;b.textContent=g.toUpperCase()+': '+GROUPS[g].modes[gIdx[g]].toUpperCase();});
 gBtns.forEach(b=>b.onclick=()=>{const g=b.dataset.g;gIdx[g]=(gIdx[g]+1)%GROUPS[g].modes.length;updateVis();gLabel();tick();});
 gLabel();
+$('mb').onclick=()=>{moonMode=(moonMode+1)%3;tick();};
 // Collapsible sections: wrap each panel's content so the heading can slide it open and shut
 document.querySelectorAll('.panel').forEach(p=>{
   const h=p.querySelector(':scope>h2'); if(!h)return;
