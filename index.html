@@ -252,6 +252,32 @@ function distsAt(days){
   }
   return {P,out};
 }
+// Delay table: rows are kept between updates so rows that appear or disappear can slide open/shut instead of snapping
+const rowEls=new Map();
+const rowGone={paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',borderTopWidth:'0px',borderBottomWidth:'0px',opacity:0};
+function enterRow(el){
+  const h=el.offsetHeight; el.style.overflow='hidden';
+  el.animate([{height:'0px',...rowGone},{height:h+'px',opacity:1}],{duration:300,easing:'ease-out'}).onfinish=()=>{el.style.overflow='';};
+}
+function leaveRow(el){
+  el.dataset.leaving='1'; const h=el.offsetHeight; el.style.overflow='hidden';
+  el.animate([{height:h+'px',opacity:1},{height:'0px',...rowGone}],{duration:300,easing:'ease-in',fill:'forwards'}).onfinish=()=>el.remove();
+}
+function renderRows(host,html){
+  const tmp=document.createElement('div'); tmp.innerHTML=html;
+  const want=[...tmp.children], keep=new Set(want.map(r=>r.dataset.row));
+  for(const [k,el] of [...rowEls])if(!keep.has(k)){rowEls.delete(k);leaveRow(el);}
+  let cur=host.firstElementChild;
+  for(const r of want){
+    const k=r.dataset.row; let el=rowEls.get(k), fresh=false;
+    if(el){el.className=r.className;el.innerHTML=r.innerHTML;}
+    else{el=r;rowEls.set(k,el);fresh=true;}
+    while(cur&&cur.dataset.leaving)cur=cur.nextElementSibling;
+    if(cur===el)cur=cur.nextElementSibling; else host.insertBefore(el,cur);
+    if(fresh&&host.dataset.ready)enterRow(el);
+  }
+  host.dataset.ready='1'; // the first render appears instantly
+}
 function compute(date){
   const days=(date.getTime()-J2000)/86400000;
   const now=distsAt(days), later=distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
@@ -266,7 +292,7 @@ function compute(date){
   document.title='Comms Delay // '+name;
   $('hdr').textContent='From '+origin+' → targets';
   $('clock').textContent='T = '+date.toISOString().replace('T',' ').slice(0,19)+' UTC  //  '+(fixed?'FIXED':'LIVE')+'  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
-  let t='<div class="tr h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
+  let t='<div class="tr h" data-row="_h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
   const rts={};
   // Jovian bodies first (when you are at Jupiter or a moon), then everything else
@@ -274,7 +300,7 @@ function compute(date){
   const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k));
   [...jl,...rest].forEach((k,n)=>{
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
-    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
+    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}" data-row="${k}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
 });
   if(sys)for(const k of kidsV(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
@@ -283,7 +309,7 @@ function compute(date){
   if(sys)for(const k of kidsV(sys))o+=orbRow(k);
   Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
   o+='<div class="note">Radius = semi-major axis. R = retrograde. Tilt: planets and asteroids to the ecliptic, moons to their local plane (Luna: ecliptic). All bodies use a 3D orbit in the distance calculation; moons are modelled flat.</div>';
-  $('targets').innerHTML=t; $('pos').innerHTML=p; $('orb').innerHTML=o;
+  renderRows($('targets'),t); $('pos').innerHTML=p; $('orb').innerHTML=o;
   draw(P,rts,so);
 }
 function mrow(k,q,d){
@@ -301,6 +327,21 @@ function setVr(S){
   const rings=[...new Set(ks.map(rg))].sort((a,b)=>R(a)-R(b)), nr=rings.length-1;
   ks.forEach(k=>{S[k].vr=(nr===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*rings.indexOf(rg(k))/nr:scaleMode==='linear'?R1*S[k].r/amax:(n===0?(R0+R1)/2:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin));});
 }
+// Transition state: when a filter changes the diagram morphs from the previous layout to the new one
+let tween=null, lastLayout=null, lastArgs=null, rafId=0;
+const startTween=()=>{ if(lastLayout)tween={from:lastLayout,t0:performance.now(),dur:480}; };
+// Radius body k would get if it were part of set S (so hidden/arriving bodies can slide in from, or out beyond, the edge)
+function extrapVr(S,k){
+  const R0=28,R1=156, ks=Object.keys(S).filter(x=>S[x].r);
+  if(!ks.length)return 92;
+  const def=x=>S[x]||BODIES[x]||MOONS[x], rg=x=>def(x).ring||x, R=x=>(BODIES[x]||MOONS[x]).r;
+  if(scaleMode==='even'){
+    const rings=[...new Set(ks.map(rg))].sort((a,c)=>R(a)-R(c)), nr=Math.max(1,rings.length-1), rk=rg(k), at=rings.indexOf(rk);
+    return Math.max(0,R0+(R1-R0)*(at>=0?at:rings.filter(x=>R(x)<R(rk)).length-0.5)/nr);
+  }
+  const rs=ks.map(x=>S[x].r), amin=Math.min(...rs), amax=Math.max(...rs);
+  return amax===amin?(R0+R1)/2:Math.max(0,R0+(R1-R0)*Math.log(def(k).r/amin)/Math.log(amax/amin));
+}
 function orbitPath(b,sc,cx,cy){
   const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w:0; let d='';
   for(let n=0;n<=72;n++){
@@ -315,10 +356,30 @@ function draw(P,rts,so0){
   const vset=jov?Object.fromEntries(kidsV(sys).map(k=>[k,MOONS[k]])):SOL;
   if(Object.keys(vset).length)setVr(vset);
   const cx=170,cy=170, lin=scaleMode==='linear';
+  lastArgs=[P,rts,so0];
   const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
   // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
-  const sc=lin?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
-  const pt=k=>lin&&SET[k].r?[cx+sc*P[k].x,cy-sc*P[k].y]:[cx+SET[k].vr*Math.cos(rad(P[k].th)),cy-SET[k].vr*Math.sin(rad(P[k].th))];
+  const scNew=lin&&orbiters.length?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
+  // Transition after a filter change: radii (or the zoom, in LINEAR) glide to the new layout; arriving bodies fade in, leaving bodies fade out
+  let SETD=SET, sc=scNew, al=()=>1;
+  if(tween){
+    const u=Math.min(1,(performance.now()-tween.t0)/tween.dur), f=tween.from;
+    if(u>=1||f.jov!==jov||f.sys!==sys||f.mode!==scaleMode||(lin&&(f.sc<=0||scNew<=0)))tween=null;
+    else{
+      const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, pool=jov?MOONS:BODIES;
+      SETD=Object.assign({},SET);
+      for(const k in f.set)if(!(k in SET)&&pool[k])SETD[k]=pool[k];
+      if(lin)sc=Math.exp(Math.log(f.sc)+(Math.log(scNew)-Math.log(f.sc))*e);
+      else for(const k in SETD){
+        if(!SETD[k].r)continue; // a system's central planet stays at the centre
+        const to=(k in SET)?SET[k].vr:extrapVr(vset,k), fr=(k in f.vr)?f.vr[k]:extrapVr(f.set,k);
+        SETD[k].vr=fr+(to-fr)*e;
+      }
+      al=k=>(k in SET)?((k in f.vr)?1:e):1-e;
+    }
+  }
+  const orbitersD=Object.keys(SETD).filter(k=>SETD[k].r);
+  const pt=k=>lin&&SETD[k].r?[cx+sc*P[k].x,cy-sc*P[k].y]:[cx+SETD[k].vr*Math.cos(rad(P[k].th)),cy-SETD[k].vr*Math.sin(rad(P[k].th))];
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
     const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
@@ -326,16 +387,16 @@ function draw(P,rts,so0){
      +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
      +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${origin===sys?c:'#5f8794'}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
   }
-  if(lin)for(const k of orbiters)s+=`<path d="${orbitPath(SET[k],sc,cx,cy)}" fill="none" stroke="${k===origin?SET[k].col:'#1b6b80'}" stroke-dasharray="2 4"/>`;
-  else for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="${k===origin?SET[k].col:'#1b6b80'}" stroke-dasharray="2 4"/>`;
+  if(lin)for(const k of orbitersD)s+=`<path d="${orbitPath(SETD[k],sc,cx,cy)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
+  else for(const k in SETD)if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
-  for(const k in SET){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SET[k].col}" stroke-opacity=".55"/>`;}
+  for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity=".55" opacity="${al(k)}"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
-  const items=Object.keys(SET).map(k=>{
+  const items=Object.keys(SETD).map(k=>{
     const [x,y]=pt(k), me=k===so;
-    return {k,x,y,me,c:SET[k].col,r:me?12:8,
+    return {k,x,y,me,c:SETD[k].col,r:me?12:8,a:al(k),
       lab:me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'')};
-  });
+  }).filter(i=>i.me||(i.x>-15&&i.x<355&&i.y>-15&&i.y<355)); // bodies flying off the edge mid-transition are not labelled
   items.sort((a,b)=>b.me-a.me); // your own label gets first pick of position
   // Label placement: candidates are tried in order of preference (default side, other side, centred above, centred below,
   // then small vertical shifts capped at the centred-above/below distance). First candidate with no overlap wins;
@@ -368,15 +429,17 @@ function draw(P,rts,so0){
   const mark=s.length; let hits='';
   for(const i of items){
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="14" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
-    s+=`<circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
-       `<text data-k="${i.k}" x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text>`;
+    s+=`<g opacity="${i.a}"><circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
+       `<text data-k="${i.k}" x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text></g>`;
   }
   s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
+  lastLayout={jov,sys,mode:scaleMode,sc,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
+  if(tween&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
   $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin?'':' (not to scale)'); // LINEAR is a true-scale view
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
-  $('scl').textContent=!orbiters.length?'':lin?'Width '+fmtLen(340/sc):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
+  $('scl').textContent=!orbiters.length?'':lin?'Width '+fmtLen(340/scNew):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
     $('map').style.transformOrigin='50% 50%';
@@ -457,9 +520,9 @@ document.addEventListener('webkitfullscreenchange',fsSync);
 // Group show/hide buttons: tap to cycle Default > All > None (> Jovian for Outer)
 const gBtns=[...document.querySelectorAll('[data-g]')];
 const gLabel=()=>gBtns.forEach(b=>{const g=b.dataset.g;b.textContent=g.toUpperCase()+': '+GROUPS[g].modes[gIdx[g]].toUpperCase();});
-gBtns.forEach(b=>b.onclick=()=>{const g=b.dataset.g;gIdx[g]=(gIdx[g]+1)%GROUPS[g].modes.length;updateVis();gLabel();tick();});
+gBtns.forEach(b=>b.onclick=()=>{startTween();const g=b.dataset.g;gIdx[g]=(gIdx[g]+1)%GROUPS[g].modes.length;updateVis();gLabel();tick();});
 gLabel();
-$('mb').onclick=()=>{moonMode=(moonMode+1)%3;tick();};
+$('mb').onclick=()=>{startTween();moonMode=(moonMode+1)%3;tick();};
 // Collapsible sections: wrap each panel's content so the heading can slide it open and shut
 document.querySelectorAll('.panel').forEach(p=>{
   const h=p.querySelector(':scope>h2'); if(!h)return;
