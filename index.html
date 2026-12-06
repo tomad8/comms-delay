@@ -431,10 +431,15 @@ function draw(P,rts,so0){
   const orbitersD=Object.keys(SETD).filter(k=>SETD[k].r);
   const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi); non-linear scales push each body onto its ring radius
     const p=(jov&&MOONS[k])?P[k].q:P[k], f=lin&&SETD[k].r?sc:SETD[k].vr/(Math.hypot(p.x,p.y)||1);
-    return [cx+f*p.x,cy-f*(p.y*sp+(p.z||0)*cp)];
+    return [cx+f*p.x,cy-f*(p.y*sp+(p.z||0)*cp),f*(p.z||0)*cp]; // third value: how far the body sits above (-) or below (+) its foot on the reference plane, on screen
   };
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   if(cp>0.02)s+=`<line x1="0" y1="${cy}" x2="340" y2="${cy}" stroke="#1b6b80" stroke-opacity="${(0.35*cp*cp).toFixed(2)}"/><text x="332" y="${cy-4}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="8" fill="#5f8794" opacity="${(cp*cp).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`; // the reference plane, seen edge-on
+  if(jov&&cp>0.02){ // local views: where the ecliptic (the plane of the solar view) lies, drawn as its x axis through the planet, tilted by the planet's own tilt
+    const fq=frame(sys), ux0=Math.sqrt(Math.max(0,1-fq.n[0]*fq.n[0])), uy0=-fq.n[0]*cp, ul=Math.hypot(ux0,uy0)||1, ux=ux0/ul, uy=uy0/ul, ang=Math.atan2(uy,ux)*180/Math.PI;
+    s+=`<line x1="${(cx-ux*240).toFixed(1)}" y1="${(cy-uy*240).toFixed(1)}" x2="${(cx+ux*240).toFixed(1)}" y2="${(cy+uy*240).toFixed(1)}" stroke="#9a7b3f" stroke-opacity="${(0.4*cp*cp).toFixed(2)}"/>`
+     +`<text transform="translate(${(cx-ux*150).toFixed(1)} ${(cy-uy*150).toFixed(1)}) rotate(${ang.toFixed(1)})" dy="-4" font-family="Share Tech Mono,monospace" font-size="8" fill="#9a7b3f" opacity="${(cp*cp).toFixed(2)}">ECLIPTIC</text>`;
+  }
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
     const th0=rad(P[sys].th), V=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), vx=V[0], vy=V[1]*sp+V[2]*cp, vl=Math.hypot(vx,vy)||1, dx=vx/vl, dy=-vy/vl, c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
     s+=`<g opacity="${Math.min(1,vl*3).toFixed(2)}"><line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity="${origin===sys?.45:1}" stroke-dasharray="7 5"/>`
@@ -447,8 +452,8 @@ function draw(P,rts,so0){
   for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity=".55" opacity="${al(k)}"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
-    const [x,y]=pt(k), me=k===so;
-    return {k,x,y,me,c:SETD[k].col,r:me?12:8,a:al(k),
+    const [x,y,dz]=pt(k), me=k===so;
+    return {k,x,y,dz,me,c:SETD[k].col,r:me?12:8,a:al(k),
       lab:me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined?' '+fmtT(rts[k]):'')};
   }).filter(i=>i.me||(i.x>-15&&i.x<355&&i.y>-15&&i.y<355)); // bodies flying off the edge mid-transition are not labelled
   items.sort((a,b)=>b.me-a.me); // your own label gets first pick of position
@@ -483,7 +488,7 @@ function draw(P,rts,so0){
   const mark=s.length; let hits='';
   for(const i of items){
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="14" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
-    s+=`<g opacity="${i.a}"><circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
+    s+=`<g opacity="${i.a}">${(cp>0.02&&Math.abs(i.dz)>0.8)?`<line x1="${i.x}" y1="${i.y}" x2="${i.x}" y2="${(i.y+i.dz).toFixed(1)}" stroke="${i.c}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${i.x}" cy="${(i.y+i.dz).toFixed(1)}" r="1.7" fill="${i.c}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/>`:''}<circle cx="${i.x}" cy="${i.y}" r="4" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${i.r}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
        `<text data-k="${i.k}" x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" ${F}>${i.lab}</text></g>`;
   }
   s=s.slice(0,mark)+hits+s.slice(mark);
@@ -532,7 +537,8 @@ $('vw').onclick=()=>{
   const out=$('map').animate([{transform:xf(0,0,1),opacity:1},{transform:to,opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
   out.onfinish=()=>{viewMode=next;tick();out.cancel();};
 };
-$('pov').onclick=()=>{povTarget=povTarget===90?0:90;povAnim={from:phi,to:povTarget,t0:performance.now(),dur:650};$('pov').textContent='POV: '+(povTarget===90?'PLAN':'EDGE');tick();};
+const POVS=[[90,'PLAN'],[45,'45°'],[0,'EDGE']]; let povIdx=0; // camera elevations: straight down, halfway, side-on
+$('pov').onclick=()=>{povIdx=(povIdx+1)%POVS.length;povTarget=POVS[povIdx][0];povAnim={from:phi,to:povTarget,t0:performance.now(),dur:650};$('pov').textContent='POV: '+POVS[povIdx][1];tick();};
 $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
