@@ -262,10 +262,24 @@ function setVr(S){
   const rings=ks.filter(k=>!S[k].ring), nr=rings.length-1; // EVEN mode: bodies with a 'ring' (belt asteroids) share that body's orbit circle
   ks.forEach(k=>{S[k].vr=(nr===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*rings.indexOf(S[k].ring||k)/nr:scaleMode==='linear'?R1*S[k].r/amax:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin);});
 }
+// Outline of an orbit (ellipse with the parent at a focus, tilted by its inclination) projected onto the diagram
+function orbitPath(b,sc,cx,cy){
+  const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w:0; let d='';
+  for(let n=0;n<=72;n++){
+    const nu=rad(n*5), r=b.r*(1-e*e)/(1+e*Math.cos(nu)), u=rad(w)+nu-O;
+    const x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i)), y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i));
+    d+=(n?'L':'M')+(cx+sc*x).toFixed(1)+' '+(cy-sc*y).toFixed(1);
+  }
+  return d+'Z';
+}
 function draw(P,rts,so0){
   const jov=viewMode==='system', sys=sysOf(origin), SET=jov?sysSet(sys):BODIES, so=jov?origin:so0;
   setVr(jov?Object.fromEntries(kids(sys).map(k=>[k,MOONS[k]])):BODIES);
-  const cx=170,cy=170,pt=k=>[cx+SET[k].vr*Math.cos(rad(P[k].th)),cy-SET[k].vr*Math.sin(rad(P[k].th))];
+  const cx=170,cy=170, lin=scaleMode==='linear';
+  const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
+  // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
+  const sc=lin?156/Math.max(...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
+  const pt=k=>lin&&SET[k].r?[cx+sc*P[k].x,cy-sc*P[k].y]:[cx+SET[k].vr*Math.cos(rad(P[k].th)),cy-SET[k].vr*Math.sin(rad(P[k].th))];
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
     const t=rad(P[sys].th), dx=-Math.sin(t), dy=-Math.cos(t), c=SET[sys].col;
@@ -273,7 +287,8 @@ function draw(P,rts,so0){
      +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
      +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${c}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text>`;
   }
-  for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
+  if(lin)for(const k of orbiters)s+=`<path d="${orbitPath(SET[k],sc,cx,cy)}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
+  else for(const k in SET)if(SET[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SET[k].vr}" fill="none" stroke="#1b6b80" stroke-dasharray="2 4"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
   for(const k in SET){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SET[k].col}" stroke-opacity=".55"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
@@ -319,6 +334,7 @@ function draw(P,rts,so0){
   }
   s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
+  $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin?'':' (not to scale)'); // LINEAR is a true-scale view
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
     $('map').style.transformOrigin='50% 50%';
