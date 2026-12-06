@@ -39,6 +39,8 @@ summary:hover{color:var(--cyan)}
 .pinner{overflow:hidden;min-height:0}
 #map [data-k]{cursor:pointer}
 #map{touch-action:manipulation}
+#targets .tr[data-row]:not(.h){cursor:pointer}
+@media (hover:hover){#targets .tr[data-row]:not(.h):hover{background:#0b2230}}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -439,7 +441,7 @@ function draw(P,rts,so0){
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
   if(tween&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
-  $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin?'':' (not to scale)'); // LINEAR is a true-scale view
+  $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin&&useEcc?'':' (not to scale)'); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
   $('scl').textContent=!orbiters.length?'':lin?'Width '+fmtLen(340/scNew):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
@@ -482,7 +484,11 @@ $('vw').onclick=()=>{
   out.onfinish=()=>{viewMode=next;tick();out.cancel();};
 };
 $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
-$('targets').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){origin=k;tick();}};
+$('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
+  const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
+  if(!k||k==='_h'||r.dataset.leaving)return;
+  origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
+};
 const tick=()=>compute(fixed||new Date());
 $('live').onclick=()=>{stopPlay();$('exp').textContent='';$('dt').value='';fixed=null;$('live').classList.add('on');tick();};
 $('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('ecc').textContent='ECC CORRECTION: '+(useEcc?'ON':'OFF');tick();};
