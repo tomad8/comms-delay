@@ -54,7 +54,7 @@ button:active,button.on{background:var(--line);color:#fff}
 
 <div class="panel" style="padding:10px 2px 8px"><h2 style="padding-left:10px">Schematic (not to scale)</h2>
 <div style="overflow:hidden"><svg viewBox="0 0 340 340" id="map"></svg></div>
-<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><button id="vw" style="display:none">VIEW: SOLAR</button></div></div>
+<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><span id="scl" style="flex:1;text-align:center;font-size:11px;color:var(--dim)"></span><button id="vw" style="visibility:hidden">VIEW: SOLAR</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div id="targets"></div>
 <div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
@@ -240,7 +240,7 @@ function compute(date){
   const km=k=>now.out[k];
   const sys=sysOf(origin); // moon system you are in, or null
   if(!sys)viewMode='solar';
-  $('vw').style.display=sys?'':'none'; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
+  $('vw').style.visibility=sys?'visible':'hidden'; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
@@ -353,6 +353,9 @@ function draw(P,rts,so0){
   s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
   $('map').closest('.panel').querySelector('h2').textContent='Schematic'+(lin?'':' (not to scale)'); // LINEAR is a true-scale view
+  // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
+  const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
+  $('scl').textContent=lin?'Width '+fmtLen(340/sc):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
     $('map').style.transformOrigin='50% 50%';
