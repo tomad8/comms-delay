@@ -136,7 +136,7 @@ button:active,button.on{background:var(--line);color:#fff}
 <p>100% unofficial. No affiliation with the awesome book series or TV show. No fictional objects included; everything shown actually exists in our solar system. Orbital data is from multiple public sources, and positions are calculated with simplified orbit models, so distances and delays are approximate (delays assume a straight-line path at the speed of light). While every effort has been made to ensure accuracy, it cannot be guaranteed. Do not rely on this for critical interplanetary communication or navigation.</p>
 <p><em>The Expanse</em> and related names are trademarks of their respective owners and are mentioned here for reference only.</p>
 <h3>Background</h3>
-<p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by James S. A. Corey, which explores a not-too-distant future where humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in hard-science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
+<p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by <a href="https://www.jamessacorey.com/" target="_blank" rel="noopener noreferrer">James S. A. Corey</a>, which explores a not-too-distant future where humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in hard-science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
 <p>This tool will allow you to answer important questions like: how long it will take to get a reply to the urgent message I just sent to the Jovian system; how long we have before Ceres finds out we just <span class="spoiler" tabindex="0" role="button" title="Spoiler: click to reveal">blew up Deimos</span>; or how annoying the delay will be if I phone my wife on Luna.</p>
 <h3>Data credits</h3>
 <p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
@@ -486,11 +486,22 @@ function draw(P,rts,so0){
      +`<text transform="translate(${(cx-ux*150).toFixed(1)} ${(cy-uy*150).toFixed(1)}) rotate(${ang.toFixed(1)})" dy="-4" font-family="Share Tech Mono,monospace" font-size="8" fill="#9a7b3f" opacity="${(cp*cp).toFixed(2)}">ECLIPTIC</text>`;
   }
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
-    const th0=rad(P[sys].th), V=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), vx=V[0], vy=V[1]*sp+V[2]*cp, vl=Math.hypot(vx,vy)||1, dx=vx/vl, dy=-vy/vl, c=origin===sys?SET[sys].col:'#1b6b80'; // planet's own solar orbit: its colour only when the planet itself is selected
-    s+=`<g opacity="${Math.min(1,vl*3).toFixed(2)}"><line x1="${cx-dx*240}" y1="${cy-dy*240}" x2="${cx+dx*240}" y2="${cy+dy*240}" stroke="${c}" stroke-opacity="${origin===sys?.45:1}" stroke-dasharray="7 5"/>`
-     +`<path d="M0 -5L10 0L0 5z" fill="${c}" fill-opacity=".7" transform="translate(${cx+dx*150} ${cy+dy*150}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"/>`
-     +`<text x="${cx+dx*128-dy*10}" y="${cy+dy*128+dx*10+3}" fill="${origin===sys?c:'#5f8794'}" fill-opacity=".8" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8">SUN ORBIT</text></g>`;
+    // V = direction of travel in the planet's frame. Its length on screen (vl) is 1 when square-on to the camera and 0 when pointing straight at or away
+    // from it, so vl drives the opacity; depth > 0 means the arrow end is nearer the camera, and the nearer end of the line is drawn thicker.
+    const th0=rad(P[sys].th), V=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), vx=V[0], vy=V[1]*sp+V[2]*cp, vl=Math.hypot(vx,vy)||1,
+          dx=vx/vl, dy=-vy/vl, depth=-V[1]*cp+V[2]*sp, nx=-dy, ny=dx, w0=1, k=1.6,
+          c=origin===sys?SET[sys].col:'#1b6b80'; // the planet's own colour only when the planet itself is selected
+    const hw=u=>Math.max(0.25,w0*(1+k*depth*u/240))/2; let seg='';
+    // dash gaps open up towards the near end and close up towards the far end; the arrowhead scales like the line's thickness where it sits
+    const gap=u=>Math.max(1.5,5*(1+1.2*depth*u/240)), ar=Math.max(0.5,1+k*depth*166.5/240);
+    for(let t=-240,dl;t<240;t+=dl+gap(t)){ // dash length and gap scale together
+      dl=Math.max(2,7*(1+1.2*depth*t/240)); const t1=t+dl, a0=hw(t), a1=hw(t1), x0=cx+dx*t, y0=cy+dy*t, x1=cx+dx*t1, y1=cy+dy*t1;
+      seg+=`M${(x0+nx*a0).toFixed(1)} ${(y0+ny*a0).toFixed(1)}L${(x1+nx*a1).toFixed(1)} ${(y1+ny*a1).toFixed(1)}L${(x1-nx*a1).toFixed(1)} ${(y1-ny*a1).toFixed(1)}L${(x0-nx*a0).toFixed(1)} ${(y0-ny*a0).toFixed(1)}Z`;
+    }
+    s+=`<g opacity="${vl.toFixed(2)}"><path d="${seg}" fill="${c}" fill-opacity="${origin===sys?.5:1}"/>`
+     +`<path d="M-3 -3L3 0L-3 3z" fill="${c}" fill-opacity=".7" transform="translate(${(cx+dx*166.5).toFixed(1)} ${(cy+dy*166.5).toFixed(1)}) rotate(${(Math.atan2(dy,dx)*180/Math.PI).toFixed(1)}) scale(${ar.toFixed(2)})"/></g>`;
   }
+
   if(lin||!staticTop)for(const k of orbitersD)s+=`<path d="${orbitPath(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
   else for(const k in SETD)if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-dasharray="2 4" opacity="${al(k)}"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
