@@ -568,7 +568,7 @@ function draw(P,rts,so0){
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
   $('ang').textContent='ALT '+Math.round(phi)+'° // AZ '+Math.round(((az%360)+360)%360)%360+'°';
-  $('scl').textContent=!orbiters.length?'':lin?'Width '+fmtLen(340/scNew):'Outer ring ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
+  $('scl').textContent=!orbiters.length?'':lin?'WIDTH '+fmtLen(340/scNew):'OUTER RING ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
     lastView=viewMode;
     $('map').style.transformOrigin='50% 50%';
@@ -609,8 +609,11 @@ $('vw').onclick=()=>{
   out.onfinish=()=>{viewMode=next;tick();out.cancel();};
 };
 const POVS=[[90,'PLAN'],[45,'45°'],[0,'EDGE']]; let povIdx=0; // camera elevations: straight down, halfway, side-on
+let stopFling=()=>{};
 $('pov').onclick=()=>{
-  if(!custom)povIdx=(povIdx+1)%POVS.length; // from a preset: next preset; from a custom angle: back to the last preset used
+  stopFling();
+  if(!custom)povIdx=(povIdx+1)%POVS.length; // from a preset: next preset; from a custom angle: the preset nearest the current ALT
+  else povIdx=POVS.reduce((b,q,i)=>Math.abs(q[0]-phi)<Math.abs(POVS[b][0]-phi)?i:b,0);
   custom=false; povTarget=POVS[povIdx][0];
   az=((az+180)%360+360)%360-180; // shortest way back to the default lateral angle
   povAnim={from:phi,to:povTarget,fromAz:az,toAz:0,t0:performance.now(),dur:650};
@@ -619,9 +622,10 @@ $('pov').onclick=()=>{
 // Freeform rotation: drag up/down to tilt (PLAN at the top of the range, EDGE at the bottom), left/right to turn. A small wobble is still a tap.
 let suppressUntil=0;
 {
-  const m=$('map'); let dr=null, raf=0;
+  const m=$('map'); let dr=null, raf=0, fl=0;
+  stopFling=()=>{if(fl){cancelAnimationFrame(fl);fl=0;}};
   const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(lastArgs)draw(...lastArgs);});};
-  m.addEventListener('pointerdown',e=>{if(e.button>0)return;if(dr&&dr.on)m.classList.remove('grabbing');dr={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false};});
+  m.addEventListener('pointerdown',e=>{if(e.button>0)return;stopFling();if(dr&&dr.on)m.classList.remove('grabbing');dr={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,smp:[]};});
   window.addEventListener('pointermove',e=>{
     if(!dr||e.pointerId!==dr.id)return;
     if(!dr.on){
@@ -634,12 +638,33 @@ let suppressUntil=0;
     // near surface of a sphere the width of the diagram: finger offset (u,v) from the centre, depth w; towards the rim the surface runs edge-on to the camera, so the same finger travel turns it further
     const r=m.getBoundingClientRect(), R=r.width/2, u=(e.clientX-r.left-R)/R, v=(e.clientY-r.top-r.height/2)/R, w=Math.sqrt(Math.max(0,1-u*u-v*v)), gt=1/Math.max(w,0.5);
     const cp=Math.cos(rad(phi)), ga=1+cp*(gt-1), dx=e.clientX-dr.x, dy=e.clientY-dr.y;
-    phi=Math.max(0,Math.min(90,phi+dy/R*gt*180/Math.PI)); az+=dx/R*ga*180/Math.PI;
+    const dP=dy/R*gt*180/Math.PI, dA=dx/R*ga*180/Math.PI, now=performance.now(), p0=phi;
+    phi=Math.max(-90,Math.min(90,phi+dP)); az+=dA;
+    dr.smp.push([now,phi-p0,dA]); while(dr.smp.length>1&&now-dr.smp[0][0]>100)dr.smp.shift(); // the last ~100 ms of movement gives the release speed
     dr.x=e.clientX; dr.y=e.clientY; redraw();
   });
   const end=e=>{
     if(!dr||e.pointerId!==dr.id)return;
-    if(dr.on){suppressUntil=performance.now()+350; m.classList.remove('grabbing');}
+    if(dr.on){
+      suppressUntil=performance.now()+350; m.classList.remove('grabbing');
+      // aftertouch: a quick flick keeps turning in the same direction at the release speed, easing to a stop; a slow release or a pause before lifting does nothing
+      const t1=performance.now(), sm=dr.smp.filter(q=>t1-q[0]<=100);
+      if(e.type==='pointerup'&&sm.length>1){
+        const dt=Math.max(30,t1-sm[0][0])/1000; let vp=sm.reduce((a,q)=>a+q[1],0)/dt, va=sm.reduce((a,q)=>a+q[2],0)/dt; // degrees per second
+        const sp0=Math.hypot(vp,va);
+        if(sp0>90){
+          const k=Math.min(1,700/sp0); vp*=k; va*=k; let last=t1;
+          const step=now=>{
+            const h=Math.min(0.05,(now-last)/1000); last=now;
+            const d=Math.exp(-h/0.45); vp*=d; va*=d;
+            const np=phi+vp*h; if(np<-90||np>90){phi=np<0?-90:90;vp=0;} else phi=np;
+            az+=va*h; custom=true; draw(...lastArgs);
+            if(Math.hypot(vp,va)>6)fl=requestAnimationFrame(step); else fl=0;
+          };
+          fl=requestAnimationFrame(step);
+        }
+      }
+    }
     dr=null;
   };
   window.addEventListener('pointerup',end,true); window.addEventListener('pointercancel',end,true); // on window: the redraw replaces the touched element, which can swallow the end event
