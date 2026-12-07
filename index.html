@@ -72,6 +72,7 @@ summary:hover{color:var(--cyan)}
 .spoiler::after{content:"SPOILER";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:.25em;color:#9fe3f7;transition:opacity .25s}
 .spoiler.revealed{background:transparent;color:var(--cyan);user-select:text}
 .spoiler.revealed::after{opacity:0}
+body.noinfo .info{display:none}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
 svg{width:100%;height:auto;display:block}
@@ -91,7 +92,7 @@ button:active,button.on{background:var(--line);color:#fff}
 
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
 <div id="targets"></div>
-<div class="note">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
+<div class="note info">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
 </div>
 
 <div class="panel"><h2>Time control / validation</h2>
@@ -114,20 +115,20 @@ button:active,button.on{background:var(--line);color:#fff}
 <button data-d="2025-01-16T00:00" data-x="Mars opposition: ~0.64 AU, round trip ~10m 40s">Mars opp 2025-01-16</button>
 <button data-d="2026-01-09T00:00" data-x="Mars solar conjunction: ~2.6 AU, round trip ~43m">Mars conj 2026-01-09</button>
 </div>
-<div class="note">Tap a body name in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
+<div class="note info">Tap a row in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note">Preset reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
+<div class="note info">Preset reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
 </details>
 </div>
 
 <div class="panel"><h2>Orbital positions</h2><div id="pos"></div>
-<div class="note">Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction.</div></div>
+<div class="note info">Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction.</div></div>
 
 <div class="panel"><h2>Orbital data</h2><div id="orb"></div></div>
 
 <div class="panel"><h2>Settings</h2>
-<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button><button id="rt">UPDATE RATE: AUTO</button></div>
-<div class="note">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every planet and asteroid uses a 3D orbit (real inclination); moons are modelled flat. Moons use the same orbit model around their planet (Luna includes perigee precession); Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
+<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button><button id="rt">UPDATE RATE: AUTO</button><button id="inf" class="on">INFO TEXT: ON</button></div>
+<div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
 </div>
 
 <div class="panel about collapsed"><h2>About</h2>
@@ -152,7 +153,7 @@ const BODIES={
   venus:{L0:181.98,P:224.701,r:0.7233,e:0.0068,w:131.60,col:'#ff9fc2',vr:20},
   earth:{L0:100.46,P:365.256,r:1.0,e:0.0167,w:102.94,col:'#4fd8ff',vr:28},
   mars:{L0:355.45,P:686.980,r:1.524,e:0.0934,w:336.04,col:'#ff7a4f',vr:60},
-  eros:{L0:180.83,P:643.12,r:1.458,e:0.2228,w:123.14,i:10.828,om:304.32,col:'#e6a8ff',vr:44}, // 3D: i, om = inclination, ascending node
+  eros:{L0:180.83,P:643.12,r:1.458,e:0.2228,w:123.14,i:10.828,om:304.32,ring:'mars',col:'#e6a8ff',vr:44}, // 3D: i, om = inclination, ascending node
   ceres:{L0:161.1,P:1681.6,r:2.767,e:0.0758,w:153.9,col:'#b6f08a',vr:86},
   vesta:{L0:233.82,P:1325.389,r:2.3615,e:0.0902,w:255.24,i:7.14,om:103.7,ring:'ceres',col:'#f0a8a0',vr:0},
   pallas:{L0:113.58,P:1683.571,r:2.7721,e:0.2301,w:123.78,i:34.93,om:172.9181,ring:'ceres',col:'#9ad0f0',vr:0},
@@ -270,7 +271,7 @@ function position(b,days){
     r=b.r*(1-e*Math.cos(E));
     th=((w+nu*180/Math.PI)%360+360)%360;
   }
-  // tilt out of the ecliptic (i=0 and om=0 for the flat planets)
+  // tilt out of the ecliptic (planets without a listed tilt stay in the ecliptic)
   const i=rad(b.i||0), O=rad(b.om||0), u=rad(th)-O;
   const x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i));
   const y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i));
@@ -314,8 +315,8 @@ const INC={amalthea:0.4,thebe:1.1,mimas:1.6,enceladus:0,tethys:1.1,dione:0,hyper
 function orbRow(k,sep){
   const b=BODIES[k]||MOONS[k], moon=!!MOONS[k];
   const rad=moon?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU';
-  const d=Math.abs(b.P), per=(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+(b.P<0?' R':'');
   const inc=b.i!==undefined?b.i:INC[k];
+  const d=Math.abs(b.P), per=(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+((b.P<0||inc>90)?' R':'');
   return `<div class="tr orb${sep?' sep':''}"><span style="color:${b.col}">${k.toUpperCase()}</span><span>${rad}</span><span>${per}</span><span>${b.e.toFixed(b.e<0.01?4:3)}</span><span>${inc.toFixed(1)}°</span></div>`;
 }
 function distsAt(days){
@@ -392,7 +393,7 @@ function compute(date,lite){ // lite = skip the tables (used between table refre
   let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span></div>';
   if(sys)for(const k of kidsV(sys))o+=orbRow(k);
   Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
-  o+='<div class="note">Radius = semi-major axis. R = retrograde. Tilt: planets and asteroids to the ecliptic, moons to their local plane (Luna: ecliptic). All bodies use a 3D orbit in the distance calculation; moons are modelled flat.</div>';
+  o+='<div class="note info">Radius = semi-major axis. R = retrograde (tilt over 90°). Tilt: planets and asteroids to the ecliptic, moons to their planet\'s equatorial plane (Luna and the distant irregular moons: to the ecliptic). All bodies use a full 3D orbit. Moon orbits are measured from their stable (Laplace) plane: the planet equator for close moons, close to the ecliptic for distant moons and Luna. Angles between moons in different groups, and the tilt of Iapetus, are approximate.</div>';
   renderRows($('targets'),t); $('pos').innerHTML=p; $('orb').innerHTML=o;
   }
   draw(P,rts,so);
@@ -660,6 +661,7 @@ function startPlay(){
 }
 pp.onclick=()=>playing?stopPlay():startPlay();
 pd.onclick=()=>{durIdx=(durIdx+1)%DURS.length;pd.textContent=DURS[durIdx][0];};
+$('inf').onclick=()=>{const off=document.body.classList.toggle('noinfo');$('inf').classList.toggle('on',!off);$('inf').textContent='INFO TEXT: '+(off?'OFF':'ON');}; // hides the notes under the tables and presets
 $('rt').onclick=()=>{rateIdx=(rateIdx+1)%RATES.length;$('rt').textContent='UPDATE RATE: '+RATES[rateIdx][0];};
 
 // Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
