@@ -462,7 +462,7 @@ function draw(P,rts,so0){
     const u=Math.min(1,(performance.now()-povAnim.t0)/povAnim.dur), e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
     phi=povAnim.from+(povAnim.to-povAnim.from)*e; az=povAnim.fromAz+(povAnim.toAz-povAnim.fromAz)*e; if(u>=1){phi=povAnim.to;az=povAnim.toAz;povAnim=null;}
   }
-  const sp=Math.sin(rad(phi)), cp=Math.cos(rad(phi)), staticTop=!povAnim&&phi>=89.99;
+  const sp=Math.sin(rad(phi)), cp=Math.cos(rad(phi)), staticTop=false; // PLAN draws the same rotatable outlines as every other angle, so the dashes turn with the diagram
   const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
   // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
   const scNew=lin&&orbiters.length?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):0;
@@ -470,7 +470,7 @@ function draw(P,rts,so0){
   let SETD=SET, sc=scNew, al=()=>1;
   if(tween){
     const u=Math.min(1,(performance.now()-tween.t0)/tween.dur), f=tween.from;
-    if(u>=1||f.jov!==jov||f.sys!==sys||f.mode!==scaleMode||(lin&&(f.sc<=0||scNew<=0)))tween=null;
+    if(u>=1||f.jov!==jov||(jov&&f.sys!==sys)||f.mode!==scaleMode||(lin&&(f.sc<=0||scNew<=0)))tween=null;
     else{
       const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, pool=jov?MOONS:BODIES;
       SETD=Object.assign({},SET);
@@ -577,7 +577,7 @@ function draw(P,rts,so0){
     $('map').animate([{transform:jov?xf(bx,by,0.3):xfr(bx,by,3,viewRot(),0.6),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
   }
 }
-$('map').onclick=e=>{if(performance.now()<suppressUntil)return;const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){origin=k;tick();}}; // tap a body on the diagram to go there
+$('map').onclick=e=>{if(performance.now()<suppressUntil)return;const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
 // Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
 // so it can be stale after switching systems inside a local view)
 function solarPosFor(){
@@ -648,7 +648,7 @@ $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linea
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
   if(!k||k==='_h'||r.dataset.leaving)return;
-  origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
+  startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
 };
 const tick=()=>compute(fixed||new Date());
 const LV=[$('live'),$('live2')], setLiveOn=on=>LV.forEach(b=>b.classList.toggle('on',on));
