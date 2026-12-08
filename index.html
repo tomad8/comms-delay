@@ -94,7 +94,7 @@ button:active,button.on{background:var(--line);color:#fff}
 
 <div class="panel" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic (not to scale)</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
-<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EVEN</button><button id="pov">POV: PLAN</button><button id="vw" style="visibility:hidden">VIEW: SOLAR</button></div></div>
+<div class="ctl" style="margin:4px 10px 0 10px;justify-content:space-between"><button id="sc">SCALE: EQUAL</button><button id="pov">ANGLE: PLAN</button><button id="vw" style="visibility:hidden">SYSTEM: SOLAR</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
 <div id="targets"></div>
@@ -376,7 +376,7 @@ function compute(date,lite){ // lite = skip the tables (used between table refre
   const sys=sysOf(origin); // moon system you are in, or null
   if(!sys)viewMode='solar';
   $('vw').style.visibility=sys?'visible':'hidden';
-  $('mb').style.display=sys?'':'none'; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='VIEW: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
+  $('mb').style.display=sys?'':'none'; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
@@ -492,7 +492,7 @@ function draw(P,rts,so0){
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   // the reference plane (ecliptic, or the planet's equator in local views) as a faint dashed disc: a full circle seen from above, squashing to a horizontal line when edge-on
   // drawn like an orbit: a polyline of points in the plane, turned by az and projected, so its dashes turn with the diagram
-  const RD=170, discPath=toV=>{let d='';for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);d+=(n?'L':'M')+(cx+RD*x).toFixed(1)+' '+(cy-RD*(y*sp+z*cp)).toFixed(1);}return d+'Z';};
+  const RD=169, discPath=toV=>{let d='';for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);d+=(n?'L':'M')+(cx+RD*x).toFixed(1)+' '+(cy-RD*(y*sp+z*cp)).toFixed(1);}return d+'Z';};
   s+=`<path d="${discPath((c,t)=>[c,t,0])}" fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"/>`;
   if(jov){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SUN label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
     const fq=frame(sys), th1=P[sys], hl=Math.hypot(th1.x,th1.y)||1, ux=-th1.x/hl, uy=-th1.y/hl;
@@ -637,7 +637,7 @@ $('pov').onclick=()=>{
   custom=false; povTarget=POVS[povIdx][0];
   az=((az+180)%360+360)%360-180; // shortest way back to the default lateral angle
   povAnim={from:phi,to:povTarget,fromAz:az,toAz:0,t0:performance.now(),dur:650};
-  $('pov').textContent='POV: '+POVS[povIdx][1];tick();
+  $('pov').textContent='ANGLE: '+POVS[povIdx][1];tick();
 };
 // Freeform rotation: drag up/down to tilt (PLAN at the top of the range, EDGE at the bottom), left/right to turn. A small wobble is still a tap.
 let suppressUntil=0;
@@ -652,7 +652,7 @@ let suppressUntil=0;
       if(Math.hypot(e.clientX-dr.x0,e.clientY-dr.y0)<10)return;
       dr.on=true; dr.x=e.clientX; dr.y=e.clientY; // start from here so the view doesn't jump
       try{m.setPointerCapture(e.pointerId);}catch(_){}
-      m.classList.add('grabbing'); povAnim=null; custom=true; $('pov').textContent='POV: CUSTOM';
+      m.classList.add('grabbing'); povAnim=null; custom=true; $('pov').textContent='ANGLE: CUSTOM';
       return;
     }
     // near surface of a sphere the width of the diagram: finger offset (u,v) from the centre, depth w; towards the rim the surface runs edge-on to the camera, so the same finger travel turns it further
@@ -687,9 +687,11 @@ let suppressUntil=0;
     }
     dr=null;
   };
+  // once a drag is under way, swallow the touch moves: otherwise the browser sees a fast swipe, starts its own fling and then eats the next tap on any other button
+  m.addEventListener('touchmove',e=>{if(dr&&dr.on&&e.cancelable)e.preventDefault();},{passive:false});
   window.addEventListener('pointerup',end,true); window.addEventListener('pointercancel',end,true); // on window: the redraw replaces the touched element, which can swallow the end event
 }
-$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+scaleMode.toUpperCase();tick();};
+$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+({even:'EQUAL',log:'LOG',linear:'TRUE'})[scaleMode];tick();};
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
   if(!k||k==='_h'||r.dataset.leaving)return;
