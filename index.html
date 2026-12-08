@@ -490,12 +490,29 @@ function draw(P,rts,so0){
     return [cx+f*p.x,cy-f*(p.y*sp+(p.z||0)*cp),f*(p.z||0)*cp]; // third value: how far the body sits above (-) or below (+) its foot on the reference plane, on screen
   };
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
-  if(cp>0.02)s+=`<line x1="0" y1="${cy}" x2="340" y2="${cy}" stroke="#1b6b80" stroke-opacity="${(0.35*cp*cp).toFixed(2)}"/><text x="332" y="${cy-4}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="8" fill="#5f8794" opacity="${(cp*cp).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`; // the reference plane, seen edge-on
-  if(jov&&cp>0.02){ // local views: where the ecliptic (the plane of the solar view) lies, drawn as its x axis through the planet, tilted by the planet's own tilt
-    const fq=frame(sys), l0=Math.sqrt(Math.max(0,1-fq.n[0]*fq.n[0])), ux0=l0*Math.cos(rad(az)), uy0=-(l0*Math.sin(rad(az))*sp+fq.n[0]*cp), ul=Math.hypot(ux0,uy0)||1, ux=ux0/ul, uy=uy0/ul, ang=Math.atan2(uy,ux)*180/Math.PI;
-    s+=`<line x1="${(cx-ux*240).toFixed(1)}" y1="${(cy-uy*240).toFixed(1)}" x2="${(cx+ux*240).toFixed(1)}" y2="${(cy+uy*240).toFixed(1)}" stroke="#9a7b3f" stroke-opacity="${(0.4*cp*cp).toFixed(2)}"/>`
-     +`<text transform="translate(${(cx-ux*150).toFixed(1)} ${(cy-uy*150).toFixed(1)}) rotate(${ang.toFixed(1)})" dy="-4" font-family="Share Tech Mono,monospace" font-size="8" fill="#9a7b3f" opacity="${(cp*cp).toFixed(2)}">ECLIPTIC</text>`;
+  // the reference plane (ecliptic, or the planet's equator in local views) as a faint dashed disc: a full circle seen from above, squashing to a horizontal line when edge-on
+  // drawn like an orbit: a polyline of points in the plane, turned by az and projected, so its dashes turn with the diagram
+  const RD=170, discPath=toV=>{let d='';for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);d+=(n?'L':'M')+(cx+RD*x).toFixed(1)+' '+(cy-RD*(y*sp+z*cp)).toFixed(1);}return d+'Z';};
+  s+=`<path d="${discPath((c,t)=>[c,t,0])}" fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"/>`;
+  if(jov){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SUN label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
+    const fq=frame(sys), th1=P[sys], hl=Math.hypot(th1.x,th1.y)||1, ux=-th1.x/hl, uy=-th1.y/hl;
+    const proj=(ex,ey,ez)=>{const V=toPl(fq,[ex,ey,ez||0]), [x,y]=azRot(V[0],V[1],az); return [x,y,V[2]];}; // ecliptic vector -> turned planet-frame vector
+    const scr=V=>[V[0],-(V[1]*sp+V[2]*cp)], dep=V=>-V[1]*cp+V[2]*sp; // on-screen direction (y down); how far towards the camera
+    const su=scr(proj(ux,uy)), sw=scr(proj(-uy,ux)), dsun=dep(proj(ux,uy)), nE=proj(0,0,1), edge=Math.min(1,Math.abs(dep(nE))/0.3); // edge: 0 when seen edge-on, 1 face-on
+    s+=`<path d="${discPath((c,t)=>toPl(fq,[c,t,0]))}" fill="none" stroke="#ffb347" stroke-opacity="0.3" stroke-dasharray="3 5"/>`;
+    if(edge>0.02){
+      const k=Math.max(0.8,Math.min(1.2,1+0.2*dsun)), rb=RD+2, len=7*k, hw=3.5*k, pp=(r,h)=>(cx+r*su[0]+h*sw[0]).toFixed(1)+' '+(cy+r*su[1]+h*sw[1]).toFixed(1);
+      s+=`<path d="M${pp(rb,hw)}L${pp(rb+len,0)}L${pp(rb,-hw)}Z" fill="#ffb347" fill-opacity="${(0.6*edge).toFixed(2)}"/>`;
+      let a=sw[0],b=sw[1],c=-su[0],d=-su[1]; // text axes: along the rim, with 'up' towards the sun
+      if(a*d-b*c<0){a=-a;b=-b;} if(a<0){a=-a;b=-b;c=-c;d=-d;} // never mirrored, always reads left to right
+      s+=`<text transform="matrix(${a.toFixed(3)} ${b.toFixed(3)} ${c.toFixed(3)} ${d.toFixed(3)} ${(cx+(RD-12)*su[0]).toFixed(1)} ${(cy+(RD-12)*su[1]).toFixed(1)})" y="3" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#ffb347" opacity="${(0.8*edge).toFixed(2)}">SUN</text>`;
+    }
+    if(edge<0.98){ // the ecliptic seen (nearly) edge-on: its line direction on screen is the plane's normal crossed with the view direction
+      let lx=nE[1]*sp+nE[2]*cp, ly=nE[0]; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll; if(lx<0){lx=-lx;ly=-ly;}
+      s+=`<text transform="translate(${(cx-(RD-8)*lx).toFixed(1)} ${(cy-(RD-8)*ly).toFixed(1)}) rotate(${(Math.atan2(ly,lx)*180/Math.PI).toFixed(1)})" dy="-4" font-family="Share Tech Mono,monospace" font-size="8" fill="#ffb347" opacity="${(0.8*(1-edge)).toFixed(2)}">ECLIPTIC</text>`;
+    }
   }
+  if(Math.abs(sp)<0.3)s+=`<text x="332" y="${cy-4}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="8" fill="#5f8794" opacity="${(0.8*(1-Math.abs(sp)/0.3)).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`;
   if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
     // V = direction of travel in the planet's frame. Its length on screen (vl) is 1 when square-on to the camera and 0 when pointing straight at or away
     // from it, so vl drives the opacity; depth > 0 means the arrow end is nearer the camera, and the nearer end of the line is drawn thicker.
@@ -516,8 +533,8 @@ function draw(P,rts,so0){
   // the selected body's outline is drawn last so overlapping or shared outlines (Mars/Eros, belt asteroids) can't paint over its colour
   const lastSel=ks=>[...ks.filter(k=>k!==origin),...ks.filter(k=>k===origin)];
   // the selected body's orbit dropped onto the reference plane (ecliptic, or the planet's equator in local views): the path traced by the feet of its drop lines.
-  // It matches the orbit itself when looking straight down or up, so it fades out towards ALT +/-90 and is strongest side-on
-  if(cp>0.02&&SETD[origin]&&SETD[origin].r)s+=`<path d="${orbitPath(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true)}" fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*cp*al(origin)).toFixed(2)}" stroke-width="1" stroke-dasharray="2 4"/>`;
+  // It matches the orbit itself when looking straight down or up (constant opacity)
+  if(SETD[origin]&&SETD[origin].r)s+=`<path d="${orbitPath(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true)}" fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-width="1" stroke-dasharray="2 4"/>`;
   if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=`<path d="${orbitPath(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   if(!jov)s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ffb347"/>`;
