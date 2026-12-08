@@ -97,7 +97,7 @@ button:active,button.on{background:var(--line);color:#fff}
 
 <div class="panel" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic (not to scale)</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
-<div class="ctl3"><button id="sc">SCALE: EQUAL</button><button id="pov">ANGLE: PLAN</button><button id="lens">LENS: 2D</button><button id="vw" style="visibility:hidden">SYSTEM: SOLAR</button></div></div>
+<div class="ctl3"><button id="sc">SCALE: EQUAL</button><button id="pov">ANGLE: PLAN</button><button id="lens">LENS: 3D</button><button id="vw" style="visibility:hidden">SYSTEM: SOLAR</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
 <div id="targets"></div>
@@ -430,13 +430,14 @@ let tween=null, lastLayout=null, lastArgs=null, rafId=0;
 let povTarget=90, phi=90, az=0, custom=false, povAnim=null; // az: lateral turn (degrees, anticlockwise seen from above) of the diagram about its centre
 // Lens: 2D = paraline (parallel projection). 3D = gentle perspective with the camera PERSP px from the centre, along the line of sight, so scale is unchanged at the
 // centre and across the plane through it that faces the camera; nearer things grow, farther things shrink. X,Y,Z are px offsets from the centre in turned (az) coordinates.
-let lens3d=false; const PERSP=1200;
+let lens3d=true; const PERSP=1200;
 // Zoom: ZM scales the scene about the pivot PIV (px offsets, set in draw: the selected body slides to the centre as the zoom grows). In 3D the camera moves towards the pivot, so the
 // distance to it is PERSP/ZM and perspective grows with zoom; the third value returned is the size relative to the pivot plane, which markers and labels follow.
-let ZM=1, PIV=[0,0,0], zoom=1;
+let ZM=1, PIV=[0,0,0], zoom=1, lastSo=null, focus=null;
 const relS=dep=>lens3d?1/Math.max(0.12,1-ZM*dep/PERSP):1;
-const pj=(X,Y,Z,sp,cp)=>{X-=PIV[0];Y-=PIV[1];Z-=PIV[2];const dep=-Y*cp+Z*sp, rel=lens3d?1/(1-ZM*dep/PERSP):1, ok=!lens3d||(1-ZM*dep/PERSP)>=0.12, s=ZM*(ok?rel:1/0.12);
-  return [X*s,-(Y*sp+Z*cp)*s,s/ZM,ok];}; // -> [screen right, screen down, relative scale, in front of the camera]
+const pjz=(X,Y,Z,sp,cp,zm,piv)=>{X-=piv[0];Y-=piv[1];Z-=piv[2];const dep=-Y*cp+Z*sp, rel=lens3d?1/(1-zm*dep/PERSP):1, ok=!lens3d||(1-zm*dep/PERSP)>=0.12, s=zm*(ok?rel:1/0.12);
+  return [X*s,-(Y*sp+Z*cp)*s,s/zm,ok];};
+const pj=(X,Y,Z,sp,cp)=>pjz(X,Y,Z,sp,cp,ZM,PIV); // -> [screen right, screen down, relative scale, in front of the camera]
 const azRot=(x,y,a)=>{const c=Math.cos(rad(a)),s=Math.sin(rad(a));return [x*c-y*s,x*s+y*c];};
 const startTween=()=>{ if(lastLayout)tween={from:lastLayout,t0:performance.now(),dur:480}; };
 // Radius body k would get if it were part of set S (so hidden/arriving bodies can slide in from, or out beyond, the edge)
@@ -452,18 +453,28 @@ function extrapVr(S,k){
   return amax===amin?(R0+R1)/2:Math.max(0,R0+(R1-R0)*Math.log(def(k).r/amin)/Math.log(amax/amin));
 }
 let curDays=0; // days since J2000 of the moment being drawn (the outline needs it for precessing orbits)
-function orbitPath(b,sc,cx,cy,sp,cp,vr,fr,azd,flat){ // flat: drop every point onto the reference plane (z=0) // sc>0: true scale (px per AU); otherwise every point is pushed onto a ring of radius vr
-  const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w+(b.wd||0)*curDays:0; let d='',pen=false,all=true; // perigee precession (Luna) must match the body's own position calculation
+function orbitPts(b,sc,cx,cy,sp,cp,vr,fr,azd,flat){ // flat: drop every point onto the reference plane (z=0) // sc>0: true scale (px per AU); otherwise every point is pushed onto a ring of radius vr
+  const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w+(b.wd||0)*curDays:0; const pts=[]; // perigee precession (Luna) must match the body's own position calculation
   for(let n=0;n<=72;n++){
     const nu=rad(n*5), r=b.r*(1-e*e)/(1+e*Math.cos(nu)), u=rad(w)+nu-O;
     let x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i)), y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i)), z=r*Math.sin(u)*Math.sin(i);
     if(fr&&b.ref==='ecl')[x,y,z]=toPl(fr,[x,y,z]); // local views use the planet's equatorial frame
     [x,y]=azRot(x,y,azd||0); if(flat)z=0;
     const f=sc>0?sc:vr/(Math.hypot(x,y)||1);
-    const q=pj(f*x,f*y,f*z,sp,cp); if(!q[3]){pen=false;all=false;continue;} // behind the camera
-    d+=(pen?'L':'M')+(cx+q[0]).toFixed(1)+' '+(cy+q[1]).toFixed(1); pen=true;
+    const q=pj(f*x,f*y,f*z,sp,cp); pts.push([cx+q[0],cy+q[1],q[2],q[3]]);
   }
-  return d+(all?'Z':'');
+  return pts;
+}
+// A projected outline as SVG. In 3D every stretch of it gets its own stroke width, thinner where it is further from the camera than the pivot plane (and thicker where nearer),
+// so the effect only shows once zooming has exaggerated the perspective. Stretches behind the camera are left out.
+const lineW=rel=>Math.max(0.3,Math.min(2.5,rel));
+function strokeEls(pts,attr){
+  const pd=(a,closed)=>{let d='',pen=false;for(const q of a){if(!q[3]){pen=false;continue;}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true;}return d+(closed&&a.every(q=>q[3])?'Z':'');};
+  if(!lens3d)return `<path d="${pd(pts,true)}" ${attr}/>`;
+  let out=''; const N=6;
+  for(let i=0;i<pts.length-1;i+=N){const seg=pts.slice(i,Math.min(i+N,pts.length-1)+1), ok=seg.filter(q=>q[3]); if(!ok.length)continue;
+    out+=`<path d="${pd(seg,false)}" ${attr} stroke-width="${lineW(ok.reduce((a,q)=>a+q[2],0)/ok.length).toFixed(2)}"/>`;}
+  return out;
 }
 function draw(P,rts,so0){
   const jov=viewMode==='system', sys=sysOf(origin), SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]])), SET=jov?sysSetV(sys):SOL, so=jov?origin:so0;
@@ -502,7 +513,10 @@ function draw(P,rts,so0){
     const p0=(jov&&MOONS[k])?P[k].q:P[k], [rx,ry]=azRot(p0.x,p0.y,az), f=lin&&SETD[k].r?sc:SETD[k].vr/(Math.hypot(rx,ry)||1);
     return [f*rx,f*ry,f*(p0.z||0)];
   };
-  ZM=zoom; {const B=SETD[so]?pos3(so):[0,0,0], u=Math.min(1,Math.max(0,(zoom-1)/0.3)), w=u*u*(3-2*u); PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows
+  // when another body is selected the pivot glides from the old one to the new one (ease in and out)
+  if(so!==lastSo){ if(lastSo&&zoom>1.0005&&SETD[lastSo])focus={from:lastSo,t0:performance.now(),dur:650}; lastSo=so; }
+  let gl=1; if(focus){ if(!SETD[focus.from])focus=null; else{const u=(performance.now()-focus.t0)/focus.dur; if(u>=1)focus=null; else gl=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;} }
+  ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), u=Math.min(1,Math.max(0,(zoom-1)/4)), w=1-Math.pow(1-u,3)/zoom; PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards 500%
   const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi)
     const [X,Y,Z]=pos3(k), q=pj(X,Y,Z,sp,cp), q0=pj(X,Y,0,sp,cp); // q0: the foot of its drop line on the reference plane
     return [cx+q[0],cy+q[1],q0[1]-q[1],q[2],cx+q0[0],cy+q0[1],q[3]]; // then: vertical offset to the foot, relative scale, foot position, in front of camera
@@ -510,14 +524,14 @@ function draw(P,rts,so0){
   const [ox,oy]=pt(so); let s=''; if(!jov)solarPos=[ox,oy];
   // the reference plane (ecliptic, or the planet's equator in local views) as a faint dashed disc: a full circle seen from above, squashing to a horizontal line when edge-on
   // drawn like an orbit: a polyline of points in the plane, turned by az and projected, so its dashes turn with the diagram
-  const RD=169, discPath=toV=>{let d='',pen=false,all=true;for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);const q=pj(RD*x,RD*y,RD*z,sp,cp);if(!q[3]){pen=false;all=false;continue;}d+=(pen?'L':'M')+(cx+q[0]).toFixed(1)+' '+(cy+q[1]).toFixed(1);pen=true;}return d+(all?'Z':'');};
-  s+=`<path d="${discPath((c,t)=>[c,t,0])}" fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"/>`;
+  const RD=169, discPts=toV=>{const pts=[];for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);const q=pj(RD*x,RD*y,RD*z,sp,cp);pts.push([cx+q[0],cy+q[1],q[2],q[3]]);}return pts;};
+  s+=strokeEls(discPts((c,t)=>[c,t,0]),'fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"');
   if(jov){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SUN label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
     const fq=frame(sys), th1=P[sys], hl=Math.hypot(th1.x,th1.y)||1, ux=-th1.x/hl, uy=-th1.y/hl;
     const proj=(ex,ey,ez)=>{const V=toPl(fq,[ex,ey,ez||0]), [x,y]=azRot(V[0],V[1],az); return [x,y,V[2]];}; // ecliptic vector -> turned planet-frame vector
     const scr=V=>[V[0],-(V[1]*sp+V[2]*cp)], dep=V=>-V[1]*cp+V[2]*sp; // on-screen direction (y down); how far towards the camera
     const su=scr(proj(ux,uy)), sw=scr(proj(-uy,ux)), dsun=dep(proj(ux,uy)), nE=proj(0,0,1), edge=Math.min(1,Math.abs(dep(nE))/0.3); // edge: 0 when seen edge-on, 1 face-on
-    s+=`<path d="${discPath((c,t)=>toPl(fq,[c,t,0]))}" fill="none" stroke="#ffb347" stroke-opacity="0.3" stroke-dasharray="3 5"/>`;
+    s+=strokeEls(discPts((c,t)=>toPl(fq,[c,t,0])),'fill="none" stroke="#ffb347" stroke-opacity="0.3" stroke-dasharray="3 5"');
       const P3=(r,h)=>{const V=proj(ux*r-uy*h,uy*r+ux*h,0);return pj(V[0],V[1],V[2],sp,cp);}; // point r px towards the sun and h px along the rim, in the ecliptic
     if(edge>0.02){
       const R0=P3(RD,0), Ru=P3(RD+8,0), Rw=P3(RD,8);
@@ -537,29 +551,37 @@ function draw(P,rts,so0){
     }
   }
   if(Math.abs(sp)<0.3)s+=`<text x="332" y="${cy-4}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="8" fill="#5f8794" opacity="${(0.8*(1-Math.abs(sp)/0.3)).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`;
-  if(jov){ // the planet's own path round the sun: a near-straight line through the centre along its direction of travel
-    // V = direction of travel in the planet's frame. Its length on screen (vl) is 1 when square-on to the camera and 0 when pointing straight at or away
-    // from it, so vl drives the opacity; depth > 0 means the arrow end is nearer the camera, and the nearer end of the line is drawn thicker.
-    const th0=rad(P[sys].th), V0=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), [V0x,V0y]=azRot(V0[0],V0[1],az), V=[V0x,V0y,V0[2]], vx=V[0], vy=V[1]*sp+V[2]*cp, vl=Math.hypot(vx,vy)||1,
-          dx=vx/vl, dy=-vy/vl, depth=-V[1]*cp+V[2]*sp, nx=-dy, ny=dx, w0=1, k=1.6,
-          c=origin===sys?SET[sys].col:'#1b6b80'; // the planet's own colour only when the planet itself is selected
-    const hw=u=>Math.max(0.25,w0*(1+k*depth*u/240))/2, dep0=-(0-PIV[1])*cp+(0-PIV[2])*sp, pc=pj(0,0,0,sp,cp), sg=t=>relS(dep0+t*depth)/relS(dep0); let seg='';
-    // dash gaps open up towards the near end and close up towards the far end; the arrowhead scales like the line's thickness where it sits
-    const gap=u=>Math.max(1.5,5*(1+1.2*depth*u/240)), ar=Math.max(0.5,1+k*depth*166.5/240);
-    for(let t=-240,dl;t<240;t+=dl+gap(t)){ // dash length and gap scale together
-      dl=Math.max(2,7*(1+1.2*depth*t/240)); const t1=t+dl, a0=hw(t), a1=hw(t1), x0=cx+pc[0]+dx*t*sg(t), y0=cy+pc[1]+dy*t*sg(t), x1=cx+pc[0]+dx*t1*sg(t1), y1=cy+pc[1]+dy*t1*sg(t1);
-      seg+=`M${(x0+nx*a0).toFixed(1)} ${(y0+ny*a0).toFixed(1)}L${(x1+nx*a1).toFixed(1)} ${(y1+ny*a1).toFixed(1)}L${(x1-nx*a1).toFixed(1)} ${(y1-ny*a1).toFixed(1)}L${(x0-nx*a0).toFixed(1)} ${(y0-ny*a0).toFixed(1)}Z`;
-    }
-    s+=`<g opacity="${vl.toFixed(2)}"><path d="${seg}" fill="${c}" fill-opacity="${origin===sys?.5:1}"/>`
-     +`<path d="M-3 -3L3 0L-3 3z" fill="${c}" fill-opacity=".7" transform="translate(${(cx+pc[0]+dx*166.5*sg(166.5)).toFixed(1)} ${(cy+pc[1]+dy*166.5*sg(166.5)).toFixed(1)}) rotate(${(Math.atan2(dy,dx)*180/Math.PI).toFixed(1)}) scale(${ar.toFixed(2)})"/></g>`;
+  if(jov&&lens3d){ // 3D: the planet's real orbit round the sun, drawn solid like any other orbit but at a vastly different scale, under a camera as close as at 2000% zoom, so it
+    // reads as a huge orbit that curves away into the distance; the sun is shown with it, other bodies are not
+    const b0=BODIES[sys], fq=frame(sys), pl=P[sys], K=170/b0.r, Q0=pj(0,0,0,sp,cp);
+    // true size: the orbit is drawn at radius 170 px and magnified by (its real radius in local-view px)/170, times the local zoom, so its curvature is what it would really be
+    const kmax=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=lin?sc:(kmax?SETD[kmax].vr/SETD[kmax].r:60000), ZF=Math.max(1,b0.r*pxAU/170)*ZM,
+          fpj=v=>{const V=toPl(fq,[v[0]*K,v[1]*K,v[2]*K]), [X,Y]=azRot(V[0],V[1],az), q=pjz(X,Y,V[2],sp,cp,ZF,[0,0,0]); return [cx+Q0[0]+q[0],cy+Q0[1]+q[1],q[2],q[3]];};
+    const e=useEcc?b0.e:0, i0=rad(b0.i||0), O=rad(b0.om||0), w=useEcc?b0.w+(b0.wd||0)*curDays:0, pts=[];
+    const at=nu=>{const r=b0.r*(1-e*e)/(1+e*Math.cos(nu)), u=rad(w)+nu-O;
+      return [r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i0)), r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i0)), r*Math.sin(u)*Math.sin(i0)];};
+    const dist=d=>{const o=at(rad(d));return Math.hypot(o[0]-pl.x,o[1]-pl.y,o[2]-(pl.z||0));};
+    let nuP=0, bd=1e9; for(let d=0;d<360;d++){const v=dist(d); if(v<bd){bd=v;nuP=d;}} // where the planet sits on its orbit (degrees of true anomaly), refined in a few passes
+    for(let st=0.5;st>0.0005;st/=4){let best=nuP,bv=dist(nuP); for(let k=-4;k<=4;k++){const v=dist(nuP+k*st); if(v<bv){bv=v;best=nuP+k*st;}} nuP=best;}
+    // sample the whole orbit, packed densely round the planet (spacing grows with the cube of the distance along the orbit) and sparse far away
+    const O0=at(rad(nuP)); // the orbit is anchored on its point nearest the planet, so at this scale it passes exactly through it
+    for(let n=-100;n<=100;n++){const t=n/100, o=at(rad(nuP+180*t*t*t)); pts.push(fpj([o[0]-O0[0],o[1]-O0[1],o[2]-O0[2]]));}
+    s+=strokeEls(pts,`fill="none" stroke="${origin===sys?SET[sys].col:'#1b6b80'}" stroke-opacity=".5"`);
+    const sq=fpj([-O0[0],-O0[1],-O0[2]]);
+    if(sq[3]){const sr=Math.max(0.3,Math.min(3,sq[2]));
+      s+=`<circle cx="${sq[0].toFixed(1)}" cy="${sq[1].toFixed(1)}" r="${+(7*sr).toFixed(2)}" fill="#ffb347"/>`;}
+  } else if(jov){ // 2D: the planet's own path round the sun, a solid straight line through the planet along its direction of travel, 4 disc radii each way
+    const th0=rad(P[sys].th), V0=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), [Vx,Vy]=azRot(V0[0],V0[1],az), L=4*169, // 169 = the discs' radius
+          a1=pj(-L*Vx,-L*Vy,-L*V0[2],sp,cp), a2=pj(L*Vx,L*Vy,L*V0[2],sp,cp);
+    s+=`<line x1="${(cx+a1[0]).toFixed(1)}" y1="${(cy+a1[1]).toFixed(1)}" x2="${(cx+a2[0]).toFixed(1)}" y2="${(cy+a2[1]).toFixed(1)}" stroke="${origin===sys?SET[sys].col:'#1b6b80'}" stroke-opacity=".5"/>`;
   }
 
   // the selected body's outline is drawn last so overlapping or shared outlines (Mars/Eros, belt asteroids) can't paint over its colour
   const lastSel=ks=>[...ks.filter(k=>k!==origin),...ks.filter(k=>k===origin)];
   // the selected body's orbit dropped onto the reference plane (ecliptic, or the planet's equator in local views): the path traced by the feet of its drop lines.
   // It matches the orbit itself when looking straight down or up (constant opacity)
-  if(SETD[origin]&&SETD[origin].r)s+=`<path d="${orbitPath(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true)}" fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-width="1" stroke-dasharray="2 4"/>`;
-  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=`<path d="${orbitPath(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az)}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
+  if(SETD[origin]&&SETD[origin].r)s+=strokeEls(orbitPts(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true),`fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-dasharray="2 4"`);
+  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
   else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   if(!jov){const q=pj(0,0,0,sp,cp); if(q[3])s+=`<circle cx="${(cx+q[0]).toFixed(1)}" cy="${(cy+q[1]).toFixed(1)}" r="${+(7*q[2]).toFixed(2)}" fill="#ffb347"/>`;}
   for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity=".55" opacity="${al(k)}"/>`;}
@@ -607,12 +629,12 @@ function draw(P,rts,so0){
   s=s.slice(0,mark)+hits+s.slice(mark);
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
-  if((tween||povAnim)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
+  if((tween||povAnim||focus)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
   $('schTitle').textContent='Schematic'+(lin&&useEcc?'':' (not to scale)'); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
   {const ok_=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=lin?sc:(ok_?SETD[ok_].vr/SETD[ok_].r:1);
-   $('zm').textContent=zoom>1.0005?(lens3d?'DIST '+fmtLen(PERSP/ZM/pxAU):'ZOOM '+Math.round(zoom*100)+'%'):'';}
+   $('zm').textContent=zoom>1.0005?(lens3d&&lin?'DIST '+fmtLen(PERSP/ZM/pxAU):'ZOOM '+Math.round(zoom*100)+'%'):'';}
   $('ang').textContent='ALT '+Math.round(phi)+'° // AZ '+Math.round(((az%360)+360)%360)%360+'°';
   $('scl').textContent=!orbiters.length?'':lin?'WIDTH '+fmtLen(340/(scNew*zoom)):'OUTER RING ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
@@ -646,14 +668,14 @@ $('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoo
   origin=k; tick(); $('vw').onclick();
 };
 $('vw').onclick=()=>{
-  zoom=1;ZM=1;PIV=[0,0,0]; // switching between solar and moon views starts from the default zoom
   const next=viewMode==='solar'?'system':'solar';
-  solarPos=solarPosFor();
+  // going in, the planet is wherever it is on screen now (zoomed or not); coming back out, the solar view will be at the default zoom, so aim for the planet's spot there
+  if(next==='solar'){const z0=ZM,p0=PIV; ZM=1;PIV=[0,0,0]; solarPos=solarPosFor(); ZM=z0;PIV=p0;} else solarPos=solarPosFor();
   $('map').style.transformOrigin='50% 50%';
   const bx=solarPos[0]-170, by=solarPos[1]-170;
   const to=next==='system'?xfr(bx,by,3,viewRot(),0.6):xf(bx,by,0.3); // zoom in: body slides to the centre; zoom out: planet slides back to its solar position
   const out=$('map').animate([{transform:xf(0,0,1),opacity:1},{transform:to,opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
-  out.onfinish=()=>{viewMode=next;tick();out.cancel();};
+  out.onfinish=()=>{zoom=1;ZM=1;PIV=[0,0,0];focus=null;viewMode=next;tick();out.cancel();}; // each view starts at the default zoom
 };
 const POVS=[[90,'PLAN'],[45,'45°'],[0,'EDGE']]; let povIdx=0; // camera elevations: straight down, halfway, side-on
 let stopFling=()=>{};
@@ -669,7 +691,7 @@ $('pov').onclick=()=>{
 // Freeform rotation: drag up/down to tilt (PLAN at the top of the range, EDGE at the bottom), left/right to turn. A small wobble is still a tap.
 let suppressUntil=0;
 {
-  const m=$('map'); let dr=null, raf=0, fl=0, zf=0, pinch=null; const ptrs=new Map(), ZMAX=1e6;
+  const m=$('map'); let dr=null, raf=0, fl=0, zf=0, pinch=null; const ptrs=new Map(), ZMAX=20; // 2000%
   stopFling=()=>{if(fl){cancelAnimationFrame(fl);fl=0;}if(zf){cancelAnimationFrame(zf);zf=0;}};
   const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(lastArgs)draw(...lastArgs);});};
   m.addEventListener('pointerdown',e=>{
