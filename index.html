@@ -463,12 +463,14 @@ function row(k,q,d,sep){
   return `<div class="tr pos${sep?' sep':''}"><span style="color:${BODIES[k].col}">${k.toUpperCase()}</span><span>${q.th.toFixed(1)}°</span><span>${d}</span><span>${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}</span></div>`;
 }
 // Schematic orbit radii: 'even' = equal steps in order of distance, 'log' = log of semi-major axis, 'linear' = true proportional scale
+// EQUAL: the gap from the central body's edge to the innermost ring equals the gap between rings; the outer ring stays put, so inner rings move in as rings are added
+const EV_RS=7, evenR=(i,m)=>EV_RS+(156-EV_RS)*(i+1)/m;
 function setVr(S){
   const ks=Object.keys(S).sort((a,b)=>S[a].r-S[b].r), n=ks.length-1, R0=28, R1=156, amax=S[ks[n]].r, amin=S[ks[0]].r;
   // EVEN mode: bodies with a 'ring' (belt asteroids) share that body's orbit circle, even if that body is hidden
   const rg=k=>S[k].ring||k, R=key=>(BODIES[key]||MOONS[key]).r;
   const rings=[...new Set(ks.map(rg))].sort((a,b)=>R(a)-R(b)), nr=rings.length-1;
-  ks.forEach(k=>{S[k].vr=(nr===0&&scaleMode!=='linear')?(R0+R1)/2:scaleMode==='even'?R0+(R1-R0)*rings.indexOf(rg(k))/nr:scaleMode==='linear'?R1*S[k].r/amax:(n===0?(R0+R1)/2:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin));});
+  ks.forEach(k=>{S[k].vr=(nr===0&&scaleMode==='log')?(R0+R1)/2:scaleMode==='even'?evenR(rings.indexOf(rg(k)),nr+1):scaleMode==='linear'?R1*S[k].r/amax:(n===0?(R0+R1)/2:R0+(R1-R0)*Math.log(S[k].r/amin)/Math.log(amax/amin));});
 }
 // Transition state: when a filter changes the diagram morphs from the previous layout to the new one
 let tween=null, lastLayout=null, lastArgs=null, rafId=0;
@@ -503,7 +505,7 @@ let autoPending=false, solCap=Infinity, zGid=0, zStop=-1;
 const SUN_AU=695700/149597870.7; // the sun's radius in AU
 // TRUE scale sun: its real size (down to a tiny minimum) with a soft glow so it can still be found
 const sunTrue=(x,y,r)=>{const c=Math.max(0.2/UK,r), gr=c+8/UK, k=Math.max(0,Math.min(1,(r*UK-0.2)/0.8)), mix=(a,b)=>Math.round(a+(b-a)*k), disc=`rgb(${mix(255,255)},${mix(255,179)},${mix(255,71)})`; // disc fades from white (0.2 px) to the sun's yellow (1 px)
-   return `<defs><radialGradient id="sunGl"><stop offset="0" stop-color="#ffb347" stop-opacity=".4"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="sunWh"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${+gr.toFixed(2)}" fill="url(#sunGl)"/>${k<1?`<circle cx="${x}" cy="${y}" r="${+(1.8/UK).toFixed(2)}" fill="url(#sunWh)" opacity="${(1-k).toFixed(2)}"/>`:''}<circle cx="${x}" cy="${y}" r="${+c.toFixed(2)}" fill="${disc}"/>`;}; // the white pinprick: a sub-pixel disc is mostly blended with what is behind it, so it gets a tight white point of light on top of the yellow glow
+   return `<defs><radialGradient id="sunGl"><stop offset="0" stop-color="#ffb347" stop-opacity=".4"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="sunWh"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${+gr.toFixed(2)}" fill="url(#sunGl)" pointer-events="none"/>${k<1?`<circle cx="${x}" cy="${y}" r="${+(1.8/UK).toFixed(2)}" fill="url(#sunWh)" pointer-events="none" opacity="${(1-k).toFixed(2)}"/>`:''}<circle cx="${x}" cy="${y}" r="${+c.toFixed(2)}" fill="${disc}" pointer-events="none"/>`;}; // the white pinprick: a sub-pixel disc is mostly blended with what is behind it, so it gets a tight white point of light on top of the yellow glow
 let savedSolar=null, ZM=1, PIV=[0,0,0], zoom=1, lastSo=null, focus=null, XT=null, CAP=null; // XT: running view-to-view transition; CAP: while set, draw() hands its pictures back instead of showing them
 const relS=dep=>lens3d?1/Math.max(0.12,1-ZM*dep/PERSP):1;
 const pjz=(X,Y,Z,sp,cp,zm,piv)=>{X-=piv[0];Y-=piv[1];Z-=piv[2];const dep=-Y*cp+Z*sp, cr=Math.cos(rad(roll)), sr=Math.sin(rad(roll)), upv=Y*sp+Z*cp, X2=X*cr-upv*sr, U2=X*sr+upv*cr, rel=lens3d?1/(1-zm*dep/PERSP):1, ok=!lens3d||(1-zm*dep/PERSP)>=0.12, s=zm*(ok?rel:1/0.12);
@@ -517,8 +519,8 @@ function extrapVr(S,k){
   if(!ks.length)return 92;
   const def=x=>S[x]||BODIES[x]||MOONS[x], rg=x=>def(x).ring||x, R=x=>(BODIES[x]||MOONS[x]).r;
   if(scaleMode==='even'){
-    const rings=[...new Set(ks.map(rg))].sort((a,c)=>R(a)-R(c)), nr=Math.max(1,rings.length-1), rk=rg(k), at=rings.indexOf(rk);
-    return Math.max(0,R0+(R1-R0)*(at>=0?at:rings.filter(x=>R(x)<R(rk)).length-0.5)/nr);
+    const rings=[...new Set(ks.map(rg))].sort((a,c)=>R(a)-R(c)), m=Math.max(1,rings.length), rk=rg(k), at=rings.indexOf(rk);
+    return Math.max(0,evenR(at>=0?at:rings.filter(x=>R(x)<R(rk)).length-0.5,m));
   }
   const rs=ks.map(x=>S[x].r), amin=Math.min(...rs), amax=Math.max(...rs);
   return amax===amin?(R0+R1)/2:Math.max(0,R0+(R1-R0)*Math.log(def(k).r/amin)/Math.log(amax/amin));
@@ -600,7 +602,7 @@ function draw(P,rts,so0){
   // when another body is selected the pivot glides from the old one to the new one (ease in and out)
   if(so!==lastSo&&!CAP){ if(lastSo&&zoom>1.0005&&SETD[lastSo])focus={from:lastSo,t0:performance.now(),dur:650}; lastSo=so; }
   let gl=1; if(focus){ if(!SETD[focus.from])focus=null; else{const u=(performance.now()-focus.t0)/focus.dur; if(u>=1)focus=null; else gl=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;} }
-  ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), w=pivW(zoom); PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards the 2000% maximum
+  ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), w0=pivW(zoom), w=w0+(1-w0)*((CAP&&CAP.wB)||0); PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards the 2000% maximum
   const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi)
     const [X,Y,Z]=pos3(k), q=pj(X,Y,Z,sp,cp), q0=pj(X,Y,0,sp,cp); // q0: the foot of its drop line on the reference plane
     return [cx+q[0],cy+q[1],q0[1]-q[1],q[2],cx+q0[0],cy+q0[1],q[3]]; // then: vertical offset to the foot, relative scale, foot position, in front of camera
@@ -643,7 +645,10 @@ function draw(P,rts,so0){
   }
   if(REP){ /* no planet orbit or sun in the stripped-down picture */ } else if(jov&&lens3d){ // 3D: the planet's real orbit round the sun, drawn solid like any other orbit but at a vastly different scale, under a camera as close as at 2000% zoom, so it
     // reads as a huge orbit that curves away into the distance; the sun is shown with it, other bodies are not
-    const b0=BODIES[sys], fq=frame(sys), pl=P[sys], K=170/b0.r, Q0=pj(0,0,0,sp,cp);
+    const b0=BODIES[sys], fq=frame(sys), pl=P[sys], Q0=pj(0,0,0,sp,cp);
+    // EQUAL/LOG: the solar view pushes every point of the orbit onto a sphere of the planet's ring radius (vrP, in solar px), so the far orbit is built the same way, or the two pictures would not meet at the end of a transition
+    const vrP=lin?0:(()=>{const o=Object.fromEntries(Object.keys(SOLb).map(k=>[k,Object.assign({},SOLb[k])])); setVr(o); return o[sys]?o[sys].vr:0;})(),
+          K=vrP>0?170/vrP:170/b0.r, mp=v=>{if(!(vrP>0))return v; const r=Math.hypot(v[0],v[1],v[2])||1; return [v[0]*vrP/r,v[1]*vrP/r,v[2]*vrP/r];};
     // true size: the orbit is drawn at radius 170 px and magnified by (its real radius in local-view px)/170, times the local zoom, so its curvature is what it would really be
     const kmax=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=(tfrom>0&&pxFinal>0&&te<1)?Math.exp(Math.log(tfrom)+(Math.log(pxFinal)-Math.log(tfrom))*te):pxFinal, ZF=Math.max(1,b0.r*pxAU/170)*ZM*(CAP&&CAP.fz||1),
           fpj=v=>{const V=toPl(fq,[v[0]*K,v[1]*K,v[2]*K]), [X,Y]=azRot(V[0],V[1],az), q=pjz(X,Y,V[2],sp,cp,ZF,[0,0,0]); return [cx+Q0[0]+q[0],cy+Q0[1]+q[1],q[2],q[3]];};
@@ -654,9 +659,9 @@ function draw(P,rts,so0){
     let nuP=0, bd=1e9; for(let d=0;d<360;d++){const v=dist(d); if(v<bd){bd=v;nuP=d;}} // where the planet sits on its orbit (degrees of true anomaly), refined in a few passes
     for(let st=0.5;st>0.0005;st/=4){let best=nuP,bv=dist(nuP); for(let k=-4;k<=4;k++){const v=dist(nuP+k*st); if(v<bv){bv=v;best=nuP+k*st;}} nuP=best;}
     // sample the whole orbit, packed densely round the planet (spacing grows with the cube of the distance along the orbit) and sparse far away
-    const O0=at(rad(nuP)); // the orbit is anchored on its point nearest the planet, so at this scale it passes exactly through it
-    const co=(CAP&&CAP.coff)||[0,0,0]; // (transition: the solar camera is not yet looking straight at the planet)
-    for(let n=-100;n<=100;n++){const t=n/100, o=at(rad(nuP+180*t*t*t)); pts.push(fpj([o[0]-O0[0]+co[0],o[1]-O0[1]+co[1],o[2]-O0[2]+co[2]]));}
+    const O0=mp(at(rad(nuP))); // the orbit is anchored on its point nearest the planet, so at this scale it passes exactly through it
+    const co=((CAP&&CAP.coff)||[0,0,0]).map(c=>vrP>0?c*vrP/(Math.hypot(pl.x,pl.y,pl.z||0)||1):c); // (transition: the solar camera is not yet looking straight at the planet)
+    for(let n=-100;n<=100;n++){const t=n/100, o=mp(at(rad(nuP+180*t*t*t))); pts.push(fpj([o[0]-O0[0]+co[0],o[1]-O0[1]+co[1],o[2]-O0[2]+co[2]]));}
     if(CAP){const fp=fpj(co); CAP.farPl=[fp[0],fp[1]];}
     if(CAP){CAP.zff=ZF/(CAP.fz||1); CAP.ko=K*Math.hypot(O0[0],O0[1],O0[2]); } // the transition needs the orbit's final magnification and its size at unit magnification
     sF+=strokeEls(pts,`fill="none" stroke="${origin===sys?SET[sys].col:'#1b6b80'}" stroke-opacity=".5"`);
@@ -674,11 +679,13 @@ function draw(P,rts,so0){
 
   // the selected body's outline is drawn last so overlapping or shared outlines (Mars/Eros, belt asteroids) can't paint over its colour
   const lastSel=ks=>[...ks.filter(k=>k!==origin),...ks.filter(k=>k===origin)];
+  const hostK=(!jov&&MOONS[origin])?MOONS[origin].p:null; // solar view with a moon selected: its host planet's orbit gets the same dense sampling round the planet
+  const hostPos=(hostK&&SETD[hostK]&&SETD[hostK].r&&P[hostK])?[P[hostK].x,P[hostK].y,P[hostK].z||0]:null;
   const selPos=(SETD[origin]&&SETD[origin].r)?(p0=>[p0.x,p0.y,p0.z||0])((jov&&MOONS[origin])?P[origin].q:P[origin]):null;
   // the selected body's orbit dropped onto the reference plane (ecliptic, or the planet's equator in local views): the path traced by the feet of its drop lines.
   // It matches the orbit itself when looking straight down or up (constant opacity)
   if(!REP&&SETD[origin]&&SETD[origin].r)s+=strokeEls(orbitPts(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true,selPos),`fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-dasharray="2 4"`);
-  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:null),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
+  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:(k===hostK?hostPos:null)),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
   else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   if(!jov){const q=pj(0,0,0,sp,cp); if(q[3])s+=sunTrue((cx+q[0]).toFixed(1),(cy+q[1]).toFixed(1),(lin&&sc>0)?SUN_AU*sc*ZM*q[2]:7*q[2]/UK);}
   if(!CAP&&!XT)solCap=Infinity;
@@ -765,7 +772,9 @@ function draw(P,rts,so0){
     $('map').animate([{transform:jov?xf(bx,by,0.3):xfr(bx,by,3,viewRot(),0.6),opacity:0},{transform:xf(0,0,1),opacity:1}],{duration:170,easing:'ease-out'});
   }
 }
-$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=e.target.dataset&&e.target.dataset.k;if(k&&k!==origin){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
+// the body under a tap: with the touch tied to the diagram the event's target is the diagram itself, so look at what is under the point
+const tapK=e=>{let t=e.target; if(t===$('map')||!t.dataset||!t.dataset.k)t=document.elementFromPoint(e.clientX,e.clientY); return t&&t.dataset&&t.dataset.k;};
+$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
 // Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
 // so it can be stale after switching systems inside a local view)
 function solarPosFor(){
@@ -784,7 +793,7 @@ function solarPosFor(){
 }
 $('map').ondblclick=e=>{ // double-click a body that has moons: go there and zoom into its moon system
   if(performance.now()<suppressUntil)return;
-  const k=e.target.dataset&&e.target.dataset.k;
+  const k=tapK(e);
   if(!k||!kids(k).length||viewMode==='system')return;
   origin=k; tick(); $('vw').onclick();
 };
@@ -856,23 +865,22 @@ function runTransition(next,opt){
   XT={next,inward,sys,t0:performance.now(),dur:opt.dur||900,solCam,locCam,zS,zL,qS,qL,toP,L,zff,pdx:0};
   const ro=v=>{$('scl').style.visibility=$('ang').style.visibility=v;}; ro('hidden'); $('zm').textContent=''; // readouts would be stale mid-transition
   const col=BODIES[sys].col, mk=origin===sys?[12,1.8]:[8,1];
+  // the whole transition is the solar picture, fully visible; it meets the local view exactly at the end, so there is no cross-fade
   const frameFn=now=>{
     const x=XT; if(!x)return;
     if(sysOf(origin)!==x.sys||!lastArgs){XT=null;ro('');tick();return;} // the situation changed under us (another body picked): drop the animation
     const u=Math.min(1,(now-x.t0)/x.dur), e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2, lam=x.inward?e:1-e;
     const B=BFromQ4(slerp4(x.qS,x.qL,lam)), cS=camOf(B,x.solCam.az), cL=camOf(x.toP(B),x.locCam.az);
     const lnA=lam*x.L, A=Math.exp(lnA), g=Math.exp((lam-1)*x.L);
-    const e0=Math.min(-0.05,Math.max(Math.log(0.55),-x.L+0.9)), os=1-smooth(Math.min(Math.log(1.15),0.15*x.L),Math.min(Math.log(5),0.8*x.L),lnA), ol=x.L<1?smooth(-0.85*x.L,-0.15*x.L,(lam-1)*x.L):smooth(Math.min(e0-0.1,Math.max(Math.log(0.05),-x.L+0.2)),e0,(lam-1)*x.L), of=smooth(Math.min(Math.log(1.02),0.05*x.L),Math.min(Math.log(1.6),0.5*x.L),lnA); // (the thresholds shrink for systems that need only a small zoom)
-    const zm=x.zS*A, wp=pivW(zm), P0=lastArgs[0][x.sys], // the solar view's pivot weight at this zoom: the camera looks this far towards the planet
-          S=xtLayer('solar',cS,zm,{}), Lc=xtLayer('system',cL,x.zL,{fz:g,coff:[(1-wp)*P0.x,(1-wp)*P0.y,(1-wp)*(P0.z||0)]});
+    const e0=Math.min(-0.05,Math.max(Math.log(0.55),-x.L+0.9)), ol=x.L<1?smooth(-0.85*x.L,-0.15*x.L,(lam-1)*x.L):smooth(Math.min(e0-0.1,Math.max(Math.log(0.05),-x.L+0.2)),e0,(lam-1)*x.L); // (the thresholds shrink for systems that need only a small zoom)
+    const zm=x.zS*A, wB=smooth(0.7,1,lam), wp=pivW(zm)+(1-pivW(zm))*wB, P0=lastArgs[0][x.sys], // the solar view's pivot weight at this zoom: the camera looks this far towards the planet
+          S=xtLayer('solar',cS,zm,{wB}), Lc=xtLayer('system',cL,x.zL,{fz:g,coff:[(1-wp)*P0.x,(1-wp)*P0.y,(1-wp)*(P0.z||0)]});
     const m=Math.min(1,lam/0.5), h=1-Math.pow(1-m,3), Q=[S.pl[0]+(Lc.pl[0]-S.pl[0])*h,S.pl[1]+(Lc.pl[1]-S.pl[1])*h]; // Q: the planet's spot (the solar view's, easing to the local view's)
     let out='';
-    if(os>0.003)out+=`<g opacity="${os.toFixed(3)}" transform="translate(${(Q[0]-S.pl[0]).toFixed(2)} ${(Q[1]-S.pl[1]).toFixed(2)})">${S.s}</g>`;
-    if(of>0.003)out+=`<g opacity="${of.toFixed(3)}" transform="translate(${(Q[0]-(Lc.farPl||Lc.pl)[0]).toFixed(2)} ${(Q[1]-(Lc.farPl||Lc.pl)[1]).toFixed(2)})">${Lc.far}</g>`;
-    if(ol>0.003)out+=`<g class="ns" opacity="${ol.toFixed(3)}" transform="translate(${Q[0].toFixed(2)} ${Q[1].toFixed(2)}) scale(${g.toFixed(5)}) translate(${(-Lc.pl[0]).toFixed(2)} ${(-Lc.pl[1]).toFixed(2)})">${Lc.s}</g>`;
+    out+=`<g transform="translate(${(Q[0]-S.pl[0]).toFixed(2)} ${(Q[1]-S.pl[1]).toFixed(2)})">${S.s}</g>`;
     const rr=12+(mk[0]-12)*ol;
     out+=`<circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="4" fill="${col}"/><g opacity="${(1-ol).toFixed(3)}">${origin===sys?cursorSVG(Q[0],Q[1],rr,col,1):''}</g><circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="${rr.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1" opacity="${(.55*(origin===sys?ol:1)).toFixed(3)}"/>`;
-    if(window.__xtdebug)window.__xtdebug({lam,A,g,os,ol,of,Q,cS,cL,S,Lc});
+    if(window.__xtdebug)window.__xtdebug({lam,A,g,ol,Q,cS,cL,S,Lc});
     $('map').innerHTML=out;
     if(u<1){requestAnimationFrame(frameFn);return;}
     // arrived: the new view takes over in exactly the state the last frame showed
@@ -927,6 +935,7 @@ let suppressUntil=0;
   const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(lastArgs)draw(...lastArgs);});};
   m.addEventListener('pointerdown',e=>{
     if(e.button>0||XT)return; stopFling(); if(e.isPrimary)ptrs.clear(); ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+    try{m.setPointerCapture(e.pointerId);}catch(_){} // the diagram is redrawn while the sim runs, which removes the body under the finger; the browser would cancel the touch, so the touch is tied to the diagram itself
     if(ptrs.size===2){ // a second finger: pinch to zoom instead of rotating
       if(dr&&dr.on)m.classList.remove('grabbing'); dr=null;
       const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,smp:[],gid:++zGid}; suppressUntil=performance.now()+600; return;
