@@ -37,9 +37,18 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--cyan);font-family:'Share Tech Mono',ui-monospace,monospace;padding:14px;max-width:760px;margin-inline:auto}
 h1{font:700 20px 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-transform:uppercase}
 .sub{color:var(--dim);font-size:12px;margin-bottom:12px}
-.panel{background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:12px;position:relative;
-clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-.panel h2{font:500 12px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
+/* Section frame: two stacked shapes, a cyan one and a panel-coloured one inset by 1px, so the 45-degree corners and the heading tab get a proper border line.
+   --tab = width of the cyan tab above the heading (its right edge slopes up to the right), tab height is 8px */
+.panel{--tab:90px;--nw:170px;--d:24px;border:1px solid transparent;padding:10px 12px;margin-bottom:12px;position:relative;isolation:isolate;
+--out:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+--in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - 14.414px) 1px,calc(100% - 1px) 14.414px,calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
+.panel::before,.panel::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.panel::before{background:var(--line);clip-path:var(--out)}
+.panel::after{background:var(--panel);clip-path:var(--in)}
+/* the schematic: the top right corner drops by --d (below the LIVE / play buttons, which sit above it), joined by a 45-degree slope; --nw is the width of that notch (set from the buttons' width) */
+.panel.sch{--out:polygon(0 0,calc(100% - var(--nw) - var(--d)) 0,calc(100% - var(--nw)) var(--d),100% var(--d),100% 100%,14px 100%,0 calc(100% - 14px));
+--in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - var(--nw) - var(--d) - .414px) 1px,calc(100% - var(--nw) - .414px) calc(var(--d) + 1px),calc(100% - 1px) calc(var(--d) + 1px),calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
+.panel h2{font:500 14px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
 .tr{display:grid;grid-template-columns:.75fr .85fr .85fr 1.45fr;gap:6px;padding:5px 0;border-bottom:1px dashed #12394a;font-size:13px;align-items:baseline}
 .tr:last-child{border:0}.tr.h{color:var(--dim);font-size:10px;letter-spacing:.12em}
 .tr span:not(:first-child){text-align:right;color:var(--amber)}.tr.h span:not(:first-child){color:var(--dim)}
@@ -55,11 +64,12 @@ summary:hover{color:var(--cyan)}
 .tr.sep{border-top:2px solid var(--line);padding-top:7px;margin-top:3px}
 .orb{grid-template-columns:.95fr 1.1fr .9fr .7fr .6fr;font-size:11px}
 .panel>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;padding:4px 0;transition:margin .28s ease}
-.panel>h2.fold::before{content:"\25BE";color:var(--cyan);display:inline-block;transition:transform .28s ease}
+.panel>h2.fold::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transform-origin:50% 50%;transition:transform .28s ease} /* a drawn triangle whose visible shape is centred in its box, so it turns about its visible centre and stays level with the heading text */
 .panel.collapsed>h2.fold{margin-bottom:0}
 #schHead{flex-wrap:wrap;row-gap:4px}
-.hctl{margin-left:auto;display:flex;align-items:center;gap:6px;letter-spacing:0}
-.hctl button,.hctl .step button{padding:3px 8px;font-size:11px}
+.hctl{position:absolute;top:0;right:10px;height:20px;display:flex;align-items:stretch;gap:6px;letter-spacing:0}
+.hctl button,.hctl .step button{padding:3px 8px;font-size:11px;line-height:12px}
+.hctl .step button{display:flex;align-items:center}
 .st-live{color:#5ee08a}.st-fixed{color:#ff6b6b}.st-sim{color:var(--amber)}
 .panel.collapsed>h2.fold::before{transform:rotate(-90deg)}
 .pbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
@@ -85,10 +95,22 @@ body.noinfo .info{display:none}
 svg{width:100%;height:auto;display:block}
 .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 /* diagram buttons: equal-width cells, so a label change never moves a button to another line; columns drop away as the width shrinks */
-.ctl3{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:6px;margin:6px 10px 0 10px}
+.ctl3{display:grid;grid-template-columns:1.55fr 1fr .72fr 1.15fr;gap:6px;margin:6px 10px 0 10px}
+.ctl5{align-items:stretch}
+#fs{margin-left:auto}
+.ctl5 button:not(.lv){align-self:flex-end;padding-top:5px;padding-bottom:5px;display:flex;align-items:center;justify-content:center}
+.ctl4{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.ctl4 button{width:100%;white-space:nowrap}
 .ctl3 button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
 button,input{background:transparent;color:var(--cyan);border:1px solid var(--line);font:inherit;font-size:12px;padding:6px 8px}
-button:active,button.on{background:var(--line);color:#fff}
+button:disabled{opacity:.45;pointer-events:none}
+button:active,button.on{background:rgba(27,107,128,.4);color:#fff}
+/* LABEL: VALUE buttons: the small label sits on the top edge of the outline, breaking it, with the value below */
+button.lv{position:relative;padding:5px 4px 5px;overflow:visible!important;white-space:nowrap}
+/* every button in a control row has a heavy top edge, as thick as the label text is tall; labels sit inside it */
+.ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--line);margin-top:4px;clip-path:polygon(-10px -10px,calc(100% - 15px) -10px,calc(100% + 10px) 15px,calc(100% + 10px) calc(100% + 10px),-10px calc(100% + 10px))} /* top right corner cut at 45 degrees, as deep as the top edge is thick (the label sticking out above stays visible) */
+button.lv>small{position:absolute;left:6px;top:-8px;font-size:9.5px;line-height:11px;height:11px;padding:0 3px;background:linear-gradient(var(--panel) 8px,transparent 8px);color:var(--line);letter-spacing:.06em;pointer-events:none}
+button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 .note{color:var(--dim);font-size:11px;line-height:1.4;margin-top:6px}
 </style>
 </head>
@@ -96,12 +118,13 @@ button:active,button.on{background:var(--line);color:#fff}
 <h1 id="ttl">Comms Delay</h1>
 <div class="sub" id="clock">—</div>
 
-<div class="panel" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic (not to scale)</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
-<div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
-<div class="ctl3"><button id="sc">SCALE: EQUAL</button><button id="pov">ANGLE: PLAN</button><button id="lens">LENS: 3D</button><button id="vw" style="visibility:hidden">SYSTEM: SOLAR</button></div></div>
+<div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
+<div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:12px;letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
+<div class="ctl3"><button id="vw">SYSTEM: SOLAR</button><button id="sc">SCALE: EQUAL</button><button id="lens">LENS: 3D</button><button id="pov">ANGLE: PLAN</button></div></div>
 
-<div class="panel"><h2 id="hdr">Targets</h2><div class="ctl" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb" style="display:none"></button></div>
+<div class="panel"><h2 id="hdr">Targets</h2><div class="ctl ctl4" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb"></button></div>
 <div id="targets"></div>
+<div class="note info">Tap on a target to change your current location.</div>
 <div class="note info">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
 </div>
 
@@ -126,9 +149,8 @@ button:active,button.on{background:var(--line);color:#fff}
 <button data-d="2025-01-16T00:00" data-x="Mars opposition: ~0.64 AU, round trip ~10m 40s">Mars opp 2025-01-16</button>
 <button data-d="2026-01-09T00:00" data-x="Mars solar conjunction: ~2.6 AU, round trip ~43m">Mars conj 2026-01-09</button>
 </div>
-<div class="note info">Tap a row in the delay table to move your location there. Presets return you to Earth, since their reference values are from Earth.</div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
-<div class="note info">Preset reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
+<div class="note info">Presets return you to Earth, since their reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
 </details>
 </div>
 
@@ -138,7 +160,7 @@ button:active,button.on{background:var(--line);color:#fff}
 <div class="panel"><h2>Orbital data</h2><div id="orb"></div></div>
 
 <div class="panel"><h2>Settings</h2>
-<div class="ctl"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="fs">FULLSCREEN</button><button id="rt">UPDATE RATE: AUTO</button><button id="inf" class="on">INFO TEXT: ON</button></div>
+<div class="ctl ctl5"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="rt">UPDATE RATE: AUTO</button><button id="inf" class="on">INFO TEXT: ON</button><button id="fs">FULLSCREEN</button></div>
 <div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
 </div>
 
@@ -172,12 +194,13 @@ const BODIES={
   jupiter:{L0:34.40,P:4332.59,r:5.2026,e:0.0484,w:14.75,col:'#ffd27a',vr:114},
   saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142},
   uranus:{L0:313.23,P:30688.5,r:19.18916,e:0.04726,w:170.96,col:'#9be8d8',vr:0},
-  neptune:{L0:304.88,P:60190,r:30.06992,e:0.00859,w:44.97,col:'#6f8cff',vr:0}
+  neptune:{L0:304.88,P:60190,r:30.06992,e:0.00859,w:44.97,col:'#6f8cff',vr:0},
+  pluto:{L0:238.929,P:90560,r:39.48212,e:0.24883,w:224.0689,col:'#d8b99a',vr:0}
 };
 const TARGETS=['mars','eros','ceres','jupiter','saturn'];
 // Jupiter's Galilean moons: same orbit model, positions are offsets from Jupiter (r in AU)
 // Real inclination (deg) and ascending node (deg) so every body uses the same 3D orbit calculation (Earth defines the ecliptic)
-const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169]};
+const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169],pluto:[17.14001,110.30394]};
 for(const k in TILT3D){BODIES[k].i=TILT3D[k][0];BODIES[k].om=TILT3D[k][1];}
 const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases are approximate
  luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,ref:'ecl',i:5.16,om:125.08,wd:0.1114,col:'#c8cdd0',vr:0},
@@ -210,11 +233,16 @@ const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases a
  hyperion:{p:'saturn',L0:64.00,P:21.276658,r:0.00990322,e:0.105,w:301.10,i:0.6,om:87.1,wd:0,col:'#d8b48f',vr:0},
  puck:{p:'uranus',L0:266.20,P:0.761833,r:0.00057490,e:0.0,w:216.10,i:0.3,om:216.1,wd:0,col:'#bcd6e0',vr:0},
  sycorax:{p:'uranus',L0:19.79,P:1286.0,r:0.08150651,e:0.52,w:292.50,i:157.0,om:267.1,ref:'ecl',wd:0,col:'#a98fb5',vr:0},
- larissa:{p:'neptune',L0:34.50,P:0.5549,r:0.00049199,e:0.001,w:179.40,i:0.2,om:317.4,wd:0,col:'#8fa8c8',vr:0}
+ larissa:{p:'neptune',L0:34.50,P:0.5549,r:0.00049199,e:0.001,w:179.40,i:0.2,om:317.4,wd:0,col:'#8fa8c8',vr:0},
+ charon:{p:'pluto',L0:60.00,P:6.387230,r:0.00013096,e:0.0002,w:70.00,i:0,om:0,wd:0,col:'#c9c2b8',vr:0},
+ styx:{p:'pluto',L0:130.00,P:20.16155,r:0.00028514,e:0.0058,w:20.00,i:0.8,om:0,wd:0,col:'#e0a8a0',vr:0},
+ nix:{p:'pluto',L0:250.00,P:24.85463,r:0.00032551,e:0.0020,w:200.00,i:0.1,om:0,wd:0,col:'#a8d0e0',vr:0},
+ kerberos:{p:'pluto',L0:15.00,P:32.16756,r:0.00038626,e:0.0033,w:310.00,i:0.4,om:0,wd:0,col:'#b8e0a0',vr:0},
+ hydra:{p:'pluto',L0:310.00,P:38.20177,r:0.00043275,e:0.0059,w:90.00,i:0.2,om:0,wd:0,col:'#e8d090',vr:0}
 };
 const MOON_KEYS=Object.keys(MOONS);
 // Each planet's equatorial frame, expressed in ecliptic coordinates: n = north pole, e1 = in-plane reference axis, e2 = n x e1
-const POLES={earth:[0,90],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46]};
+const POLES={earth:[0,90],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46],pluto:[132.993,-6.163]};
 const FR={};
 function frame(sys){
   if(FR[sys])return FR[sys];
@@ -233,14 +261,23 @@ const toPl=(f,v)=>[f.e1,f.e2,f.n].map(a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2]);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
 // Moons filter: DEFAULT = major/inner moons (no distant outliers like Phoebe or Nereid); ALL; NONE. Your own moon is always shown.
-const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus']);
+const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus','charon']);
 let moonMode=0; const MM=['DEFAULT','ALL','NONE'];
 const moonShown=k=>k===origin||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
 const kidsV=s=>kids(s).filter(moonShown);
 const sysSetV=s=>Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kidsV(s).map(k=>({[k]:MOONS[k]})));
-const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN'};
+const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN',pluto:'PLUTO–CHARON'};
 const SYS_SETS={};
 const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
+// Brief overlay naming the view just entered: typed in quickly, then a slow fade
+let toastT=0, toastA=null, lastVk='solar';
+function viewToast(v,sys){
+  const el=$('toast'), nm=v==='solar'?'SOLAR':SYS_NAME[sys]||'LOCAL', nc=v==='solar'?'#ffb347':BODIES[sys].col, txt='VIEWING '+nm+' SYSTEM', id=++toastT;
+  if(toastA)toastA.cancel(); el.style.opacity=1; el.textContent=''; el.style.visibility='hidden';
+  el.style.width='auto'; el.textContent=txt; const w=el.offsetWidth; el.textContent=''; el.style.visibility=''; el.style.width=w+'px'; el.style.textAlign='left'; el.style.marginLeft=(-w/2)+'px'; el.style.left='50%'; el.style.transform='none'; // fixed box sized for the whole text, so it stays centred while typing
+  let n=0; const step=()=>{ if(id!==toastT)return; ++n; const a=Math.min(n,8), bN=Math.max(0,Math.min(n-8,nm.length)), cN=Math.max(0,n-8-nm.length); el.innerHTML=txt.slice(0,a)+(bN?`<span style="color:${nc}">${nm.slice(0,bN)}</span>`:'')+' SYSTEM'.slice(0,cN); if(n<txt.length)setTimeout(step,28); else setTimeout(()=>{ if(id!==toastT)return; toastA=el.animate([{opacity:1},{opacity:0}],{duration:2200,easing:'ease-in',fill:'forwards'}); toastA.onfinish=()=>{if(id===toastT){el.textContent='';el.style.opacity=0;}}; },900); };
+  step();
+}
 let viewMode='solar', lastView='solar', solarPos=[170,170]; // solarPos = selected body's spot on the solar diagram
 // CSS transform for the diagram: shift by (dx,dy) diagram units, then scale about the middle
 const xf=(dx,dy,sc)=>`translate(${dx/3.4}%,${dy/3.4}%) scale(${sc})`;
@@ -298,13 +335,14 @@ function fmtTime(s){
 const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 
 let origin='earth', scaleMode='even';
-const COL=k=>(BODIES[k]||MOONS[k]).col;
-const ORDER=['mercury','venus','earth','mars','eros','vesta','ceres','pallas','hygiea','jupiter','saturn','uranus','neptune'];
+const COL=k=>(k==='sol'?SOLC:BODIES[k]||MOONS[k]).col;
+const SOLC={col:'#ffb347',vr:0,r:0,e:0,P:1,w:0,L0:0}; // the sun as a selectable location: a central body with no orbit, like a planet in its own local view
+const ORDER=['sol','mercury','venus','earth','mars','eros','vesta','ceres','pallas','hygiea','jupiter','saturn','uranus','neptune','pluto'];
 // Show/hide groups. Modes cycle in order; Outer also has a 'jovian' mode.
 const GROUPS={
   inner:{keys:['mercury','venus','earth','mars'],def:['earth','mars'],modes:['default','all','none']},
   belt:{keys:['eros','ceres','pallas','vesta','hygiea'],def:['eros','ceres'],modes:['default','all','none']},
-  outer:{keys:['jupiter','saturn','uranus','neptune'],def:['jupiter','saturn'],modes:['default','all','none','jovian'],jovian:['jupiter']}
+  outer:{keys:['jupiter','saturn','uranus','neptune','pluto'],def:['jupiter','saturn'],modes:['default','all','none','jovian'],jovian:['jupiter']}
 };
 const gIdx={inner:0,belt:0,outer:0};
 let VIS=new Set();
@@ -315,7 +353,7 @@ function updateVis(){
 }
 updateVis();
 // your own body (or a moon's planet) is always shown
-const shown=k=>VIS.has(k)||k===(MOONS[origin]?MOONS[origin].p:origin);
+const shown=k=>k==='sol'||VIS.has(k)||k===(MOONS[origin]?MOONS[origin].p:origin);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
@@ -334,6 +372,7 @@ function orbRow(k,sep){
 function distsAt(days){
   const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
+  P.sol={x:0,y:0,z:0,th:0,q:{x:0,y:0,z:0}};
   for(const k in MOONS){ // moons: offset from their parent, kept in ecliptic coordinates (for distances) and in the planet's equatorial frame (for local views)
     const m=MOONS[k], o=position(m,days), f=frame(m.p), v=[o.x,o.y,o.z];
     const ecl=m.ref==='ecl'?v:toEcl(f,v), pl=m.ref==='ecl'?toPl(f,v):v;
@@ -380,13 +419,14 @@ function compute(date,lite){
   const so=MOONS[origin]?MOONS[origin].p:origin; // origin as seen on the solar diagram
   const km=k=>now.out[k];
   const sys=sysOf(origin); // moon system you are in, or null
-  if(!sys)viewMode='solar';
-  $('vw').style.visibility=sys?'visible':'hidden';
-  $('mb').style.display=sys?'':'none'; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]);
+  if(!sys&&viewMode!=='solar')viewMode='solar';
+  if(!CAP&&!XT){const vk=viewMode==='system'?sys:'solar'; if(vk!==lastVk){lastVk=vk;viewToast(viewMode,sys);}} // any change of view or of local system
+  $('vw').style.visibility='visible'; $('vw').disabled=!sys; // always shown; only usable where the location has a local system
+  $('mb').style.display=''; $('mb').disabled=!sys; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]); $('vw').style.color=viewMode==='solar'?'#ffb347':BODIES[sys].col; // system name in its planet's colour (the sun's for solar)
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
-  $('hdr').textContent='From '+origin+' → targets';
+  $('hdr').innerHTML='From <span style="color:'+COL(origin)+'">'+origin+'</span> → targets';
   $('clock').innerHTML='T = '+date.toISOString().replace('T',' ').slice(0,19)+' UTC  //  <span class="'+(playing?'st-sim':fixed?'st-fixed':'st-live')+'">'+(playing?'SIM'+(hzNow?' '+(hzNow<10?hzNow.toFixed(1):Math.round(hzNow))+' Hz':''):fixed?'FIXED':'LIVE')+'</span>  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
   const rts={};
   if(lite){for(const k in now.out)rts[k]=now.out[k]/C*2;} // labels on the diagram still need the round-trip times
@@ -438,7 +478,25 @@ const ROLLR=()=>[Math.cos(rad(roll)),Math.sin(rad(roll))];
 let lens3d=true; const PERSP=1200;
 // Zoom: ZM scales the scene about the pivot PIV (px offsets, set in draw: the selected body slides to the centre as the zoom grows). In 3D the camera moves towards the pivot, so the
 // distance to it is PERSP/ZM and perspective grows with zoom; the third value returned is the size relative to the pivot plane, which markers and labels follow.
-const ZMAX=30; // maximum zoom: 3000%
+const ZMAX=70000; // maximum zoom: 7,000,000%
+const pivW=z=>{const u=Math.min(1,Math.max(0,Math.log(z)/Math.log(ZMAX))); return 1-Math.pow(1-u,3)/z;}; // how far the camera has moved to look straight at the selected body (the body glides to the centre over the whole zoom range, on a log scale)
+// Selected-body cursor: a thin ring, two heavy arcs and two ticks, each shown/hidden independently (rotate + fade, staggered). p: 0 hidden .. 1 shown
+const CUR={k:null,o:null,t0:0}, curOut=[], CUR_IN=420, CUR_OUT=300;
+const cEase=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cEp=(p,d,w)=>cEase((p-d)/w);
+function cursorSVG(x,y,r,c,p){
+  if(p<=0)return '';
+  const f=n=>n.toFixed(2), arc=(rr,a0,a1)=>{const t=a=>[x+rr*Math.cos(a*Math.PI/180),y+rr*Math.sin(a*Math.PI/180)];const [x0,y0]=t(a0),[x1,y1]=t(a1);return `M${f(x0)} ${f(y0)}A${f(rr)} ${f(rr)} 0 ${a1-a0>180?1:0} 1 ${f(x1)} ${f(y1)}`;};
+  const e1=cEp(p,0,.55), e2=cEp(p,.08,.7), e3=cEp(p,.18,.7), e4=cEp(p,.3,.6), e5=cEp(p,.4,.6);
+  const k=r/12, w=2.6*Math.max(.6,Math.min(1.5,k));
+  let o=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r*(1+.45*(1-e1)))}" fill="none" stroke="${c}" stroke-width="1" opacity="${f(.55*e1)}"/>`;
+  o+=`<path d="${arc(r,2,88)}" fill="none" stroke="${c}" stroke-width="${f(w)}" opacity="${f(e2)}" transform="rotate(${f(-140*(1-e2))} ${f(x)} ${f(y)})"/>`;
+  o+=`<path d="${arc(r,182,268)}" fill="none" stroke="${c}" stroke-width="${f(w)}" opacity="${f(e3)}" transform="rotate(${f(140*(1-e3))} ${f(x)} ${f(y)})"/>`;
+  const tk=(sg,e)=>{const a=r-2.5*k+(1-e)*9*k, b=a+5*k; return `<line x1="${f(x)}" y1="${f(y+sg*a)}" x2="${f(x)}" y2="${f(y+sg*b)}" stroke="${c}" stroke-width="1.4" opacity="${f(e)}"/>`;};
+  o+=tk(1,e4)+tk(-1,e5); // at 90 and 270 degrees, straddling the ring
+  return o;
+}
+let cursorBusy=false;
+let autoPending=false, solCap=Infinity, zGid=0, zStop=-1;
 const SUN_AU=695700/149597870.7; // the sun's radius in AU
 // TRUE scale sun: its real size (down to a tiny minimum) with a soft glow so it can still be found
 const sunTrue=(x,y,r)=>{const c=Math.max(0.2,r), gr=c+8, k=Math.max(0,Math.min(1,(r-0.2)/0.8)), mix=(a,b)=>Math.round(a+(b-a)*k), disc=`rgb(${mix(255,255)},${mix(255,179)},${mix(255,71)})`; // disc fades from white (0.2 px) to the sun's yellow (1 px)
@@ -493,8 +551,8 @@ function strokeEls(pts,attr){
   return out;
 }
 function draw(P,rts,so0){
-  const jov=viewMode==='system', sys=sysOf(origin), SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]])), SET=jov?sysSetV(sys):SOL, so=jov?origin:so0;
-  const vset=jov?Object.fromEntries(kidsV(sys).map(k=>[k,MOONS[k]])):SOL;
+  const jov=viewMode==='system', sys=sysOf(origin), SOLb=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]])), SOL=Object.assign({sol:SOLC},SOLb), SET=jov?sysSetV(sys):SOL, so=jov?origin:so0;
+  const vset=jov?Object.fromEntries(kidsV(sys).map(k=>[k,MOONS[k]])):SOLb;
   if(Object.keys(vset).length)setVr(vset);
   const cx=170,cy=170, lin=scaleMode==='linear', REP=!!(CAP&&CAP.rep); // REP: a stripped-down local system (moon orbits and dots only) drawn inside the solar view when zoomed right in
   lastArgs=[P,rts,so0];
@@ -536,7 +594,7 @@ function draw(P,rts,so0){
   // when another body is selected the pivot glides from the old one to the new one (ease in and out)
   if(so!==lastSo&&!CAP){ if(lastSo&&zoom>1.0005&&SETD[lastSo])focus={from:lastSo,t0:performance.now(),dur:650}; lastSo=so; }
   let gl=1; if(focus){ if(!SETD[focus.from])focus=null; else{const u=(performance.now()-focus.t0)/focus.dur; if(u>=1)focus=null; else gl=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;} }
-  ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), u=Math.min(1,Math.max(0,(zoom-1)/(ZMAX-1))), w=1-Math.pow(1-u,3)/zoom; PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards the 2000% maximum
+  ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), w=pivW(zoom); PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards the 2000% maximum
   const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi)
     const [X,Y,Z]=pos3(k), q=pj(X,Y,Z,sp,cp), q0=pj(X,Y,0,sp,cp); // q0: the foot of its drop line on the reference plane
     return [cx+q[0],cy+q[1],q0[1]-q[1],q[2],cx+q0[0],cy+q0[1],q[3]]; // then: vertical offset to the foot, relative scale, foot position, in front of camera
@@ -547,7 +605,7 @@ function draw(P,rts,so0){
   // drawn like an orbit: a polyline of points in the plane, turned by az and projected, so its dashes turn with the diagram
   const RD=169, discPts=toV=>{const pts=[];for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);const q=pj(RD*x,RD*y,RD*z,sp,cp);pts.push([cx+q[0],cy+q[1],q[2],q[3]]);}return pts;};
   if(!REP)s+=strokeEls(discPts((c,t)=>[c,t,0]),'fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"');
-  if(jov&&!REP){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SUN label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
+  if(jov&&!REP){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SOL label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
     const fq=frame(sys), th1=P[sys], hl=Math.hypot(th1.x,th1.y)||1, ux=-th1.x/hl, uy=-th1.y/hl;
     const proj=(ex,ey,ez)=>{const V=toPl(fq,[ex,ey,ez||0]), [x,y]=azRot(V[0],V[1],az); return [x,y,V[2]];}; // ecliptic vector -> turned planet-frame vector
     const scr=V=>[V[0],-(V[1]*sp+V[2]*cp)], dep=V=>-V[1]*cp+V[2]*sp; // on-screen direction (y down); how far towards the camera
@@ -562,7 +620,7 @@ function draw(P,rts,so0){
         s+=`<path d="M${pp(rb,hw)}L${pp(rb+len,0)}L${pp(rb,-hw)}Z" fill="#ffb347" fill-opacity="${(0.6*edge).toFixed(2)}"/>`;
         let a=aw[0],b=aw[1],c=-au[0],d=-au[1]; // text axes: along the rim, with 'up' towards the sun
         if(a*d-b*c<0){a=-a;b=-b;} if(a<0){a=-a;b=-b;c=-c;d=-d;} // never mirrored, always reads left to right
-        s+=`<text transform="matrix(${a.toFixed(3)} ${b.toFixed(3)} ${c.toFixed(3)} ${d.toFixed(3)} ${(cx+R0[0]-12*au[0]).toFixed(1)} ${(cy+R0[1]-12*au[1]).toFixed(1)})" y="3" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#ffb347" opacity="${(0.8*edge).toFixed(2)}">SUN</text>`;
+        s+=`<text transform="matrix(${a.toFixed(3)} ${b.toFixed(3)} ${c.toFixed(3)} ${d.toFixed(3)} ${(cx+R0[0]-12*au[0]).toFixed(1)} ${(cy+R0[1]-12*au[1]).toFixed(1)})" y="3" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#ffb347" opacity="${(0.8*edge).toFixed(2)}">SOL</text>`;
       }
     }
     if(edge<0.98){ // the ecliptic seen (nearly) edge-on: its line direction on screen is the plane's normal crossed with the view direction
@@ -617,10 +675,12 @@ function draw(P,rts,so0){
   if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:null),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
   else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   if(!jov){const q=pj(0,0,0,sp,cp); if(q[3])s+=sunTrue((cx+q[0]).toFixed(1),(cy+q[1]).toFixed(1),(lin&&sc>0)?SUN_AU*sc*ZM*q[2]:7*q[2]);}
+  if(!CAP&&!XT)solCap=Infinity;
   if(!jov&&ZM>=9&&SETD[so]&&sysOf(origin)===so){ // zoomed right in on a body with a moon system: show that system, shrunk to where the local view will start, so entering it doesn't pop in
     const b0=BODIES[so], pl0=P[so], cL=camOf(basisOf({phi,az,roll}).map(v=>toPl(frame(so),v)),az), R=xtLayer('system',cL,1,{rep:true});
     if(R&&R.s&&R.zffg){
-      const g0=Math.min(1,Math.hypot(...pos3(so))*ZM*b0.r/(170*(Math.hypot(pl0.x,pl0.y,pl0.z||0)||1))/R.zffg);
+      const gRaw=Math.hypot(...pos3(so))*ZM*b0.r/(170*(Math.hypot(pl0.x,pl0.y,pl0.z||0)||1))/R.zffg, g0=Math.min(1,gRaw);
+      if(!CAP&&!XT){solCap=ZM/gRaw*0.999; if(gRaw>=1&&!autoPending){autoPending=true;setTimeout(()=>{autoPending=false;if(viewMode==='solar'&&!XT&&zoom>solCap){zoom=solCap;zStop=zGid;tick();}},0);}} // the local view's own size is reached: zooming in stops here (a second gesture then enters it)
       s+=`<g class="ns" opacity="${Math.min(1,(ZM-9)/2).toFixed(2)}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${g0.toFixed(5)}) translate(${(-R.pl[0]).toFixed(2)} ${(-R.pl[1]).toFixed(2)})">${R.s.replace(/DOTR/g,(1.6/g0).toFixed(1))}</g>`;
     }
   }
@@ -664,18 +724,27 @@ function draw(P,rts,so0){
     if(!best)best=cands[0];
     placed.push(best.box); i.pos=best;
   }
+  const now0=performance.now(); cursorBusy=false;
+  if(!CAP){
+    if(CUR.o!==origin){ // the animation follows the current location, not the view: changing view with the same location leaves the cursor alone
+      if(CUR.k!==null&&CUR.k!==so&&!curOut.some(o=>o.k===CUR.k))curOut.push({k:CUR.k,t0:now0,p0:Math.min(1,(now0-CUR.t0)/CUR_IN)});
+      const j=curOut.findIndex(o=>o.k===so); if(j>=0)curOut.splice(j,1); CUR.o=origin; CUR.t0=now0; }
+    CUR.k=so;
+    if(now0-CUR.t0<CUR_IN)cursorBusy=true;
+  }
   const mark=s.length; let hits='';
   for(const i of items){
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="${+(14*i.s).toFixed(1)}" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
-    s+=`<g opacity="${i.a}">${(cp>0.02&&Math.hypot(i.fx-i.x,i.fy-i.y)>0.8)?`<line x1="${i.x}" y1="${i.y}" x2="${i.fx.toFixed(1)}" y2="${i.fy.toFixed(1)}" stroke="${i.c}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${i.fx.toFixed(1)}" cy="${i.fy.toFixed(1)}" r="1.7" fill="${i.c}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/>`:''}<circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s).toFixed(2)}" fill="${i.c}"/><circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="${i.me?1.8:1}"/>`+
+    s+=`<g opacity="${i.a}">${(cp>0.02&&Math.hypot(i.fx-i.x,i.fy-i.y)>0.8)?`<line x1="${i.x}" y1="${i.y}" x2="${i.fx.toFixed(1)}" y2="${i.fy.toFixed(1)}" stroke="${i.c}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${i.fx.toFixed(1)}" cy="${i.fy.toFixed(1)}" r="1.7" fill="${i.c}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/>`:''}${i.k==='sol'?'':`<circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s).toFixed(2)}" fill="${i.c}"/>`}${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity=".55"/>`}`+
        `<text data-k="${i.k}" x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}">${i.lab}</text></g>`;
   }
+  if(!CAP)for(let n=curOut.length-1;n>=0;n--){const o=curOut[n], p=o.p0*(1-(now0-o.t0)/CUR_OUT); const i=items.find(q=>q.k===o.k); if(p<=0||!i){curOut.splice(n,1);continue;} cursorBusy=true; s+=`<g opacity="${i.a}">${cursorSVG(+i.x,+i.y,12*i.s,i.c,p)}</g>`;}
   s=s.slice(0,mark)+hits+s.slice(mark);
   if(CAP){CAP.s=s;return;}
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,px:jov?pxFinal:0,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
-  if((tween||povAnim||focus)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
-  $('schTitle').textContent='Schematic'+(lin&&useEcc?'':' (not to scale)'); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
+  if((tween||povAnim||focus||cursorBusy)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
+  $('nts').textContent=lin&&useEcc?'':'NOT TO SCALE'+(lin?' (ECC OFF)':''); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the diagram; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':Math.round(au*AU_KM/1000)+'k km');
   {const ok_=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=lin&&sc>0?sc:(ok_?SETD[ok_].vr/SETD[ok_].r:(defR>1e-8?156/defR:1));
@@ -697,6 +766,7 @@ function solarPosFor(){
   if(!lastArgs)return solarPos;
   const P=lastArgs[0], so=MOONS[origin]?MOONS[origin].p:origin;
   const SOL=Object.fromEntries(Object.keys(BODIES).filter(shown).map(k=>[k,BODIES[k]]));
+  if(so==='sol')return [170,170];
   if(!SOL[so])return solarPos;
   const cx=170,cy=170;
   if(scaleMode==='linear'){
@@ -760,7 +830,8 @@ function xtLayer(mode,cam,z,extra){
   {const sp=Math.sin(rad(phi)),cp=Math.cos(rad(phi)),q=pj(0,0,0,sp,cp); if(mode==='system')res.pl=[170+q[0],170+q[1]]; else res.sun=[170+q[0],170+q[1]];}
   ({viewMode,phi,az,roll,zoom,ZM,PIV,tween,focus,lastSo,povAnim}=sv); return res;
 }
-function runTransition(next){
+function runTransition(next,opt){
+  opt=opt||{};
   const inward=next==='system', sys=sysOf(origin); if(!sys||!lastArgs)return oldTransition();
   const wr=a=>((a+180)%360+360)%360-180, fq=frame(sys), pi=povIdx>2?(povIdx===3?2:0):povIdx;
   let solCam,locCam,zS,zL;
@@ -771,11 +842,12 @@ function runTransition(next){
   tween=null;povAnim=null;focus=null; if(typeof stopFling==='function')stopFling();
   // measure both ends: the planet's distance from the sun on the solar picture, and the far orbit's size, to work out how much bigger the local view is
   const l3=lens3d; lens3d=true; const m1=xtLayer('system',locCam,zL,{fz:1}); lens3d=l3; const m0=xtLayer('solar',solCam,zS,{});
+  if(opt.atSwitch)zS=m1.zff*m1.ko/m0.pd*0.999; // (hand-over out of a local view: land just inside the solar zoom where the local view's size is reached)
   // One camera model for both views: the camera dives towards the planet, so the solar view is drawn at zoom zS*A with true perspective, and the far orbit at magnification ZF = zm*pd/ko
   // (pd: the planet's distance from the sun in the solar diagram, ko: the same distance in the far orbit's own units). With that choice the sun, the orbit line and the moons agree exactly at every A.
   const zff=m1.zff, fz=m0.pd*zS/m1.ko/zff;
   const ZFs=zff*fz, L=Math.log(Math.max(1/fz,1.001)); // a system that needs (almost) no zoom just cross-fades while the camera turns
-  XT={next,inward,sys,t0:performance.now(),dur:900,solCam,locCam,zS,zL,qS,qL,toP,L,zff,pdx:0};
+  XT={next,inward,sys,t0:performance.now(),dur:opt.dur||900,solCam,locCam,zS,zL,qS,qL,toP,L,zff,pdx:0};
   const ro=v=>{$('scl').style.visibility=$('ang').style.visibility=v;}; ro('hidden'); $('zm').textContent=''; // readouts would be stale mid-transition
   const col=BODIES[sys].col, mk=origin===sys?[12,1.8]:[8,1];
   const frameFn=now=>{
@@ -785,7 +857,7 @@ function runTransition(next){
     const B=BFromQ4(slerp4(x.qS,x.qL,lam)), cS=camOf(B,x.solCam.az), cL=camOf(x.toP(B),x.locCam.az);
     const lnA=lam*x.L, A=Math.exp(lnA), g=Math.exp((lam-1)*x.L);
     const e0=Math.min(-0.05,Math.max(Math.log(0.55),-x.L+0.9)), os=1-smooth(Math.min(Math.log(1.15),0.15*x.L),Math.min(Math.log(5),0.8*x.L),lnA), ol=x.L<1?smooth(-0.85*x.L,-0.15*x.L,(lam-1)*x.L):smooth(Math.min(e0-0.1,Math.max(Math.log(0.05),-x.L+0.2)),e0,(lam-1)*x.L), of=smooth(Math.min(Math.log(1.02),0.05*x.L),Math.min(Math.log(1.6),0.5*x.L),lnA); // (the thresholds shrink for systems that need only a small zoom)
-    const zm=x.zS*A, uu=Math.min(1,Math.max(0,(zm-1)/(ZMAX-1))), wp=1-Math.pow(1-uu,3)/zm, P0=lastArgs[0][x.sys], // the solar view's pivot weight at this zoom: the camera looks this far towards the planet
+    const zm=x.zS*A, wp=pivW(zm), P0=lastArgs[0][x.sys], // the solar view's pivot weight at this zoom: the camera looks this far towards the planet
           S=xtLayer('solar',cS,zm,{}), Lc=xtLayer('system',cL,x.zL,{fz:g,coff:[(1-wp)*P0.x,(1-wp)*P0.y,(1-wp)*(P0.z||0)]});
     const m=Math.min(1,lam/0.5), h=1-Math.pow(1-m,3), Q=[S.pl[0]+(Lc.pl[0]-S.pl[0])*h,S.pl[1]+(Lc.pl[1]-S.pl[1])*h]; // Q: the planet's spot (the solar view's, easing to the local view's)
     let out='';
@@ -793,7 +865,7 @@ function runTransition(next){
     if(of>0.003)out+=`<g opacity="${of.toFixed(3)}" transform="translate(${(Q[0]-(Lc.farPl||Lc.pl)[0]).toFixed(2)} ${(Q[1]-(Lc.farPl||Lc.pl)[1]).toFixed(2)})">${Lc.far}</g>`;
     if(ol>0.003)out+=`<g class="ns" opacity="${ol.toFixed(3)}" transform="translate(${Q[0].toFixed(2)} ${Q[1].toFixed(2)}) scale(${g.toFixed(5)}) translate(${(-Lc.pl[0]).toFixed(2)} ${(-Lc.pl[1]).toFixed(2)})">${Lc.s}</g>`;
     const rr=12+(mk[0]-12)*ol;
-    out+=`<circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="4" fill="${col}"/><circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="${rr.toFixed(2)}" fill="none" stroke="${col}" stroke-width="${(1.8+(mk[1]-1.8)*ol).toFixed(2)}"/>`;
+    out+=`<circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="4" fill="${col}"/><g opacity="${(1-ol).toFixed(3)}">${origin===sys?cursorSVG(Q[0],Q[1],rr,col,1):''}</g><circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="${rr.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1" opacity="${(.55*(origin===sys?ol:1)).toFixed(3)}"/>`;
     if(window.__xtdebug)window.__xtdebug({lam,A,g,os,ol,of,Q,cS,cL,S,Lc});
     $('map').innerHTML=out;
     if(u<1){requestAnimationFrame(frameFn);return;}
@@ -801,9 +873,12 @@ function runTransition(next){
     const fin=inward?x.locCam:x.solCam; phi=fin.phi; az=wr(fin.az); roll=inward?0:wr(fin.roll); zoom=inward?1:x.zS;ZM=zoom;PIV=[0,0,0];focus=null; if(!inward){lastSo=MOONS[origin]?MOONS[origin].p:origin;savedSolar=null;}
     if(!inward&&(povIdx>2||Math.abs(wr(x.locCam.roll))>0.5))povIdx=pi;
     viewMode=next; lastView=next; XT=null; ro(''); tick();
+    if(opt.atSwitch&&isFinite(solCap)&&Math.abs(zoom/solCap-1)<0.05){zoom=solCap;tick();} // land exactly on the stop
   };
   XT.pdx=0; requestAnimationFrame(frameFn);
 }
+const enterAuto=()=>{ if(!XT)runTransition('system',{dur:450}); }; // hand-overs run the normal transition, quicker: little zoom is left, mostly the turn
+const leaveAuto=()=>{ if(!XT)runTransition('solar',{dur:450,atSwitch:true}); };
 $('vw').onclick=()=>{ if(XT)return; const next=viewMode==='solar'?'system':'solar'; if(XT3D)runTransition(next); else oldTransition(); };
 const POVS=[[90,'PLAN'],[45,'45°'],[0,'EDGE'],[0,'EDGE ECLIP'],[90,'PLAN ECLIP']]; let povIdx=0; // camera elevations: straight down, halfway, side-on; the two ECLIP presets exist only in local views
 let stopFling=()=>{};
@@ -833,14 +908,22 @@ $('pov').onclick=()=>{
 // Freeform rotation: drag up/down to tilt (PLAN at the top of the range, EDGE at the bottom), left/right to turn. A small wobble is still a tap.
 let suppressUntil=0;
 {
-  const m=$('map'); let dr=null, raf=0, fl=0, zf=0, pinch=null; const ptrs=new Map();
+  const m=$('map'); let dr=null, raf=0, fl=0, zf=0, pinch=null, lastWheelT=0; const ptrs=new Map();
+  // zoom requests go through here. In a local view zooming out stops at 100%; only a fresh gesture (not the one that arrived there) zooms on out into the solar view
+  const applyZoom=(nz,gid)=>{
+    if(XT)return true;
+    if(viewMode==='solar'?zoom<solCap*0.995:zoom>1.0001)zStop=gid; // a gesture that arrives at a stop is used up by it; only one that starts there goes on through
+    if(viewMode==='system'&&nz<1){ if(zoom<=1.0001&&gid!==zStop){stopFling();leaveAuto();return true;} zStop=gid; }
+    if(viewMode==='solar'&&nz>solCap&&nz>zoom){ if(zoom>=solCap*0.995&&gid!==zStop){stopFling();enterAuto();return true;} zStop=gid; nz=solCap; }
+    zoom=Math.max(1,Math.min(ZMAX,nz)); return false;
+  };
   stopFling=()=>{if(fl){cancelAnimationFrame(fl);fl=0;}if(zf){cancelAnimationFrame(zf);zf=0;}};
   const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(lastArgs)draw(...lastArgs);});};
   m.addEventListener('pointerdown',e=>{
     if(e.button>0||XT)return; stopFling(); if(e.isPrimary)ptrs.clear(); ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptrs.size===2){ // a second finger: pinch to zoom instead of rotating
       if(dr&&dr.on)m.classList.remove('grabbing'); dr=null;
-      const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,smp:[]}; suppressUntil=performance.now()+600; return;
+      const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,smp:[],gid:++zGid}; suppressUntil=performance.now()+600; return;
     }
     if(ptrs.size>2)return;
     if(dr&&dr.on)m.classList.remove('grabbing');dr={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,smp:[]};});
@@ -849,7 +932,7 @@ let suppressUntil=0;
     if(pinch){
       if(ptrs.size===2){
         const [a,b]=[...ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1])||1, now=performance.now(), z0=zoom;
-        zoom=Math.max(1,Math.min(ZMAX,zoom*d/pinch.d)); pinch.d=d;
+        applyZoom(zoom*d/pinch.d,pinch.gid); pinch.d=d;
         pinch.smp.push([now,Math.log(zoom/z0)]); while(pinch.smp.length>1&&now-pinch.smp[0][0]>100)pinch.smp.shift();
         redraw();
       }
@@ -898,16 +981,16 @@ let suppressUntil=0;
   // once a drag is under way, swallow the touch moves: otherwise the browser sees a fast swipe, starts its own fling and then eats the next tap on any other button
   m.addEventListener('touchmove',e=>{if(((dr&&dr.on)||pinch)&&e.cancelable)e.preventDefault();},{passive:false});
   // zoom with the wheel, or by pinching; the selected body slides to the centre as you zoom in (see draw)
-  m.addEventListener('wheel',e=>{e.preventDefault();if(XT)return;stopFling();zoom=Math.max(1,Math.min(ZMAX,zoom*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015))));redraw();},{passive:false});
+  m.addEventListener('wheel',e=>{e.preventDefault();if(XT)return;stopFling();const t=performance.now(); if(t-lastWheelT>300)++zGid; lastWheelT=t; applyZoom(zoom*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015)),zGid);redraw();},{passive:false});
   const endPinch=ok=>{ // aftertouch for the zoom: a quick pinch keeps going, easing to a stop
-    const t1=performance.now(), sm=pinch.smp.filter(q=>t1-q[0]<=100); pinch=null; suppressUntil=t1+350;
+    const t1=performance.now(), sm=pinch.smp.filter(q=>t1-q[0]<=100), pg=pinch.gid; pinch=null; suppressUntil=t1+350;
     if(!ok||sm.length<2)return;
     let v=sm.reduce((a,q)=>a+q[1],0)/Math.max(0.03,(t1-sm[0][0])/1000); // ln(zoom) per second
     if(Math.abs(v)<0.8)return;
     v=Math.max(-6,Math.min(6,v)); let last=t1;
     const step=now=>{
       const h=Math.min(0.05,(now-last)/1000); last=now; v*=Math.exp(-h/0.45);
-      zoom=Math.max(1,Math.min(ZMAX,zoom*Math.exp(v*h))); if(zoom<=1||zoom>=ZMAX)v=0;
+      applyZoom(zoom*Math.exp(v*h),pg); if(zoom<=1||zoom>=ZMAX)v=0;
       draw(...lastArgs); zf=Math.abs(v)>0.08?requestAnimationFrame(step):0;
     };
     zf=requestAnimationFrame(step);
@@ -1015,6 +1098,8 @@ document.querySelectorAll('.spoiler').forEach(e=>{
 // Clicks inside the heading's button group never reach the heading. (The play button swaps its icon while handling the click, so by the time the
 // click bubbles up its target has been detached and can no longer be recognised as part of a button.)
 $('hctl').onclick=e=>e.stopPropagation();
+// the schematic frame's notch follows the width of the buttons in it
+if(window.ResizeObserver)new ResizeObserver(()=>{const p=$('hctl').closest('.panel'); p.style.setProperty('--nw',($('hctl').offsetWidth+10+6)+'px');}).observe($('hctl'));
 // Collapsible sections: wrap each panel's content so the heading can slide it open and shut
 document.querySelectorAll('.panel').forEach(p=>{
   const h=p.querySelector(':scope>h2'); if(!h)return;
@@ -1025,6 +1110,19 @@ document.querySelectorAll('.panel').forEach(p=>{
   h.classList.add('fold'); h.onclick=e=>{if(e.target.closest&&e.target.closest('button'))return;p.classList.toggle('collapsed');};
 });
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
+
+// Turn any button text of the form 'LABEL: VALUE' into a small label on the outline plus the value (watches the buttons, so every place that sets their text keeps working)
+(()=>{
+  const re=/^([A-Z][A-Z ]*): (.+)$/;
+  // schematic buttons and body filters only (settings buttons have labels longer than their values)
+  const fit=b=>{ const sm=b.firstElementChild; if(sm)b.style.minWidth=Math.ceil(sm.getBoundingClientRect().width+12)+'px'; /* never narrower than its label */ const t=b.textContent; if(b._ft&&b._ft.t===t&&b._ft.w===b.clientWidth){b.style.fontSize=b._ft.f+'px';return;} b.style.fontSize=''; let f=12; if(b.clientWidth>0){ while(b.scrollWidth>b.clientWidth&&f>6.5){f-=.5;b.style.fontSize=f+'px';} b._ft={t,f,w:b.clientWidth}; } }; // long values shrink to fit their button
+  const fix=b=>{ if(b.tagName!=='BUTTON'||b.children.length||!b.matches('.ctl3 button,.ctl5 button,[data-g],#mb'))return; const m=re.exec(b.textContent); if(!m)return;
+    b.classList.add('lv'); b.textContent=''; const l=document.createElement('small'); l.textContent=m[1]; b.append(l,m[2]); fit(b); };
+  const all=()=>document.querySelectorAll('button').forEach(fix);
+  const refit=()=>document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;fit(b);}); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+  all(); addEventListener('resize',()=>document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;fit(b);}));
+  new MutationObserver(ms=>{ const seen=new Set(); for(const m of ms){ const t=m.target.nodeType===1?m.target:m.target.parentElement; if(t&&t.tagName==='BUTTON'&&!seen.has(t)){seen.add(t);fix(t);} } }).observe(document.body,{childList:true,characterData:true,subtree:true});
+})();
 </script>
 </body>
 </html>
