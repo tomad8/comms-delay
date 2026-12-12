@@ -63,7 +63,11 @@ summary:hover{color:var(--cyan)}
 .step button{border:0;padding:6px 10px;font-size:14px;line-height:1}
 .step i{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
 .tr.sep{border-top:2px solid var(--line);padding-top:7px;margin-top:3px}
-.orb{grid-template-columns:.95fr 1.1fr .9fr .7fr .6fr;font-size:11px}
+.orb{grid-template-columns:minmax(70px,.95fr) minmax(84px,1.1fr) minmax(66px,.9fr) minmax(50px,.7fr) minmax(46px,.6fr) minmax(52px,.7fr) minmax(52px,.7fr) minmax(52px,.7fr);font-size:11px}
+.hs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.hs-in{min-width:600px}
+.hs .orb span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
+.phy{grid-template-columns:minmax(70px,.95fr) minmax(90px,1.3fr) minmax(96px,1.3fr) minmax(112px,1.4fr);font-size:11px}
+.hs-in.w2{min-width:470px}.hs .phy span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
 .panel>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;padding:4px 0;transition:margin .28s ease}
 .panel>h2.fold::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transform-origin:50% 50%;transition:transform .28s ease} /* a drawn triangle whose visible shape is centred in its box, so it turns about its visible centre and stays level with the heading text */
 .panel.collapsed>h2.fold{margin-bottom:0}
@@ -159,14 +163,16 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 <div class="panel"><h2>Orbital positions</h2><div id="pos"></div>
 <div class="note info">Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction.</div></div>
 
-<div class="panel"><h2>Orbital data</h2><div id="orb"></div></div>
+<div class="panel"><h2>Orbital data</h2><div class="hs"><div class="hs-in" id="orb"></div></div><div id="orbn"></div></div>
+
+<div class="panel"><h2>Physical data</h2><div class="hs"><div class="hs-in w2" id="phy"></div></div><div id="phyn"></div></div>
 
 <div class="panel"><h2>Settings</h2>
 <div class="ctl ctl5"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="ln" class="on">SCHEMATIC LINES: ON</button><button id="lb" class="on">SCHEMATIC LABELS: NAME &amp; TIME</button><button id="inf" class="on">INFO TEXT: ON</button><button id="fs">FULLSCREEN: OFF</button></div>
 <div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
 </div>
 
-<div class="panel about collapsed"><h2>About</h2>
+<div class="panel about"><h2>About</h2>
 <div class="by">By Tom Adey // Inspired by <a href="https://en.wikipedia.org/wiki/The_Expanse_(TV_series)" target="_blank" rel="noopener noreferrer">The Expanse</a></div>
 <h3>Disclaimer</h3>
 <p>100% unofficial. No affiliation with the awesome book series or TV show. No fictional objects included; everything shown actually exists in our solar system. Orbital data is from multiple public sources, and positions are calculated with simplified orbit models, so distances and delays are approximate (delays assume a straight-line path at the speed of light). While every effort has been made to ensure accuracy, it cannot be guaranteed. Do not rely on this for critical interplanetary communication or navigation.</p>
@@ -175,7 +181,7 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 <p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by <a href="https://www.jamessacorey.com/" target="_blank" rel="noopener noreferrer">James S. A. Corey</a>, which explores a not-too-distant future where humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in hard-science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
 <p>This tool will allow you to answer important questions like: how long it will take to get a reply to the urgent message I just sent to the Jovian system; how long we have before Ceres finds out we just <span class="spoiler" tabindex="0" role="button" title="Spoiler: click to reveal">blew up Deimos</span>; or how annoying the delay will be if I phone my wife on Luna.</p>
 <h3>Data credits</h3>
-<p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. Body sizes and masses (shown when you zoom right in) come from the JPL planetary satellite and planet physical parameters, the NASA NSSDC fact sheets, IAU nominal solar values (2015), published New Horizons results for Pluto's small moons, and Wikipedia's summaries of spacecraft and occultation measurements for asteroids and small moons; the Earth&ndash;Moon distance uses the main terms of Meeus' lunar theory. Small irregular bodies are drawn as spheres of their mean radius, and values marked ~ or &lt; are estimates or limits. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
+<p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. Body sizes and masses (shown when you zoom right in) come from the JPL planetary satellite and planet physical parameters, the NASA NSSDC fact sheets (also the source of the mean surface temperatures), IAU nominal solar values (2015), published New Horizons results for Pluto's small moons, and Wikipedia's summaries of spacecraft and occultation measurements for asteroids and small moons; the Earth&ndash;Moon distance uses the main terms of Meeus' lunar theory. Small irregular bodies are drawn as spheres of their mean radius, and values marked ~ or &lt; are estimates or limits. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
 <h3>Licence</h3>
 <p>Open source under the <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT Licence</a>: free to use, copy, modify and share, as long as the copyright notice is kept. The full licence text is at the top of this page's source.</p>
 </div>
@@ -369,7 +375,21 @@ function orbRow(k,sep){
   const rad=moon?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU';
   const inc=b.i!==undefined?b.i:INC[k];
   const d=Math.abs(b.P), per=(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+((b.P<0||inc>90)?' R':'');
-  return `<div class="tr orb${sep?' sep':''}"><span style="color:${b.col}">${k.toUpperCase()}</span><span>${rad}</span><span>${per}</span><span>${b.e.toFixed(b.e<0.01?4:3)}</span><span>${inc.toFixed(1)}°</span></div>`;
+  const ang=v=>v===undefined?'—':(((v%360)+360)%360).toFixed(1)+'°';
+  return `<div class="tr orb${sep?' sep':''}"><span style="color:${b.col}">${k.toUpperCase()}</span><span>${rad}</span><span>${per}</span><span>${b.e.toFixed(b.e<0.01?4:3)}</span><span>${inc.toFixed(1)}°</span><span>${ang(b.om)}</span><span>${ang(b.w)}</span><span>${ang(b.L0)}</span></div>`;
+}
+// Mean surface temperature (deg C): NASA NSSDC planetary fact sheets, the whole-surface average (for the gas and ice giants, at the 1 bar level). Bodies without a published figure there are left out rather than guessed
+const MEAN_TEMP_C={mercury:167,venus:464,earth:15,luna:-20,mars:-65,ceres:-105,jupiter:-110,saturn:-140,uranus:-195,neptune:-200,pluto:-225,io:-155,europa:-170,ganymede:-160,callisto:-155,titan:-180,triton:-215};
+const GIANTS=new Set(['jupiter','saturn','uranus','neptune']);
+function tempTxt(k){
+  const c=k==='sol'?5772-273.15:MEAN_TEMP_C[k]; if(c===undefined)return '—';
+  const f=n=>Math.round(n).toLocaleString('en-US').replace('-','−');
+  return f(c)+' °C ('+f(c+273.15)+' K)'+(GIANTS.has(k)?'*':'');
+}
+function phyRow(k,sep){ // size and mass, from the same figures as the call-outs
+  const info=BODY_INFO[k]||[], sz=info.find(a=>/RADIUS|DIMENSIONS/.test(a[0])), ms=info.find(a=>a[0]==='MASS');
+  const fx=v=>v.replace(/</g,'&lt;').replace(/x10\^(-?\d+)/,'×10<sup>$1</sup>');
+  return `<div class="tr phy${sep?' sep':''}"><span style="color:${COL(k)}">${k.toUpperCase()}</span><span>${sz?fx(sz[1])+(sz[0]==='EQ. RADIUS'?' eq.':''):'—'}</span><span>${ms?fx(ms[1]):'—'}</span><span>${tempTxt(k)}</span></div>`;
 }
 function distsAt(days){
   const P={};
@@ -423,7 +443,7 @@ function compute(date,lite){
   const sys=sysOf(origin); // moon system you are in, or null
   if(!sys&&viewMode!=='solar')viewMode='solar';
   if(!CAP&&!XT){const vk=viewMode==='system'?sys:'solar'; if(vk!==lastVk){lastVk=vk;viewToast(viewMode,sys);}} // any change of view or of local system
-  $('vw').style.visibility='visible'; $('vw').disabled=!sys; // always shown; only usable where the location has a local system
+  $('vw').style.visibility='visible'; $('vw').disabled=false; // always shown and usable; where the location has no local system it just zooms back out to 100%
   $('mb').style.display=''; $('mb').disabled=false; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]); $('vw').style.color=viewMode==='solar'?'#ffb347':BODIES[sys].col; // system name in its planet's colour (the sun's for solar)
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
@@ -445,11 +465,15 @@ function compute(date,lite){
   if(sys)for(const k of kidsV(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
   for(const k in BODIES){if(!shown(k))continue;p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
-  let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span></div>';
+  let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span><span>NODE Ω</span><span>PERI ϖ</span><span>MEAN L</span></div>';
   if(sys)for(const k of kidsV(sys))o+=orbRow(k);
   Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
-  o+='<div class="note info">Radius = semi-major axis. R = retrograde (tilt over 90°). Tilt: planets and asteroids to the ecliptic, moons to their planet\'s equatorial plane (Luna and the distant irregular moons: to the ecliptic). All bodies use a full 3D orbit. Moon orbits are measured from their stable (Laplace) plane: the planet equator for close moons, close to the ecliptic for distant moons and Luna. Angles between moons in different groups, and the tilt of Iapetus, are approximate.</div>';
-  renderRows($('targets'),t); $('pos').innerHTML=p; $('orb').innerHTML=o;
+  o+='<!--N--><div class="note info">Radius = semi-major axis. NODE = longitude of the ascending node, PERI = longitude of perihelion and MEAN L = mean longitude at J2000 (all in degrees; the table scrolls sideways if it does not fit). R = retrograde (tilt over 90°). Tilt: planets and asteroids to the ecliptic, moons to their planet\'s equatorial plane (Luna and the distant irregular moons: to the ecliptic). All bodies use a full 3D orbit. Moon orbits are measured from their stable (Laplace) plane: the planet equator for close moons, close to the ecliptic for distant moons and Luna. Angles between moons in different groups, and the tilt of Iapetus, are approximate.</div>';
+  let ph='<div class="tr phy h"><span>BODY</span><span>RADIUS / SIZE</span><span>MASS</span><span>MEAN TEMP</span></div>';
+  if(sys)for(const k of kidsV(sys))ph+=phyRow(k);
+  [...(shown('sol')?['sol']:[]),...Object.keys(BODIES).filter(shown)].forEach((k,i)=>{ph+=phyRow(k,!!sys&&i===0);});
+  const phn='<div class="note info">Radius is the mean radius, except "eq." = equatorial radius (the gas and ice giants are flattened by their spin). Irregular bodies show their dimensions in km instead (they are drawn as spheres). Masses in kg; &lt; marks an upper limit and ~ an estimate. Mean temperature is NASA\'s whole-surface average, except * = at the 1 bar level (no solid surface), and the sun\'s is its photosphere. A dash means no figure was available from the sources used. Sources are listed under About.</div>';
+  renderRows($('targets'),t); $('pos').innerHTML=p; {const [rows,note]=o.split('<!--N-->'); $('orb').innerHTML=rows; $('orbn').innerHTML=note||'';} $('phy').innerHTML=ph; $('phyn').innerHTML=phn; // only the rows are rebuilt on every update; the scrolling box stays put, so a sideways drag in progress isn't interrupted
   }
   draw(P,rts,so);
 }
@@ -552,23 +576,69 @@ function coUpdate(k,disc,now){
   c.cp=Math.max(0,Math.min(1,c.cp+(c.on?dt/CO_IN:-dt/CO_OUT)));
   return c;
 }
-function calloutSVG(x,y,r,col,name,stats,cp){
+function calloutSVG(x,y,r,col,name,stats,cp,pl){
   if(cp<=0)return '';
   const f=n=>n.toFixed(2), ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cl=t=>Math.max(0,Math.min(1,t));
   const F='font-family="Share Tech Mono,monospace"';
   const lines=[]; for(const [a,b] of stats){lines.push({t:a,dim:1});lines.push({t:b,dim:0});}
-  const cw=4.8, W=Math.max(60,Math.max(name.length*10.7,...lines.map(l=>l.t.length*cw))+14), d=0.7071*(r+3);
-  const roomX=(x-4)*UK-d-W, roomY=(y-4)*UK-d-26; // the call-out stands off the cursor as far as the diagram's edges allow
-  let dir=-1; if(roomX<6)dir=1; // not enough room to the left of the cursor: the call-out goes up and right instead
-  const L1=Math.max(6,Math.min(30,dir<0?roomX:((339-x)*UK-d-W),roomY));
-  const x0=x+dir*d, y0=y-d, x1=x0+dir*L1, y1=y0-L1, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
-  let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${f(1-ln)}" fill="none" stroke="${col}" stroke-width="1.2"/>`;
+  const W=pl.W, d=0.7071*(r+3);
+  const dir=pl.dm, L1=pl.Lm; // layout shared with the nearest-target call-out (see coPlan)
+  const x0=x+dir*d, y0=y-d, x1=x0+dir*L1, y1=y0-L1-pl.sm, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
+  let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y0-L1)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}"${ln<1?` pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${f(1-ln)}"`:''} fill="none" stroke="${col}" stroke-width="1.2"/>`;
   if(tb>0){const a=x2, b=x2-dir*tw*tb; o+=`<polygon points="${f(a)},${f(y1)} ${f(b)},${f(y1)} ${f(b+dir*th)},${f(y1+th)} ${f(a)},${f(y1+th)}" fill="${col}"/>`;} // the tab hangs under the end of the line: its inner end slopes at 45 degrees, like the tabs on the section headings
-  const tx=dir<0?x2+2:x2-2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(name.length*cl((cp-0.4)/0.3)+0.001);
+  const tx=x2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(name.length*cl((cp-0.4)/0.3)+0.001);
   if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1-5)}" fill="${col}" text-anchor="${anc}" ${F} font-size="20">${name.slice(0,nn)}</text>`;
   const maxLen=Math.max(0,...lines.map(l=>l.t.length)), n=Math.floor(typed*(maxLen+lines.length+1)); // every line types at once, each starting one character after the one above
   lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1+th+13+Math.floor(j/2)*5+j*11)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="9">${l.t.slice(0,m)}</text>`;});
   return o+'</g>';
+}
+// the NEAREST TARGET call-out: a smaller companion to the body's call-out, anchored in the bottom right corner (above the angle read-out), in the nearest body's colour, drawn in and out with the same progress cp
+function nearestSVG(x,y,r,col,head,name,stats,cp,key,pl){ // the main call-out turned over: a 45 degree line from the cursor down and to the right (left if there is no room), the tab standing on the line, the heading and name below it, the stats above
+  if(cp<=0)return '';
+  const f=n=>n.toFixed(2), ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cl=t=>Math.max(0,Math.min(1,t));
+  const F='font-family="Share Tech Mono,monospace"';
+  const lines=[]; for(const [a,b] of stats){lines.push({t:b,dim:0});lines.push({t:a,dim:1});} // value above its label
+  const W=pl.W, d=0.7071*(r+3), last=lines.length-1;
+  const dir=pl.dn, L1=pl.Ln;
+  const x0=x+dir*d, y0=y+d, x1=x0+dir*L1, y1=y0+L1+pl.sn, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
+  let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y0+L1)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}"${ln<1?` pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${f(1-ln)}"`:''} fill="none" stroke="${col}" stroke-width="1.2"/>`;
+  if(tb>0){const a=x2, b=x2-dir*tw*tb; o+=`<polygon points="${f(a)},${f(y1)} ${f(b)},${f(y1)} ${f(b+dir*th)},${f(y1-th)} ${f(a)},${f(y1-th)}" fill="${col}"/>`;}
+  const tx=x2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(head.length*cl((cp-0.4)/0.3)+0.001), nm=Math.floor(name.length*cl((cp-0.5)/0.3)+0.001);
+  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1+11)}" fill="${col}" text-anchor="${anc}" ${F} font-size="9">${head.slice(0,nn)}</text>`;
+  if(nm>0)o+=`<text x="${f(tx)}" y="${f(y1+24)}" fill="${col}" text-anchor="${anc}" ${F} font-size="12">${name.slice(0,nm)}</text>`;
+  const maxLen=Math.max(0,...lines.map(l=>l.t.length)), n=Math.floor(typed*(maxLen+lines.length+1));
+  lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1-th-7-(last-j)*11-(Math.floor(last/2)-Math.floor(j/2))*5)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="9">${l.t.slice(0,m)}</text>`;});
+  if(cp>0.8){const w=name.length*7.2+16; o+=`<rect data-k="${key}" x="${f(dir<0?tx-6:tx-w+6)}" y="${f(y1+14)}" width="${f(w)}" height="20" fill="transparent" pointer-events="all"/>`;} // tap the name to go there
+  return o+'</g>';
+}
+function nearestSpec(i,rts,SETD){ // the nearest of all the targets in the table (shown or not) by real distance (round trip time) to the selected one
+  let nk=null; const sy=sysOf(origin), jl=!sy?[]:origin===sy?kidsV(sy):[sy,...kidsV(sy).filter(k=>k!==origin)], tbl=[...jl,...ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k))]; // the targets of the table (the fast refresh while playing fills rts with every body, so go by the table's own list)
+  for(const k of tbl)if(k!==i.k&&rts[k]>0&&(nk===null||rts[k]<rts[nk]))nk=k;
+  return nk?{k:nk,col:COL(nk),head:'NEAREST TARGET',name:nk.toUpperCase(),stats:[['DISTANCE',fmtDist(rts[nk]*C/2)],['ROUND TRIP',fmtT(rts[nk])]]}:null;
+}
+// Layout of the two call-outs: both as wide as the wider needs; on the same side they share the leader length (so their lines end together);
+// and if they would overlap they are pushed apart, up and down, by a vertical run in each leader
+function coPlan(x,y,r,name,stats,nr){
+  const d=0.7071*(r+3), th=6, gap=8, nM=2*stats.length, nN=nr?2*nr.stats.length:0;
+  const wM=Math.max(60,name.length*10.7,...stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14;
+  const wN=nr?Math.max(nr.head.length*5,nr.name.length*7.2,...nr.stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14:0;
+  const W=Math.max(wM,wN), mg=10*340*UK/Math.max(200,$('map').clientWidth||362), RL=x*UK-mg-d-W, RR=(340-x)*UK-mg-d-W, roomYm=y*UK-mg-d-26, roomYn=(340-y)*UK-mg-d-54; // mg: the same 10 px margin as the notes in the diagram's corners // keeps clear of the angle read-out in the corner
+  let dm=RL>=0||RL>=RR?-1:1, rxm=dm<0?RL:RR;
+  let Lm=Math.max(6,Math.min(30,rxm,roomYm)), sm=0;
+  if(!nr)return {W,dm,Lm,sm};
+  let dn=RR>=0||RR>=RL?1:-1, rxn=dn>0?RR:RL;
+  let Ln=Math.max(6,Math.min(30,rxn,roomYn)), sn=0;
+  if(dm===dn){
+    Lm=Ln=Math.min(Lm,Ln);
+    const downM=th+13+Math.floor((nM-1)/2)*5+(nM-1)*11+3, upN=th+7+(nN-1)*11+Math.floor((nN-1)/2)*5+8;
+    const need=gap-((Ln-upN)-(downM-Lm)), cm=Math.max(0,roomYm-Lm), cn=Math.max(0,roomYn-Ln);
+    if(need>0){sn=Math.min(cn,need/2); sm=Math.min(cm,need-sn); sn=Math.min(cn,need-sm);}
+  }
+  return {W,dm,Lm,sm,dn,Ln,sn};
+}
+function coBoth(i,rts,SETD){ // the body's call-out and, for the selected body, the nearest-target one beside it
+  const nr=i.me?nearestSpec(i,rts,SETD):null, pl=coPlan(+i.x,+i.y,i.r,i.k.toUpperCase(),statsFor(i.k),nr);
+  return calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co,pl)+(nr?nearestSVG(+i.x,+i.y,i.r,nr.col,nr.head,nr.name,nr.stats,i.co,nr.k,pl):'');
 }
 function cursorSVG(x,y,r,c,p){
   if(p<=0)return '';
@@ -630,8 +700,26 @@ function orbitPts(b,sc,cx,cy,sp,cp,vr,fr,azd,flat,ctr){ // ctr: the body's own p
 // A projected outline as SVG. In 3D every stretch of it gets its own stroke width, thinner where it is further from the camera than the pivot plane (and thicker where nearer),
 // so the effect only shows once zooming has exaggerated the perspective. Stretches behind the camera are left out.
 const lineW=rel=>Math.max(0.3,Math.min(2.5,rel));
+// A dashed line that is millions of pixels long (zoomed right in on a small body) makes the browser build millions of dashes and freeze for seconds: such lines are cut to the visible area first
+const CLIP_LO=-100, CLIP_HI=440;
+function clipSeg(x0,y0,x1,y1){
+  let t0=0,t1=1; const dx=x1-x0, dy=y1-y0;
+  for(const [p,q] of [[-dx,x0-CLIP_LO],[dx,CLIP_HI-x0],[-dy,y0-CLIP_LO],[dy,CLIP_HI-y0]]){
+    if(p===0){if(q<0)return null;} else {const r=q/p; if(p<0){if(r>t1)return null; if(r>t0)t0=r;} else {if(r<t0)return null; if(r<t1)t1=r;}}
+  }
+  return [x0+t0*dx,y0+t0*dy,x0+t1*dx,y0+t1*dy];
+}
+const isHuge=a=>a.some(q=>q[3]&&(Math.abs(q[0])>4000||Math.abs(q[1])>4000));
 function strokeEls(pts,attr){
-  const pd=(a,closed)=>{let d='',pen=false;for(const q of a){if(!q[3]){pen=false;continue;}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true;}return d+(closed&&a.every(q=>q[3])?'Z':'');};
+  const dashed=attr.includes('stroke-dasharray');
+  const pd=(a,closed)=>{
+    if(dashed&&isHuge(a)){ // clipped to the visible area
+      let d='',lx=NaN,ly=NaN; const seg=(p,q)=>{const c=clipSeg(p[0],p[1],q[0],q[1]); if(!c)return; if(Math.abs(c[0]-lx)>0.05||Math.abs(c[1]-ly)>0.05)d+='M'+c[0].toFixed(1)+' '+c[1].toFixed(1); d+='L'+c[2].toFixed(1)+' '+c[3].toFixed(1); lx=c[2];ly=c[3];};
+      for(let i=1;i<a.length;i++)if(a[i][3]&&a[i-1][3])seg(a[i-1],a[i]);
+      if(closed&&a.length>1&&a.every(q=>q[3]))seg(a[a.length-1],a[0]);
+      return d;
+    }
+    let d='',pen=false;for(const q of a){if(!q[3]){pen=false;continue;}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true;}return d+(closed&&a.every(q=>q[3])?'Z':'');};
   if(!lens3d)return `<path d="${pd(pts,true)}" ${attr}/>`;
   let out=''; const N=6;
   for(let i=0;i<pts.length-1;i+=N){const seg=pts.slice(i,Math.min(i+N,pts.length-1)+1), ok=seg.filter(q=>q[3]); if(!ok.length)continue;
@@ -669,7 +757,7 @@ function draw(P,rts,so0){
   const orbiters=Object.keys(SET).filter(k=>SET[k].r); // everything except a system's central planet
   // LINEAR: one true scale (px per AU), sized so the outermost aphelion fits; bodies sit at their real positions on true ellipses
   // with no moons shown the local view still needs a sensible scale: that of the system's default moon set
-  const defR=jov?Math.max(1e-9,...MOON_KEYS.filter(k=>MOONS[k].p===sys&&DEFAULT_MOONS.has(k)).map(k=>MOONS[k].r*(1+(useEcc?(MOONS[k].e||0):0)))):0;
+  const defR=jov?Math.max(1e-9,...MOON_KEYS.filter(k=>MOONS[k].p===sys&&DEFAULT_MOONS.has(k)).map(k=>MOONS[k].r*(1+(useEcc?(MOONS[k].e||0):0)))):Math.max(1e-9,...[...GROUPS.inner.def,...GROUPS.belt.def,...GROUPS.outer.def].map(k=>BODIES[k].r*(1+(useEcc?(BODIES[k].e||0):0)))); // with nothing else shown on the solar view, the scale is the one the default bodies would give (so the sun's true size is still defined)
   const scT=orbiters.length?156/Math.max(1e-9,...orbiters.map(k=>SET[k].r*(1+(useEcc?SET[k].e:0)))):(defR>1e-8?156/defR:0), scNew=lin?scT:0; // scT: the px per AU TRUE scale would use for what is shown, whatever the scale mode (EQUAL and LOG take the sun's growing disc from it)
   const pxFinal=lin&&scNew>0?scNew:(()=>{const kt=orbiters.reduce((a,k)=>(SET[k].r>(SET[a]?SET[a].r:0)?k:a),''); return kt?SET[kt].vr/SET[kt].r:(defR>1e-8?156/defR:60000);})(); // local views: px per AU of the final layout (before any glide mutates the radii)
   // Transition after a filter change: radii (or the zoom, in LINEAR) glide to the new layout; arriving bodies fade in, leaving bodies fade out
@@ -783,9 +871,16 @@ function draw(P,rts,so0){
   if(!REP&&SETD[origin]&&SETD[origin].r)s+=strokeEls(orbitPts(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true,selPos),`fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-dasharray="2 4"`);
   if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:(k===hostK?hostPos:null)),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
   else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
+  // Depth order: each body's foot line, dot and disc (and the sun's) are one layer, drawn far to near so a nearer disc covers what is behind it; cursors, outlines, call-outs and labels are always drawn on top, after all of these (flushLay)
+  let back=''; const LY={}, layPos=s.length, depOf=k=>{const [X,Y,Z]=k==='sol'?[0,0,0]:pos3(k); return -(Y-PIV[1])*cp+(Z-PIV[2])*sp;}, ly=k=>LY[k]||(LY[k]={dep:depOf(k),svg:''});
+  const flushLay=()=>{s=s.slice(0,layPos)+back+Object.values(LY).sort((a,b)=>a.dep-b.dep).map(o=>o.svg).join('')+s.slice(layPos);};
+  if(!REP&&cp>0.02)for(const k in SETD){ // the dotted line down to the ecliptic plane and its foot
+    const [x,y,dz,ps,fx,fy,ok]=pt(k); if(!ok||!(k===so||(x>-15&&x<355&&y>-15&&y<355))||Math.hypot(fx-x,fy-y)<=0.8)continue;
+    const fc=(Math.abs(fx)>4000||Math.abs(fy)>4000||Math.abs(x)>4000||Math.abs(y)>4000)?clipSeg(+x,+y,fx,fy):[+x,+y,fx,fy]; if(!fc)continue; // (a dashed line millions of pixels long would freeze the browser: cut it to the visible area)
+    ly(k).svg+=`<g opacity="${al(k)}"><line x1="${(+fc[0]).toFixed(1)}" y1="${(+fc[1]).toFixed(1)}" x2="${(+fc[2]).toFixed(1)}" y2="${(+fc[3]).toFixed(1)}" stroke="${SETD[k].col}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${+(1.7/UK).toFixed(2)}" fill="${SETD[k].col}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/></g>`; }
   // the sun is the same size as any other body's dot in every scale mode, until its true size outgrows that (sunCap, solDisc: see above)
   if(!CAP&&!XT)sunCap=Infinity; solDisc=0;
-  if(!jov){const q=pj(0,0,0,sp,cp), trueR=(lin?sc:scT)>0?SUN_AU*(lin?sc:scT)*ZM*q[2]:0, dr=Math.max(4*q[2]/UK,trueR); if(q[3])s+=sunTrue((cx+q[0]).toFixed(1),(cy+q[1]).toFixed(1),dr);
+  if(!jov){const q=pj(0,0,0,sp,cp), trueR=(lin?sc:scT)>0?SUN_AU*(lin?sc:scT)*ZM*q[2]:0, dr=Math.max(4*q[2]/UK,trueR); if(q[3])ly('sol').svg+=sunTrue((cx+q[0]).toFixed(1),(cy+q[1]).toFixed(1),dr);
     solDisc=trueR; if(!CAP&&!XT&&so==='sol'&&trueR>0){sunCap=capOf(ZM,trueR); if(zoom>sunCap*1.001){zoom=sunCap;setTimeout(tick,0);}}} // diameter 136 of the 340 wide diagram
   // Planet discs (only planets with moon systems for now): true size, which only outgrows the standard dot when zoomed well in; lit from the sun's direction as seen from the camera, and Saturn has its rings
   const discs={}, scU=lin?sc:scT;
@@ -823,30 +918,41 @@ function draw(P,rts,so0){
     return `<g pointer-events="none">${far}<circle cx="${f(x)}" cy="${f(y)}" r="${f(R)}" fill="${lit}"/>${shade}${near}</g>`;
   };
   if(!CAP)for(const k in SETD){ if(k==='sol'||!BODY_KM[k]||!P[k])continue; const [x,y,dz,ps,fx,fy,ok]=pt(k); if(!ok||!(scU>0))continue;
-    const R=BODY_KM[k]/AU_KM*scU*ZM*ps; if(R>4*ps/UK){discs[k]=R; s+=planetDisc(k,x,y,R);}
+    const R=BODY_KM[k]/AU_KM*scU*ZM*ps; if(R>4*ps/UK){discs[k]=R; ly(k).svg+=planetDisc(k,x,y,R);}
     if(k===origin&&!XT&&R>0){sunCap=Math.min(sunCap,capOf(ZM,R)); if(zoom>sunCap*1.001){zoom=sunCap;setTimeout(tick,0);}} } // the selected planet, like the sun, can't be zoomed past the point where its disc is 40% of the diagram's width
   if(!CAP&&!XT)solCap=Infinity;
+  const moonSel=!jov&&!!MOONS[origin]; // a moon selected while on the solar view: its cursor, label and dot take the moon's colour
+  let nestPos=null; // a moon selected on the solar view: where it is in the shrunk moon system
   if(!jov&&ZM>=9&&SETD[so]&&sysOf(origin)===so){ // zoomed right in on a body with a moon system: show that system, shrunk to where the local view will start, so entering it doesn't pop in
     const b0=BODIES[so], pl0=P[so], cL=camOf(basisOf({phi,az,roll}).map(v=>toPl(frame(so),v)),az), R=xtLayer('system',cL,1,{rep:true});
     if(R&&R.s&&R.zffg){
       const gRaw=Math.hypot(...pos3(so))*ZM*b0.r/(170*(Math.hypot(pl0.x,pl0.y,pl0.z||0)||1))/R.zffg, g0=Math.min(1,gRaw);
       if(!CAP&&!XT){solCap=ZM/gRaw*0.999; if(gRaw>=1&&!autoPending){autoPending=true;setTimeout(()=>{autoPending=false;if(viewMode==='solar'&&!XT&&zoom>solCap){zoom=solCap;zStop=zGid;tick();}},0);}} // the local view's own size is reached: zooming in stops here (a second gesture then enters it)
-      s+=`<g class="ns" opacity="${Math.min(1,(ZM-9)/2).toFixed(2)}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${g0.toFixed(5)}) translate(${(-R.pl[0]).toFixed(2)} ${(-R.pl[1]).toFixed(2)})">${R.s.replace(/DOTR/g,(1.6/g0).toFixed(1))}</g>`;
+      if(MOONS[origin]&&R.pos&&R.pos[origin]&&ZM>9)nestPos={x:ox+g0*(R.pos[origin][0]-R.pl[0]),y:oy+g0*(R.pos[origin][1]-R.pl[1]),op:Math.min(1,(ZM-9)/2)};
+      back+=`<g class="ns" opacity="${Math.min(1,(ZM-9)/2).toFixed(2)}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${g0.toFixed(5)}) translate(${(-R.pl[0]).toFixed(2)} ${(-R.pl[1]).toFixed(2)})">${R.s.replace(/DOTR/g,(1.6/g0).toFixed(1))}</g>`;
     }
   }
-  const lnF=Math.max(0,Math.min(1,1-Math.log(zoom/10)/Math.log(10))); // comms lines fade out as you zoom in: full to 1000%, gone by 10,000% (a log fade)
+  if(!CAP&&!XT)nestOn=!!nestPos;
+  const lnF=Math.max(0,Math.min(1,moonSel?1-Math.log(ZM/3)/Math.log(3):1-Math.log(zoom/10)/Math.log(10))); // for a selected moon they are gone by the time its little system appears (they would not line up with the moon) // comms lines fade out as you zoom in: full to 1000%, gone by 10,000% (a log fade)
   const dO=origin==='sol'?solDisc:(discs[origin]||0), coOn=dO>=((CO[origin]&&CO[origin].on)?CO_HIDE:CO_SHOW), lnC=coOn?0:1-(CO[origin]?CO[origin].cp:0); // and none at all while the stats call-out is wanted (they return as it fades away)
-  if(!REP&&!CAP&&showLines&&lnF*lnC>0)for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);s+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity="${(.55*lnF*lnC).toFixed(3)}" opacity="${al(k)}"/>`;}
+  if(!REP&&!CAP&&showLines&&lnF*lnC>0)for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);back+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity="${(.55*lnF*lnC).toFixed(3)}" opacity="${al(k)}"/>`;}
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
-    const [x,y,dz,ps,fx,fy,ok]=pt(k), me=k===so;
-    return {k,x,y,dz,s:ps,ls:me?1:Math.max(0.4,Math.min(3,ps)),ok,fx,fy,me,c:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:me&&(k==='sol'||discs[k])?Math.max(12*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
-      lab:lblMode===2?'':me?origin.toUpperCase()+' (YOU)':k.toUpperCase()+(rts[k]!==undefined&&lblMode===0?' '+fmtT(rts[k]):'')};
+    const [x,y,dz,ps,fx,fy,ok]=pt(k), me=k===so&&!nestPos;
+    return {k,x,y,dz,s:ps,ls:me?1:Math.max(0.4,Math.min(3,ps)),ok,fx,fy,me,c:me&&moonSel?MOONS[origin].col:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:(k==='sol'||discs[k])?Math.max((me?12:8)*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
+      lab:lblMode===2?'':me?origin.toUpperCase():k.toUpperCase()+(rts[k]!==undefined&&lblMode===0?' '+fmtT(rts[k]):'')};
   }).filter(i=>i.ok&&(i.me||(i.x>-15&&i.x<355&&i.y>-15&&i.y<355))); // bodies flying off the edge mid-transition are not labelled
+  if(nestPos){ // the moon system is showing: the cursor and label move from the planet's spot onto the moon (cross-fading), and the planet gets its own ring and label back once the two are apart on screen
+    const [px,py,dz,ps]=pt(so), pi=items.find(q=>q.k===so), sep=Math.hypot(nestPos.x-px,nestPos.y-py), lc=MOONS[origin].col, nm=lblMode===2?'':origin.toUpperCase();
+    if(pi){pi.ro=nestPos.op; pi.lo=Math.max(0,Math.min(1,(sep-18)/24));}
+    if(nestPos.op<1)items.push({k:so,x:px,y:py,dz,s:ps,ls:1,ok:true,fx:px,fy:py,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*(1-nestPos.op),lab:nm,lo:1-nestPos.op});
+    items.push({k:origin,x:nestPos.x.toFixed(1),y:nestPos.y.toFixed(1),dz,s:ps,ls:1,ok:true,fx:nestPos.x,fy:nestPos.y,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*nestPos.op,lab:nm});
+  }
   if(!REP&&!CAP)DH=items.filter(i=>i.disc>0).map(i=>({k:i.k,x:+i.x,y:+i.y,r:i.disc})); // where the drawn discs are, so a tap anywhere on one counts as a tap on that body
   if(REP){ // stripped-down local system: just a small dot per moon (the radius is filled in by the solar view, which shrinks this picture)
     for(const i of items)if(i.k!==sys)s+=`<circle cx="${i.x}" cy="${i.y}" r="DOTR" fill="${i.c}" opacity="${i.a}"/>`;
-    CAP.s=s; CAP.zffg=Math.max(1,BODIES[sys].r*pxFinal/170)*ZM; return;
+    CAP.pos=Object.fromEntries(items.filter(i=>i.k!==sys).map(i=>[i.k,[+i.x,+i.y]])); // where each moon is in this picture, so the solar view can put the cursor on the selected one
+    flushLay(); CAP.s=s; CAP.zffg=Math.max(1,BODIES[sys].r*pxFinal/170)*ZM; return;
   }
   items.sort((a,b)=>b.me-a.me); // your own label gets first pick of position
   // Label placement: candidates are tried in order of preference (default side, other side, centred above, centred below,
@@ -859,7 +965,7 @@ function draw(P,rts,so0){
     i.co=0; if(!CAP&&CO[i.k]&&!(i.me&&i.disc>0)){CO[i.k].cp=0;CO[i.k].on=false;}
     if(!CAP&&i.me&&i.disc>0){const c=coUpdate(i.k,i.disc,nowL); i.co=c.cp; if((c.on&&c.cp<1)||(!c.on&&c.cp>0))lblPend=true; if(c.cp>0)i.lab='';}
     if(!i.lab){i.pos={tx:i.x,ty:i.y,anchor:'start'};continue;}
-    const L=i.ls, w=i.lab.length*4.8*L, off=i.me?Math.max(16*L,i.r+4*L):11*L, lim=i.r+6, cands=[];
+    const L=i.ls, w=i.lab.length*4.8*L, off=i.me?Math.max(16*L,i.r+4*L):i.disc>0?Math.max(11*L,i.r+3*L):11*L, lim=i.r+6, cands=[];
     const add=(anchor,tx,ty,key)=>{
       const x0=anchor==='start'?tx:anchor==='end'?tx-w:tx-w/2;
       cands.push({tx,ty,anchor,key,box:{x0,x1:x0+w,y0:ty-6.5*L,y1:ty+1.5*L}});
@@ -903,13 +1009,16 @@ function draw(P,rts,so0){
     if(now0-CUR.t0<CUR_IN)cursorBusy=true;
   }
   const mark=s.length; let hits='';
+  const coDim=(items.find(q=>q.me)||{}).co||0; // while the call-outs are up, the other bodies' labels fade back
   for(const i of items){
+    if(!i.syn&&!(i.k==='sol'||discs[i.k]))ly(i.k).svg+=`<g opacity="${i.a}"><circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s/UK).toFixed(3)}" fill="${i.c}"/></g>`; // its dot: in depth order with the discs
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="${+(14*i.s).toFixed(1)}" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
-    s+=`<g opacity="${i.a}">${(cp>0.02&&Math.hypot(i.fx-i.x,i.fy-i.y)>0.8)?`<line x1="${i.x}" y1="${i.y}" x2="${i.fx.toFixed(1)}" y2="${i.fy.toFixed(1)}" stroke="${i.c}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${i.fx.toFixed(1)}" cy="${i.fy.toFixed(1)}" r="${+(1.7/UK).toFixed(2)}" fill="${i.c}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/>`:''}<g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${(i.k==='sol'||discs[i.k])?'':`<circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s).toFixed(2)}" fill="${i.c}"/>`}${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity=".55"/>`}`+
-       (i.co>0?calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co):'')+(i.lab?`<text data-k="${i.k}"${lblSlide(i,now0)} x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}">${i.lab}</text>`:'')+`</g></g>`;
+    s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity="${+(.55*(i.ro===undefined?1:i.ro)).toFixed(3)}"/>`}`+
+       (i.co>0?coBoth(i,rts,SETD):'')+(i.lab?`<text data-k="${i.k}"${lblSlide(i,now0)} x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}"${(()=>{const o=(i.lo===undefined?1:i.lo)*(i.me||!coDim?1:1-0.65*coDim); return o>=0.995?'':` opacity="${+o.toFixed(2)}"`;})()}>${i.lab}</text>`:'')+`</g></g>`;
   }
-  if(!CAP)for(let n=curOut.length-1;n>=0;n--){const o=curOut[n], p=o.p0*(1-(now0-o.t0)/CUR_OUT); const i=items.find(q=>q.k===o.k); if(p<=0||!i){curOut.splice(n,1);continue;} cursorBusy=true; s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${cursorSVG(+i.x,+i.y,12*i.s,i.c,p)}</g></g>`;}
+  if(!CAP)for(let n=curOut.length-1;n>=0;n--){const o=curOut[n], p=o.p0*(1-(now0-o.t0)/CUR_OUT); const i=items.find(q=>q.k===o.k); if(p<=0||!i){curOut.splice(n,1);continue;} cursorBusy=true; s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${cursorSVG(+i.x,+i.y,i.disc>0?Math.max(12*i.s,i.disc*UK+8):12*i.s,i.c,p)}</g></g>`;}
   s=s.slice(0,mark)+hits+s.slice(mark);
+  flushLay(); // after the hit circles are placed: it inserts earlier in the string, which would shift their position
   if(CAP){CAP.s=s;return;}
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,px:jov?pxFinal:0,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
@@ -930,14 +1039,15 @@ function draw(P,rts,so0){
   }
 }
 // the body under a tap: with the touch tied to the diagram the event's target is the diagram itself, so look at what is under the point
-let DH=[];
+let DH=[], nestOn=false; // nestOn: the selected moon has its own marker in the little moon system (otherwise its marker is on the planet)
+const onMoonMark=k=>MOONS[origin]&&viewMode==='solar'&&!nestOn&&k===sysOf(origin); // the planet's spot stands for the selected moon until the moon system is zoomed in
 const tapK=e=>{let t=e.target; if(t===$('map')||!t.dataset||!t.dataset.k)t=document.elementFromPoint(e.clientX,e.clientY);
   if(t&&t.dataset&&t.dataset.k)return t.dataset.k;
   const m=$('map'), ct=m.getScreenCTM(); if(!ct||!DH.length)return; // otherwise a tap inside a body's drawn disc (nearest centre if discs overlap)
   const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(ct.inverse()); let best=null,bd=Infinity;
   for(const h of DH){const d=Math.hypot(q.x-h.x,q.y-h.y); if(d<=h.r&&d<bd){bd=d;best=h.k;}}
   return best;};
-$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
+$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin&&!onMoonMark(k)){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
 // Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
 // so it can be stale after switching systems inside a local view)
 function solarPosFor(){
@@ -959,12 +1069,11 @@ $('map').ondblclick=e=>{ // double-click a body: with moons showing, go there an
   if(XT||performance.now()<suppressUntil)return;
   const k=tapK(e);
   if(!k)return;
+  if(onMoonMark(k)&&moonMode!==2){$('vw').onclick(); return;} // the marker is the selected moon's: go into its system, keeping the moon selected
   if(kids(k).length&&viewMode!=='system'&&moonMode!==2){origin=k; tick(); $('vw').onclick(); return;}
+  if(MOONS[k]&&viewMode==='solar'&&moonMode!==2&&sysOf(k)){origin=k; tick(); $('vw').onclick(); return;} // a moon shown in the little system on the solar view: go into that system, as for its planet
   const wasFull=k===origin&&zoom>=zTop()*0.98&&zoom>1.0001;
   if(k!==origin){startTween();origin=k;tick();}
-  if(viewMode==='solar'&&sysOf(k)===k){ // a planet whose moons are hidden: its disc is seen in its own local view
-    $('vw').onclick(); const w=()=>{if(XT)setTimeout(w,40); else zoomTo(true);}; setTimeout(w,40); return;
-  }
   zoomTo(!wasFull);
 };
 function oldTransition(){ // the original CSS-animated hop between views, kept as a fall-back
@@ -1063,7 +1172,7 @@ function runTransition(next,opt){
 }
 const enterAuto=()=>{ if(!XT)runTransition('system',{dur:450}); }; // hand-overs run the normal transition, quicker: little zoom is left, mostly the turn
 const leaveAuto=()=>{ if(!XT)runTransition('solar',{dur:450,atSwitch:true}); };
-$('vw').onclick=()=>{ if(XT)return; const next=viewMode==='solar'?'system':'solar'; if(XT3D)runTransition(next); else oldTransition(); };
+$('vw').onclick=()=>{ if(XT)return; if(viewMode==='solar'&&!sysOf(origin)){zoomTo(false);return;} const next=viewMode==='solar'?'system':'solar'; if(XT3D)runTransition(next); else oldTransition(); };
 const POVS=[[90,'PLAN'],[45,'45°'],[0,'EDGE'],[0,'EDGE ECLIP'],[90,'PLAN ECLIP']]; let povIdx=0; // camera elevations: straight down, halfway, side-on; the two ECLIP presets exist only in local views
 let stopFling=()=>{};
 // Camera set-ups as {phi, az, roll}. The ECLIP ones depend on how the planet's equator is tilted to the ecliptic:
@@ -1232,10 +1341,10 @@ function playLoop(ts){
   playRaf=requestAnimationFrame(playLoop);
   // jank detector: a long gap right after a frame we updated means this device is struggling, so back off; recover slowly
   const gap=ts-prevTs; prevTs=ts;
-  slow=(updated&&gap>40)?Math.min(6,slow*1.4):Math.max(1,slow*0.99); updated=false;
+  slow=(updated&&gap>55)?Math.min(6,slow*1.25):Math.max(1,slow*0.98); updated=false;
   const now=performance.now();
-  // AUTO: spend at most ~20% of the time on updates (measured), never faster than 60/s or slower than 1/s
-  const iv=rateIdx===0?Math.min(1000,Math.max(16,cost*5*slow)):RATES[rateIdx][1];
+  // AUTO: spend at most ~40% of the time on updates (measured), never faster than 60/s or slower than 1/s
+  const iv=rateIdx===0?Math.min(1000,Math.max(16,cost*2.5*slow)):RATES[rateIdx][1];
   if(now-lastUpd<iv-3)return;
   const gapMs=now-lastUpd; hzNow=hzNow?1000/(0.8*(1000/hzNow)+0.2*gapMs):1000/gapMs; // achieved update rate, smoothed over the last few updates
   const dt=Math.min(Math.max(0.25,iv*1.5/1000),(now-lastUpd)/1000); lastUpd=now; // real elapsed time, so speed stays right even if frames drop (capped so a backgrounded tab doesn't leap ahead)
