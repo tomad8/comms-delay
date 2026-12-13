@@ -31,16 +31,18 @@ SOFTWARE.
 <style>
 #map .ns *{vector-effect:non-scaling-stroke}
 #map.fx *{vector-effect:non-scaling-stroke}
-:root{--bg:#04090d;--panel:#07141b;--line:#1b6b80;--cyan:#4fd8ff;--amber:#ffb347;--dim:#5f8794;color-scheme:dark;
+:root{--bg:#04090d;--panel:#07141b;--line:#1b6b80;--cyan:#4fd8ff;--amber:#ffb347;--dim:#5f8794;--row:#12394a;--hover:#0b2230;--spoil:#1b4a5c;--spoilT:#9fe3f7;--on:rgba(27,107,128,.4);--onT:#fff;--live:#5ee08a;--fixed:#ff6b6b;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--cyan);font-family:'Share Tech Mono',ui-monospace,monospace;padding:14px;max-width:760px;margin-inline:auto}
-h1{font:700 20px 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-transform:uppercase}
-.sub{color:var(--dim);font-size:12px;margin-bottom:12px}
+/* TEXT SIZE: every text size below is written as calc(Npx*var(--ts)); --ts is set from the TEXT_SIZES presets in the script (the diagram's own text uses the same factor, TS) */
+:root{--ts:1}
+body{font-size:calc(16px*var(--ts));margin:0;background:var(--bg);color:var(--cyan);font-family:'Share Tech Mono',ui-monospace,monospace;padding:14px;max-width:760px;margin-inline:auto}
+h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-transform:uppercase}
+.sub{color:var(--dim);font-size:calc(12px*var(--ts));margin-bottom:12px}
 /* Section frame: two stacked shapes, a cyan one and a panel-coloured one inset by 1px, so the 45-degree corners and the heading tab get a proper border line.
    --tab = width of the cyan tab above the heading (its right edge slopes up to the right), tab height is 8px */
-.panel{--tab:90px;--nw:170px;--d:24px;border:1px solid transparent;padding:10px 12px;margin-bottom:12px;position:relative;isolation:isolate;
+.panel{--tab:calc(90px*var(--ts));--nw:170px;--d:calc(24px + 14px*(var(--ts) - 1));border:1px solid transparent;padding:10px 12px;margin-bottom:12px;position:relative;isolation:isolate;
 --out:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
 --in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - 14.414px) 1px,calc(100% - 1px) 14.414px,calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
 .panel::before,.panel::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
@@ -49,33 +51,39 @@ h1{font:700 20px 'Rajdhani',sans-serif;letter-spacing:.2em;margin:0 0 2px;text-t
 /* the schematic: the top right corner drops by --d (below the LIVE / play buttons, which sit above it), joined by a 45-degree slope; --nw is the width of that notch (set from the buttons' width) */
 .panel.sch{--out:polygon(0 0,calc(100% - var(--nw) - var(--d)) 0,calc(100% - var(--nw)) var(--d),100% var(--d),100% 100%,14px 100%,0 calc(100% - 14px));
 --in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - var(--nw) - var(--d) - .414px) 1px,calc(100% - var(--nw) - .414px) calc(var(--d) + 1px),calc(100% - 1px) calc(var(--d) + 1px),calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
-.panel h2{font:500 14px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
-.tr{display:grid;grid-template-columns:.75fr .85fr .85fr 1.45fr;gap:6px;padding:5px 0;border-bottom:1px dashed #12394a;font-size:13px;align-items:baseline}
-.tr:last-child{border:0}.tr.h{color:var(--dim);font-size:10px;letter-spacing:.12em}
+.panel h2{font:500 calc(14px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin:0 0 8px;text-transform:uppercase}
+.tr{display:grid;grid-template-columns:.75fr .85fr .85fr 1fr;gap:6px;padding:5px 0;border-bottom:1px dashed var(--row);font-size:calc(13px*var(--ts));align-items:baseline}
+.tr:last-child{border:0}.tr.h{color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.12em}
 .tr span:not(:first-child){text-align:right;color:var(--amber)}.tr.h span:not(:first-child){color:var(--dim)}
-.tr .rt{font:700 18px 'Rajdhani',sans-serif;white-space:nowrap}
-summary{cursor:pointer;list-style:none;font:500 12px 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin-top:4px;padding:12px 0;text-transform:uppercase;user-select:none}
+.tr .rt{font:700 calc(16.5px*var(--ts)) 'Rajdhani',sans-serif;white-space:nowrap}
+.tr .rt small{font-size:.6em;vertical-align:.12em}
+summary{cursor:pointer;list-style:none;font:500 calc(12px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin-top:4px;padding:12px 0;text-transform:uppercase;user-select:none}
 summary::-webkit-details-marker{display:none}
 summary::before{content:"▸ ";color:var(--cyan)}
 details[open]>summary::before{content:"▾ "}
 summary:hover{color:var(--cyan)}
 .step{display:inline-flex;align-items:stretch;border:1px solid var(--line)}
-.step button{border:0;padding:6px 10px;font-size:14px;line-height:1}
-.step i{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
-.tr.sep{border-top:2px solid var(--line);padding-top:7px;margin-top:3px}
-.orb{grid-template-columns:minmax(70px,.95fr) minmax(84px,1.1fr) minmax(66px,.9fr) minmax(50px,.7fr) minmax(46px,.6fr) minmax(52px,.7fr) minmax(52px,.7fr) minmax(52px,.7fr);font-size:11px}
-.hs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.hs-in{min-width:600px}
+.step button{border:0;padding:6px 10px;font-size:calc(14px*var(--ts));line-height:1;display:flex;align-items:center;justify-content:center}
+.step i{font-style:normal;font-size:calc(10px*var(--ts));letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
+.tr.sep{border-top:1px solid var(--line);padding-top:7px;margin-top:3px}
+.orb{grid-template-columns:calc(72px*var(--ts)) minmax(calc(66px*var(--ts)),.85fr) minmax(calc(66px*var(--ts)),.9fr) minmax(calc(50px*var(--ts)),.7fr) minmax(calc(46px*var(--ts)),.6fr) minmax(calc(52px*var(--ts)),.7fr) minmax(calc(52px*var(--ts)),.7fr) minmax(calc(52px*var(--ts)),.7fr);font-size:calc(11px*var(--ts))}
+.hs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.hs-in{min-width:calc(600px*var(--ts))}
 .hs .orb span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
-.phy{grid-template-columns:minmax(70px,.95fr) minmax(90px,1.3fr) minmax(96px,1.3fr) minmax(112px,1.4fr);font-size:11px}
-.hs-in.w2{min-width:470px}.hs .phy span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
+.pos span:last-child{white-space:nowrap}
+.phy{grid-template-columns:calc(72px*var(--ts)) minmax(calc(76px*var(--ts)),1.1fr) minmax(calc(70px*var(--ts)),1fr) minmax(calc(84px*var(--ts)),1.1fr);font-size:calc(11px*var(--ts))}
+.hs-in.w2{min-width:calc(470px*var(--ts))}.hs .phy span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
 .panel>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;padding:4px 0;transition:margin .28s ease}
 .panel>h2.fold::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transform-origin:50% 50%;transition:transform .28s ease} /* a drawn triangle whose visible shape is centred in its box, so it turns about its visible centre and stays level with the heading text */
 .panel.collapsed>h2.fold{margin-bottom:0}
 #schHead{flex-wrap:wrap;row-gap:4px}
-.hctl{position:absolute;top:0;right:10px;height:20px;display:flex;align-items:stretch;gap:6px;letter-spacing:0}
-.hctl button,.hctl .step button{padding:3px 8px;font-size:11px;line-height:12px}
+.hctl{position:absolute;top:0;right:0;display:flex;align-items:stretch;gap:6px;letter-spacing:0}
+.hctl button,.hctl .step button{padding:calc(3px*var(--ts)) calc(8px*var(--ts));font-size:calc(11px*var(--ts));line-height:calc(12px*var(--ts))}
 .hctl .step button{display:flex;align-items:center}
-.st-live{color:#5ee08a}.st-fixed{color:#ff6b6b}.st-sim{color:var(--amber)}
+/* the heading bar's speed controls: all three buttons; or (hc1) the speed alone; or (hc2) just the play button */
+#pm,#pm2,.hctl.hc1 #pd2{border-left:1px solid var(--line)} /* a divider between the play button and whatever follows it */
+#pd,#pd2{box-sizing:content-box;width:5ch;padding-left:0!important;padding-right:0!important;justify-content:center} /* the speed value has a fixed width (the longest label is 5 characters), so the buttons beside it never move */
+.hctl.hc1 #pm2,.hctl.hc1 #pu2,.hctl.hc2 #pm2,.hctl.hc2 #pu2,.hctl.hc2 #pd2{display:none}
+.st-live{color:var(--live)}.st-fixed{color:var(--fixed)}.st-sim{color:var(--amber)}
 .panel.collapsed>h2.fold::before{transform:rotate(-90deg)}
 .pbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
 .panel.collapsed>.pbody{grid-template-rows:0fr}
@@ -85,37 +93,54 @@ summary:hover{color:var(--cyan)}
 #map{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #map.grabbing{cursor:grabbing}
 #targets .tr[data-row]:not(.h){cursor:pointer}
-@media (hover:hover){#targets .tr[data-row]:not(.h):hover{background:#0b2230}}
-.about .by{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:2px 0 6px}
+@media (hover:hover){#targets .tr[data-row]:not(.h):hover,#targets .tr[data-row]:not(.h):hover>span{background:var(--hover)}}
+/* these two tables scroll sideways once the text is big enough to need it; the first column (and, in the targets table, the last: the round trip) stays in view */
+#targets,#pos{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#targets .tr,#pos .tr{min-width:calc(330px*var(--ts))}
+#targets .tr>span:first-child,#pos .tr>span:first-child{position:sticky;left:0;z-index:1;background:var(--panel);padding-right:6px}
+#targets .tr>span:last-child{position:sticky;right:0;z-index:1;background:var(--panel);padding-left:6px}
+.about .by{font-size:calc(13px*var(--ts));letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:2px 0 6px}
 .about a{color:var(--cyan);text-decoration:underline dotted;text-underline-offset:3px}
-.about h3{font:400 12px 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:14px 0 4px}
-.about p{font-size:11px;line-height:1.5;color:var(--dim);margin:0 0 8px}
-.spoiler{position:relative;display:inline-block;background:#1b4a5c;color:transparent;border-radius:2px;cursor:pointer;user-select:none;transition:background .25s,color .25s}
-.spoiler::after{content:"SPOILER";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:.25em;color:#9fe3f7;transition:opacity .25s}
+.sh{font:400 calc(12px*var(--ts)) 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--row)}
+.about h3{font:400 calc(12px*var(--ts)) 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:14px 0 4px}
+.about p{font-size:calc(11px*var(--ts));line-height:1.5;color:var(--dim);margin:0 0 8px}
+.spoiler{position:relative;display:inline-block;background:var(--spoil);color:transparent;border-radius:2px;cursor:pointer;user-select:none;transition:background .25s,color .25s}
+.spoiler::after{content:"SPOILER";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(8px*var(--ts));letter-spacing:.25em;color:var(--spoilT);transition:opacity .25s}
 .spoiler.revealed{background:transparent;color:var(--cyan);user-select:text}
 .spoiler.revealed::after{opacity:0}
 body.noinfo .info{display:none}
 .nm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-.pos{grid-template-columns:.9fr .8fr .8fr 1.7fr;font-size:11px}
+.pos{grid-template-columns:calc(72px*var(--ts)) .8fr .8fr minmax(calc(156px*var(--ts)),1.7fr);font-size:calc(11px*var(--ts))}
 svg{width:100%;height:auto;display:block}
 .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 /* diagram buttons: equal-width cells, so a label change never moves a button to another line; columns drop away as the width shrinks */
 .ctl3{display:grid;grid-template-columns:1.55fr 1fr .72fr 1.15fr;gap:6px;margin:6px 10px 0 10px}
 .ctl5{align-items:stretch}
+.ctl5>button{flex:1 1 auto} /* settings buttons share out each line's spare width, and still wrap when a line is full */
 .ctl5 button:not(.lv){align-self:flex-end;padding-top:5px;padding-bottom:5px;display:flex;align-items:center;justify-content:center}
 .ctl4{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .ctl4 button{width:100%;white-space:nowrap}
 .ctl3 button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
-button,input{background:transparent;color:var(--cyan);border:1px solid var(--line);font:inherit;font-size:12px;padding:6px 8px}
+/* the time control row: every item is as tall as the tallest, so the live button, steppers, date box and play controls line up */
+.ctl.tc{align-items:stretch}
+.ctl.tc>*{box-sizing:border-box;min-height:var(--bh,0px)} /* --bh: the height of the LIVE button (set from script), so the second line is as tall as the first */
+.ctl.tc input{padding-top:0;padding-bottom:0}
+input:focus,input:focus-visible{outline:none}
+button,input{background:transparent;color:var(--cyan);border:1px solid var(--line);font:inherit;font-size:calc(12px*var(--ts));padding:6px 8px}
 button:disabled{opacity:.45;pointer-events:none}
-button:active,button.on{background:rgba(27,107,128,.4);color:#fff}
+button:active,button.on{background:var(--on);color:var(--onT)}
 /* LABEL: VALUE buttons: the small label sits on the top edge of the outline, breaking it, with the value below */
 button.lv{position:relative;padding:5px 4px 5px;overflow:visible!important;white-space:nowrap}
 /* every button in a control row has a heavy top edge, as thick as the label text is tall; labels sit inside it */
-.ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--line);margin-top:4px;clip-path:polygon(-10px -10px,calc(100% - 15px) -10px,calc(100% + 10px) 15px,calc(100% + 10px) calc(100% + 10px),-10px calc(100% + 10px))} /* top right corner cut at 45 degrees, as deep as the top edge is thick (the label sticking out above stays visible) */
-button.lv>small{position:absolute;left:6px;top:-8px;font-size:9.5px;line-height:11px;height:11px;padding:0 3px;background:linear-gradient(var(--panel) 8px,transparent 8px);color:var(--line);letter-spacing:.06em;pointer-events:none}
+.ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--line);margin-top:calc(5px + 11px*(var(--ts) - 1));}
+button.lv>small{position:absolute;left:50%;transform:translateX(-50%);top:calc(-8px - 11px*(var(--ts) - 1));font-size:calc(9.5px*var(--ts));line-height:calc(11px*var(--ts));height:calc(11px*var(--ts));padding:0 3px;isolation:isolate;color:var(--line);letter-spacing:.06em;pointer-events:none}
+button.lv>small::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(3px + 11px*(var(--ts) - 1));height:5px;background:var(--panel)} /* hides just the stretch of the heavy top edge behind the label (the edge runs 5px up from the button's padding edge) */
 button.lv.on>small,button.lv:active>small{color:var(--cyan)}
-.note{color:var(--dim);font-size:11px;line-height:1.4;margin-top:6px}
+/* on/off buttons (class sw): the label is the button's text and a small bar centred in the heavy top edge shows the state: light = on, dark = off */
+.ctl>button.sw,.ctl>button.sw.lv{border-top:5px solid var(--line);margin-top:calc(5px + 11px*(var(--ts) - 1))}
+button.sw::before{content:"";position:absolute;left:50%;top:-5px;width:20px;height:5px;margin-left:-10px;background:var(--bg);pointer-events:none}
+button.sw.on::before{background:var(--onT)}
+.note{color:var(--dim);font-size:calc(11px*var(--ts));line-height:1.4;margin-top:6px}
 /* wide screens: two columns (about 60/40); the sections are moved between the columns by script, phones keep the single column */
 @media (min-width:1000px){#hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px}#hd .sub{text-align:right}}
 @media (min-width:1000px){body{max-width:1240px}#cols{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}.col{min-width:0}}
@@ -125,8 +150,8 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 <div id="hd"><h1 id="ttl">Comms Delay</h1>
 <div class="sub" id="clock">—</div></div>
 
-<div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
-<div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:12px;letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
+<div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pm2" aria-label="Slower">−</button><button id="pd2" style="font-size:calc(11px*var(--ts))"></button><button id="pu2" aria-label="Faster">+</button></span></span></h2>
+<div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:calc(12px*var(--ts));letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
 <div class="ctl3"><button id="vw">SYSTEM: SOLAR</button><button id="sc">SCALE: EQUAL</button><button id="lens">LENS: 3D</button><button id="pov">ANGLE: PLAN</button></div></div>
 
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl ctl4" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb"></button></div>
@@ -135,16 +160,16 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 <div class="note info">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
 </div>
 
-<div class="panel"><h2>Time control / validation</h2>
-<div class="ctl">
+<div class="panel"><h2>Time control</h2>
+<div class="ctl tc">
 <button id="live" class="on">LIVE</button>
 <span class="step"><button data-s="d" data-n="-1">−</button><i>DAY</i><button data-s="d" data-n="1">+</button></span>
 <span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span>
 <input type="datetime-local" id="dt">
-<span class="step"><button id="pp" aria-label="Play"></button><button id="pd" style="display:none;font-size:11px"></button></span>
+<span class="step"><button id="pp" aria-label="Play"></button><button id="pm" aria-label="Slower">−</button><button id="pd" style="font-size:calc(11px*var(--ts))"></button><button id="pu" aria-label="Faster">+</button></span>
 </div>
 <details id="presets">
-<summary>PRESETS</summary>
+<summary>PRESETS (for model validation)</summary>
 <div class="ctl" style="margin-top:6px">
 <button data-d="2003-08-27T00:00" data-x="Mars closest approach: ~0.37 AU, round trip ~6m 12s">Mars close 2003-08-27</button>
 <button data-d="2012-01-31T00:00" data-x="Eros closest approach: ~0.18 AU, round trip ~3m">Eros close 2012-01-31</button>
@@ -169,18 +194,23 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 <div class="panel"><h2>Physical data</h2><div class="hs"><div class="hs-in w2" id="phy"></div></div><div id="phyn"></div></div>
 
 <div class="panel"><h2>Settings</h2>
-<div class="ctl ctl5"><button id="ecc" class="on">ECC CORRECTION: ON</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="ln" class="on">SCHEMATIC LINES: ON</button><button id="lb" class="on">SCHEMATIC LABELS: NAME &amp; TIME</button><button id="inf" class="on">INFO TEXT: ON</button><button id="fs">FULLSCREEN: OFF</button></div>
-<div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second. UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
+<div class="ctl ctl5"><button id="ecc" class="on sw lv">ECC CORRECTION</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="fs" class="sw lv">FULLSCREEN</button></div>
+<h3 class="sh">Display</h3>
+<div class="ctl ctl5"><button id="inf" class="on sw lv">INFO TEXT</button><button id="tsz">TEXT SIZE: SMALL</button><button id="thm">COLOUR THEME: DEFAULT</button><button id="bcl">BODY COLOUR: AS THEME</button><button id="lb" class="on">BODY LABEL: NAME &amp; TIME</button><button id="ln" class="on sw lv">COMMS LINES</button></div>
+<div class="note">Use the INFO TEXT button to show or hide the help text in each section.</div>
+<div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second.</div>
+<div class="note info">UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
+<div class="ctl" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--row);justify-content:center"><button id="rst">RESET ALL SETTINGS</button></div>
 </div>
 
 <div class="panel about"><h2>About</h2>
-<div class="by">By Tom Adey // Inspired by <a href="https://en.wikipedia.org/wiki/The_Expanse_(TV_series)" target="_blank" rel="noopener noreferrer">The Expanse</a></div>
-<h3>Disclaimer</h3>
-<p>100% unofficial. No affiliation with the awesome book series or TV show. No fictional objects included; everything shown actually exists in our solar system. Orbital data is from multiple public sources, and positions are calculated with simplified orbit models, so distances and delays are approximate (delays assume a straight-line path at the speed of light). While every effort has been made to ensure accuracy, it cannot be guaranteed. Do not rely on this for critical interplanetary communication or navigation.</p>
-<p><em>The Expanse</em> and related names are trademarks of their respective owners and are mentioned here for reference only.</p>
+<div class="by">&copy; 2026 Tom Adey // Inspired by <a href="https://en.wikipedia.org/wiki/The_Expanse_(TV_series)" target="_blank" rel="noopener noreferrer">The Expanse</a></div>
 <h3>Background</h3>
-<p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by <a href="https://www.jamessacorey.com/" target="_blank" rel="noopener noreferrer">James S. A. Corey</a>, which explores a not-too-distant future where humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in hard-science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
-<p>This tool will allow you to answer important questions like: how long it will take to get a reply to the urgent message I just sent to the Jovian system; how long we have before Ceres finds out we just <span class="spoiler" tabindex="0" role="button" title="Spoiler: click to reveal">blew up Deimos</span>; or how annoying the delay will be if I phone my wife on Luna.</p>
+<p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by <a href="https://www.jamessacorey.com/" target="_blank" rel="noopener noreferrer">James S. A. Corey</a>, which is set a few hundred years from now when humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
+<p>This tool will allow you to answer important questions like: how long before I get a reply to the urgent message I sent to the Jovian system; how long we have before Ceres finds out we just <span class="spoiler" tabindex="0" role="button" title="Spoiler: click to reveal">blew up Deimos</span>; or how annoying the delay will be if I phone my wife on Luna in realtime, and whether I should just send a message instead.</p>
+<h3>Disclaimer</h3>
+<p>100% unofficial. No affiliation with the awesome book series or TV show. No fictional objects included; everything shown actually exists in our solar system. Orbital data is from multiple public sources, and positions are calculated with simplified orbit models, so distances and delays are approximate (delays assume a straight-line path at the speed of light). While every effort has been made to ensure accuracy, it cannot be guaranteed. Do not rely on this for critical interplanetary communication or navigation!</p>
+<p><em>The Expanse</em> and related names, including MCRN, UNN and Tycho, are trademarks of their respective owners and are mentioned here for reference only. The colour themes are inspired by the show's on-screen interfaces; no show artwork, logos or assets are used.</p>
 <h3>Data credits</h3>
 <p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. Body sizes and masses (shown when you zoom right in) come from the JPL planetary satellite and planet physical parameters, the NASA NSSDC fact sheets (also the source of the mean surface temperatures), IAU nominal solar values (2015), published New Horizons results for Pluto's small moons, and Wikipedia's summaries of spacecraft and occultation measurements for asteroids and small moons; the Earth&ndash;Moon distance uses the main terms of Meeus' lunar theory. Small irregular bodies are drawn as spheres of their mean radius, and values marked ~ or &lt; are estimates or limits. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
 <h3>Licence</h3>
@@ -188,6 +218,35 @@ button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 </div>
 
 <script>
+// TEXT SIZE presets: add a line to make another size (name shown on the button; f = factor applied to all text). The button steps through them in order
+const savePref=(k,v)=>{try{localStorage.setItem('commsDelay.'+k,v);}catch(e){}}; // remembered settings
+const TEXT_SIZES=[{name:'SMALL',f:1},{name:'MEDIUM',f:1.25},{name:'LARGE',f:1.5}];
+let TSI=0, TS=1; // index into TEXT_SIZES and its factor (the diagram's text is drawn with TS; the page's text follows the CSS variable --ts)
+try{const v=+localStorage.getItem('commsDelayTextSize'); if(v>=0&&v<TEXT_SIZES.length)TSI=v|0;}catch(e){}
+function applyTextSize(){TS=TEXT_SIZES[TSI].f; document.documentElement.style.setProperty('--ts',TS);}
+applyTextSize();
+// COLOUR THEMES. Each theme sets the page's colour variables (ui) and, for the reduced palettes, one colour per kind of body (kinds), used when BODY COLOUR is AS THEME.
+// DEFAULT is the original look (its bodies keep their own colours). To add a theme: add an entry here; the THEME button steps through them in order.
+// ui: bg page, panel panel fill, line borders and rings, cyan main accent (headings, buttons, links), amber values and highlights, dim secondary text, row table row rules,
+//     hover row under the pointer, spoil/spoilT hidden-text box and its text, on/onT a switched-on button, live/fixed the LIVE and FIXED labels
+const THEMES={
+  DEFAULT:{ui:{bg:'#04090d',panel:'#07141b',line:'#1b6b80',cyan:'#4fd8ff',amber:'#ffb347',dim:'#5f8794',row:'#12394a',hover:'#0b2230',spoil:'#1b4a5c',spoilT:'#9fe3f7',on:'rgba(27,107,128,.4)',onT:'#fff',live:'#5ee08a',fixed:'#ff6b6b'},kinds:null},
+  // MCRN: colours taken from the Martian navy screens (Rocinante / corvette displays): near-black warm greys, red controls, orange-brown frames, cream text, the odd green and gold
+  MCRN:{ui:{bg:'#0c0a09',panel:'#171311',line:'#a8503f',cyan:'#ed575a',amber:'#f0b27a',dim:'#907266',row:'#3b2e26',hover:'#2b1f1b',spoil:'#582d29',spoilT:'#fbe9d8',on:'rgba(230,70,81,.38)',onT:'#fff4ea',live:'#7ccc76',fixed:'#ed575a'},
+    kinds:{star:'#f3b36b',earth:'#5aa9cf',mars:'#ed575a',rocky:'#e49668',gas:'#fbe9d8',ice:'#ddcbbb',dwarf:'#d8b864',asteroid:'#d8b864',moon:'#c4a898'}},
+  // UNN: colours taken from the United Nations Navy consoles: deep navy screens, bright cyan-blue controls and frames, pale ice-blue text, salmon alerts, a little gold and green
+  UNN:{ui:{bg:'#080a16',panel:'#0d1226',line:'#2a6aa8',cyan:'#2ab4e6',amber:'#cfe6f6',dim:'#6f95bd',row:'#1c2a4a',hover:'#16203c',spoil:'#1d3a6a',spoilT:'#b2d7ed',on:'rgba(35,128,199,.42)',onT:'#eef7fa',live:'#4cc35a',fixed:'#f0845f'},
+    kinds:{star:'#f0c870',earth:'#5e9bf0',mars:'#f0745a',rocky:'#8fc5e7',gas:'#cde4f4',ice:'#cde4f4',dwarf:'#e0b860',asteroid:'#e0b860',moon:'#8aa4c8'}},
+  // TYCHO: colours taken from the Tycho Station screens: near-black screens, warm white text, gold and bronze frames and highlights, with pale blue controls
+  TYCHO:{ui:{bg:'#08080a',panel:'#121315',line:'#8a7650',cyan:'#e2dfd2',amber:'#f4f1e8',dim:'#a09478',row:'#2c2a24',hover:'#1d1c18',spoil:'#443c27',spoilT:'#e4cc6e',on:'rgba(204,174,94,.30)',onT:'#fff8e0',live:'#68accf',fixed:'#e08a4a'},
+    kinds:{star:'#f0d878',earth:'#6fbeda',mars:'#d9694a',rocky:'#d0c49a',gas:'#e2dfd2',ice:'#a9bfca',dwarf:'#c8a45d',asteroid:'#c8a45d',moon:'#b0a58a'}}
+};
+const THEME_NAMES=Object.keys(THEMES), BODY_COLOUR_MODES=['AS THEME','DEFAULT'];
+let THI=0, BCI=0; // chosen theme (index into THEME_NAMES) and BODY COLOUR mode
+try{const a=+localStorage.getItem('commsDelayTheme'), c=+localStorage.getItem('commsDelayBodyColour'); if(a>=0&&a<THEME_NAMES.length)THI=a|0; if(c>=0&&c<BODY_COLOUR_MODES.length)BCI=c|0;}catch(e){}
+const TH={line:'#1b6b80',amber:'#ffb347',dim:'#5f8794'}; // the theme colours the diagram's own drawing code needs
+function applyThemeUI(){const u=THEMES[THEME_NAMES[THI]].ui, r=document.documentElement.style; for(const k in u)r.setProperty('--'+k,u[k]); TH.line=u.line; TH.amber=u.amber; TH.dim=u.dim;}
+applyThemeUI();
 // Circular orbit + optional eccentricity correction.
 // L0 mean longitude at J2000 (deg), P period (d), r semi-major axis (AU), e eccentricity, w longitude of perihelion (deg), vr = schematic radius
 const BODIES={
@@ -281,7 +340,7 @@ const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,
 // Brief overlay naming the view just entered: typed in quickly, then a slow fade
 let toastT=0, toastA=null, lastVk='solar';
 function viewToast(v,sys){
-  const el=$('toast'), nm=v==='solar'?'SOLAR':SYS_NAME[sys]||'LOCAL', nc=v==='solar'?'#ffb347':BODIES[sys].col, txt='VIEWING '+nm+' SYSTEM', id=++toastT;
+  const el=$('toast'), nm=v==='solar'?'SOLAR':SYS_NAME[sys]||'LOCAL', nc=v==='solar'?SOLC.col:BODIES[sys].col, txt='VIEWING '+nm+' SYSTEM', id=++toastT;
   if(toastA)toastA.cancel(); el.style.opacity=1; el.textContent=''; el.style.visibility='hidden';
   el.style.width='auto'; el.textContent=txt; const w=el.offsetWidth; el.textContent=''; el.style.visibility=''; el.style.width=w+'px'; el.style.textAlign='left'; el.style.marginLeft=(-w/2)+'px'; el.style.left='50%'; el.style.transform='none'; // fixed box sized for the whole text, so it stays centred while typing
   let n=0; const step=()=>{ if(id!==toastT)return; ++n; const a=Math.min(n,8), bN=Math.max(0,Math.min(n-8,nm.length)), cN=Math.max(0,n-8-nm.length); el.innerHTML=txt.slice(0,a)+(bN?`<span style="color:${nc}">${nm.slice(0,bN)}</span>`:'')+' SYSTEM'.slice(0,cN); if(n<txt.length)setTimeout(step,28); else setTimeout(()=>{ if(id!==toastT)return; toastA=el.animate([{opacity:1},{opacity:0}],{duration:2200,easing:'ease-in',fill:'forwards'}); toastA.onfinish=()=>{if(id===toastT){el.textContent='';el.style.opacity=0;}}; },900); };
@@ -346,6 +405,18 @@ const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 let origin='earth', scaleMode='even';
 const COL=k=>(k==='sol'?SOLC:BODIES[k]||MOONS[k]).col;
 const SOLC={col:'#ffb347',vr:0,r:0,e:0,P:1,w:0,L0:0}; // the sun as a selectable location: a central body with no orbit, like a planet in its own local view
+// Body colours: each body keeps its own colour (col0); a theme with a reduced palette recolours them by kind of body (the kinds named in the call-out), unless BODY COLOUR is DEFAULT
+function kindKey(k){
+  if(k==='sol')return 'star'; if(k==='earth'||k==='mars')return k;
+  if(k==='mercury'||k==='venus')return 'rocky'; if(k==='jupiter'||k==='saturn')return 'gas'; if(k==='uranus'||k==='neptune')return 'ice';
+  if(k==='ceres'||k==='pluto')return 'dwarf'; if(MOONS[k])return 'moon'; return 'asteroid';
+}
+function applyBodyColours(){
+  const kinds=THEMES[THEME_NAMES[THI]].kinds, use=kinds&&BCI===0;
+  const set=(o,k)=>{ if(o.col0===undefined)o.col0=o.col; o.col=use?kinds[kindKey(k)]:o.col0; };
+  for(const k in BODIES)set(BODIES[k],k); for(const k in MOONS)set(MOONS[k],k); set(SOLC,'sol');
+}
+applyBodyColours();
 const ORDER=['sol','mercury','venus','earth','mars','eros','vesta','ceres','pallas','hygiea','jupiter','saturn','uranus','neptune','pluto'];
 // Show/hide groups. Modes cycle in order; Outer also has a 'jovian' mode.
 const GROUPS={
@@ -445,11 +516,11 @@ function compute(date,lite){
   if(!sys&&viewMode!=='solar')viewMode='solar';
   if(!CAP&&!XT){const vk=viewMode==='system'?sys:'solar'; if(vk!==lastVk){lastVk=vk;viewToast(viewMode,sys);}} // any change of view or of local system
   $('vw').style.visibility='visible'; $('vw').disabled=false; // always shown and usable; where the location has no local system it just zooms back out to 100%
-  $('mb').style.display=''; $('mb').disabled=false; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]); $('vw').style.color=viewMode==='solar'?'#ffb347':BODIES[sys].col; // system name in its planet's colour (the sun's for solar)
+  $('mb').style.display=''; $('mb').disabled=false; $('mb').textContent='MOONS: '+MM[moonMode]; $('vw').textContent='SYSTEM: '+(viewMode==='solar'?'SOLAR':SYS_NAME[sys]); $('vw').style.color=viewMode==='solar'?SOLC.col:BODIES[sys].col; // system name in its planet's colour (the sun's for solar)
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
-  $('hdr').innerHTML='From <span style="color:'+COL(origin)+'">'+origin+'</span> → targets';
+  $('hdr').innerHTML='<span>From <span style="color:'+COL(origin)+'">'+origin+'</span> → targets</span>'; // one flex item, so the heading wraps as a single line of text
   $('clock').innerHTML='T = '+date.toISOString().replace('T',' ').slice(0,19)+' UTC  //  <span class="'+(playing?'st-sim':fixed?'st-fixed':'st-live')+'">'+(playing?'SIM'+(hzNow?' '+(hzNow<10?hzNow.toFixed(1):Math.round(hzNow))+' Hz':''):fixed?'FIXED':'LIVE')+'</span>  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
   const rts={};
   if(lite){for(const k in now.out)rts[k]=now.out[k]/C*2;} // labels on the diagram still need the round-trip times
@@ -461,7 +532,7 @@ function compute(date,lite){
   const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k));
   [...jl,...rest].forEach((k,n)=>{
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
-    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}" data-row="${k}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} ${up?'▲':'▼'}</span></div>`;
+    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}" data-row="${k}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} <small>${up?'▲':'▼'}</small></span></div>`;
 });
   if(sys)for(const k of kidsV(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
@@ -591,39 +662,41 @@ function kindOf(k){
 }
 function calloutSVG(x,y,r,col,name,stats,cp,pl,kind){
   if(cp<=0)return '';
+  const T=TS; // text size factor
   const f=n=>n.toFixed(2), ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cl=t=>Math.max(0,Math.min(1,t));
   const F='font-family="Share Tech Mono,monospace"';
   const lines=[]; for(const [a,b] of stats){lines.push({t:a,dim:1});lines.push({t:b,dim:0});}
-  const W=pl.W, d=0.7071*(r+3);
+  const W=pl.W;
   const dir=pl.dm, L1=pl.Lm; // layout shared with the nearest-target call-out (see coPlan)
-  const x0=x+dir*d, y0=y-d, x1=x0+dir*L1, y1=y0-L1-pl.sm, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
+  const x0=x+dir*pl.xm, y0=y-pl.ym, x1=x0+dir*L1, y1=y0-L1-pl.sm, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
   let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y0-L1)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}"${ln<1?` pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${f(1-ln)}"`:''} fill="none" stroke="${col}" stroke-width="1.2"/>`;
   if(tb>0){const a=x2, b=x2-dir*tw*tb; o+=`<polygon points="${f(a)},${f(y1)} ${f(b)},${f(y1)} ${f(b+dir*th)},${f(y1+th)} ${f(a)},${f(y1+th)}" fill="${col}"/>`;} // the tab hangs under the end of the line: its inner end slopes at 45 degrees, like the tabs on the section headings
   const tx=x2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(name.length*cl((cp-0.4)/0.3)+0.001);
-  const kh=kind?12:0, nk=Math.floor((kind||'').length*cl((cp-0.45)/0.3)+0.001);
-  if(nk>0)o+=`<text x="${f(tx)}" y="${f(y1-5)}" fill="${col}" fill-opacity=".6" text-anchor="${anc}" ${F} font-size="9">${kind.slice(0,nk)}</text>`;
-  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1-5-kh)}" fill="${col}" text-anchor="${anc}" ${F} font-size="20">${name.slice(0,nn)}</text>`;
+  const kh=kind?12*T:0, nk=Math.floor((kind||'').length*cl((cp-0.45)/0.3)+0.001);
+  if(nk>0)o+=`<text x="${f(tx)}" y="${f(y1-5)}" fill="${col}" fill-opacity=".6" text-anchor="${anc}" ${F} font-size="${f(9*T)}">${kind.slice(0,nk)}</text>`;
+  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1-5-kh)}" fill="${col}" text-anchor="${anc}" ${F} font-size="${f(20*T)}">${name.slice(0,nn)}</text>`;
   const maxLen=Math.max(0,...lines.map(l=>l.t.length)), n=Math.floor(typed*(maxLen+lines.length+1)); // every line types at once, each starting one character after the one above
-  lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1+th+13+Math.floor(j/2)*5+j*11)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="9">${l.t.slice(0,m)}</text>`;});
+  lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1+th+(13+Math.floor(j/2)*5+j*11)*T)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="${f(9*T)}">${l.t.slice(0,m)}</text>`;});
   return o+'</g>';
 }
 // the NEAREST TARGET call-out: a smaller companion to the body's call-out, anchored in the bottom right corner (above the angle read-out), in the nearest body's colour, drawn in and out with the same progress cp
-function nearestSVG(x,y,r,col,head,name,stats,cp,key,pl){ // the main call-out turned over: a 45 degree line from the cursor down and to the right (left if there is no room), the tab standing on the line, the heading and name below it, the stats above
+function nearestSVG(x,y,r,col,head,name,stats,cp,key,pl){
+  const T=TS; // text size factor // the main call-out turned over: a 45 degree line from the cursor down and to the right (left if there is no room), the tab standing on the line, the heading and name below it, the stats above
   if(cp<=0)return '';
   const f=n=>n.toFixed(2), ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cl=t=>Math.max(0,Math.min(1,t));
   const F='font-family="Share Tech Mono,monospace"';
   const lines=[]; for(const [a,b] of stats){lines.push({t:b,dim:0});lines.push({t:a,dim:1});} // value above its label
-  const W=pl.W, d=0.7071*(r+3), last=lines.length-1;
+  const W=pl.W, last=lines.length-1;
   const dir=pl.dn, L1=pl.Ln;
-  const x0=x+dir*d, y0=y+d, x1=x0+dir*L1, y1=y0+L1+pl.sn, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
+  const x0=x+dir*pl.xn, y0=y+pl.yn, x1=x0+dir*L1, y1=y0+L1+pl.sn, x2=x1+dir*W, tw=34, th=6, ln=ease(cp/0.4), tb=ease((cp-0.35)/0.15);
   let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y0+L1)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}"${ln<1?` pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${f(1-ln)}"`:''} fill="none" stroke="${col}" stroke-width="1.2"/>`;
   if(tb>0){const a=x2, b=x2-dir*tw*tb; o+=`<polygon points="${f(a)},${f(y1)} ${f(b)},${f(y1)} ${f(b+dir*th)},${f(y1-th)} ${f(a)},${f(y1-th)}" fill="${col}"/>`;}
   const tx=x2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(head.length*cl((cp-0.4)/0.3)+0.001), nm=Math.floor(name.length*cl((cp-0.5)/0.3)+0.001);
-  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1+11)}" fill="${col}" text-anchor="${anc}" ${F} font-size="9">${head.slice(0,nn)}</text>`;
-  if(nm>0)o+=`<text x="${f(tx)}" y="${f(y1+24)}" fill="${col}" text-anchor="${anc}" ${F} font-size="12">${name.slice(0,nm)}</text>`;
+  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1+11*T)}" fill="${col}" text-anchor="${anc}" ${F} font-size="${f(9*T)}">${head.slice(0,nn)}</text>`;
+  if(nm>0)o+=`<text x="${f(tx)}" y="${f(y1+24*T)}" fill="${col}" text-anchor="${anc}" ${F} font-size="${f(12*T)}">${name.slice(0,nm)}</text>`;
   const maxLen=Math.max(0,...lines.map(l=>l.t.length)), n=Math.floor(typed*(maxLen+lines.length+1));
-  lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1-th-7-(last-j)*11-(Math.floor(last/2)-Math.floor(j/2))*5)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="9">${l.t.slice(0,m)}</text>`;});
-  if(cp>0.8){const w=name.length*7.2+16; o+=`<rect data-k="${key}" x="${f(dir<0?tx-6:tx-w+6)}" y="${f(y1+14)}" width="${f(w)}" height="20" fill="transparent" pointer-events="all"/>`;} // tap the name to go there
+  lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1-th-7*T-((last-j)*11+(Math.floor(last/2)-Math.floor(j/2))*5)*T)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="${f(9*T)}">${l.t.slice(0,m)}</text>`;});
+  if(cp>0.8){const w=name.length*7.2*T+16; o+=`<rect data-k="${key}" x="${f(dir<0?tx-6:tx-w+6)}" y="${f(y1+14*T)}" width="${f(w)}" height="${f(20*T)}" fill="transparent" pointer-events="all"/>`;} // tap the name to go there
   return o+'</g>';
 }
 function nearestSpec(i,rts,SETD){ // the nearest of all the targets in the table (shown or not) by real distance (round trip time) to the selected one
@@ -634,22 +707,24 @@ function nearestSpec(i,rts,SETD){ // the nearest of all the targets in the table
 // Layout of the two call-outs: both as wide as the wider needs; on the same side they share the leader length (so their lines end together);
 // and if they would overlap they are pushed apart, up and down, by a vertical run in each leader
 function coPlan(x,y,r,name,stats,nr,kind){
-  const d=0.7071*(r+3), th=6, gap=8, nM=2*stats.length, nN=nr?2*nr.stats.length:0;
-  const wM=Math.max(60,name.length*10.7,(kind||'').length*4.6,...stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14;
-  const wN=nr?Math.max(nr.head.length*5,nr.name.length*7.2,...nr.stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14:0;
-  const W=Math.max(wM,wN), mg=10*340*UK/Math.max(200,$('map').clientWidth||362), RL=x*UK-mg-d-W, RR=(340-x)*UK-mg-d-W, roomYm=y*UK-mg-d-38, roomYn=(340-y)*UK-mg-d-54; // mg: the same 10 px margin as the notes in the diagram's corners // keeps clear of the angle read-out in the corner
-  let dm=RL>=0||RL>=RR?-1:1, rxm=dm<0?RL:RR;
+  const T=TS, R=r+3, d=0.7071*R, th=6, gap=8, nM=2*stats.length, nN=nr?2*nr.stats.length:0;
+  const wM=Math.max(60*T,(name.length*10.7+0)*T,(kind||'').length*4.6*T,...stats.flatMap(([a,b])=>[a.length*4.8*T,b.length*4.8*T]))+14;
+  const wN=nr?Math.max(nr.head.length*5*T,nr.name.length*7.2*T,...nr.stats.flatMap(([a,b])=>[a.length*4.8*T,b.length*4.8*T]))+14:0;
+  const W=Math.max(wM,wN), mg=10*340*UK/Math.max(200,$('map').clientWidth||362), RL=x*UK-mg-d-W, RR=(340-x)*UK-mg-d-W; // mg: the same 10 px margin as the notes in the diagram's corners
+  // where a leader leaves the body's edge: normally at 45 degrees; when the text would not fit on its side (a big body at large text size) it leaves from further round the edge, towards the top (or bottom), so the text overlaps the body and stays in view
+  const lead=room=>{ const ox=room>=0?d:Math.max(0,d+room); return {ox,oy:Math.sqrt(Math.max(0,R*R-ox*ox)),room:Math.max(0,room+(d-ox))}; };
+  let dm=-1, lm=lead(RL), xm=lm.ox, ym=lm.oy, rxm=lm.room, roomYm=y*UK-mg-ym-38*T; // 38*T: keeps the heading clear of the top
   let Lm=Math.max(6,Math.min(30,rxm,roomYm)), sm=0;
-  if(!nr)return {W,dm,Lm,sm};
-  let dn=RR>=0||RR>=RL?1:-1, rxn=dn>0?RR:RL;
+  if(!nr)return {W,dm,Lm,sm,xm,ym};
+  let dn=1, ln=lead(RR), xn=ln.ox, yn=ln.oy, rxn=ln.room, roomYn=(340-y)*UK-mg-yn-54*T; // 54*T: keeps clear of the angle read-out in the corner
   let Ln=Math.max(6,Math.min(30,rxn,roomYn)), sn=0;
   if(dm===dn){
     Lm=Ln=Math.min(Lm,Ln);
-    const downM=th+13+Math.floor((nM-1)/2)*5+(nM-1)*11+3, upN=th+7+(nN-1)*11+Math.floor((nN-1)/2)*5+8;
+    const downM=th+(13+Math.floor((nM-1)/2)*5+(nM-1)*11)*T+3, upN=th+7*T+((nN-1)*11+Math.floor((nN-1)/2)*5)*T+8;
     const need=gap-((Ln-upN)-(downM-Lm)), cm=Math.max(0,roomYm-Lm), cn=Math.max(0,roomYn-Ln);
     if(need>0){sn=Math.min(cn,need/2); sm=Math.min(cm,need-sn); sn=Math.min(cn,need-sm);}
   }
-  return {W,dm,Lm,sm,dn,Ln,sn};
+  return {W,dm,Lm,sm,xm,ym,dn,Ln,sn,xn,yn};
 }
 function coBoth(i,rts,SETD){ // the body's call-out and, for the selected body, the nearest-target one beside it
   const nr=i.me?nearestSpec(i,rts,SETD):null, pl=coPlan(+i.x,+i.y,i.r,i.k.toUpperCase(),statsFor(i.k),nr,kindOf(i.k));
@@ -673,7 +748,7 @@ let autoPending=false, solCap=Infinity, zGid=0, zStop=-1;
 const SUN_AU=695700/149597870.7; // the sun's radius in AU
 // TRUE scale sun: its real size (down to a tiny minimum) with a soft glow so it can still be found
 const sunTrue=(x,y,r)=>{const c=Math.max(0.2/UK,r), gr=c+Math.max(8/UK,0.3*c), ko=(c/(c+Math.max(8/UK,0.3*c))).toFixed(4), k=Math.max(0,Math.min(1,(r*UK-0.2)/0.8)), mix=(a,b)=>Math.round(a+(b-a)*k), disc=`rgb(${mix(255,255)},${mix(255,179)},${mix(255,71)})`; // disc fades from white (0.2 px) to the sun's yellow (1 px)
-   return `<defs><radialGradient id="sunGl"><stop offset="0" stop-color="#ffb347" stop-opacity=".4"/><stop offset="${ko}" stop-color="#ffb347" stop-opacity=".4"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="sunWh"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${+gr.toFixed(2)}" fill="url(#sunGl)" pointer-events="none"/>${k<1?`<circle cx="${x}" cy="${y}" r="${+(1.8/UK).toFixed(2)}" fill="url(#sunWh)" pointer-events="none" opacity="${(1-k).toFixed(2)}"/>`:''}<circle cx="${x}" cy="${y}" r="${+c.toFixed(2)}" fill="${disc}" pointer-events="none"/>`;}; // the white pinprick: a sub-pixel disc is mostly blended with what is behind it, so it gets a tight white point of light on top of the yellow glow
+   return `<defs><radialGradient id="sunGl"><stop offset="0" stop-color="${SOLC.col}" stop-opacity=".4"/><stop offset="${ko}" stop-color="${SOLC.col}" stop-opacity=".4"/><stop offset="1" stop-color="${SOLC.col}" stop-opacity="0"/></radialGradient><radialGradient id="sunWh"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${+gr.toFixed(2)}" fill="url(#sunGl)" pointer-events="none"/>${k<1?`<circle cx="${x}" cy="${y}" r="${+(1.8/UK).toFixed(2)}" fill="url(#sunWh)" pointer-events="none" opacity="${(1-k).toFixed(2)}"/>`:''}<circle cx="${x}" cy="${y}" r="${+c.toFixed(2)}" fill="${disc}" pointer-events="none"/>`;}; // the white pinprick: a sub-pixel disc is mostly blended with what is behind it, so it gets a tight white point of light on top of the yellow glow
 let savedSolar=null, ZM=1, PIV=[0,0,0], zoom=1, lastSo=null, focus=null, XT=null, CAP=null; // XT: running view-to-view transition; CAP: while set, draw() hands its pictures back instead of showing them
 const relS=dep=>lens3d?1/Math.max(0.12,1-ZM*dep/PERSP):1;
 const pjz=(X,Y,Z,sp,cp,zm,piv)=>{X-=piv[0];Y-=piv[1];Z-=piv[2];const dep=-Y*cp+Z*sp, cr=Math.cos(rad(roll)), sr=Math.sin(rad(roll)), upv=Y*sp+Z*cp, X2=X*cr-upv*sr, U2=X*sr+upv*cr, rel=lens3d?1/(1-zm*dep/PERSP):1, ok=!lens3d||(1-zm*dep/PERSP)>=0.12, s=zm*(ok?rel:1/0.12);
@@ -832,23 +907,23 @@ function draw(P,rts,so0){
   // the reference plane (ecliptic, or the planet's equator in local views) as a faint dashed disc: a full circle seen from above, squashing to a horizontal line when edge-on
   // drawn like an orbit: a polyline of points in the plane, turned by az and projected, so its dashes turn with the diagram
   const RD=169, discPts=toV=>{const pts=[];for(let n=0;n<=90;n++){const t=rad(n*4);let [x,y,z]=toV(Math.cos(t),Math.sin(t));[x,y]=azRot(x,y,az);const q=pj(RD*x,RD*y,RD*z,sp,cp);pts.push([cx+q[0],cy+q[1],q[2],q[3]]);}return pts;};
-  if(!REP)s+=strokeEls(discPts((c,t)=>[c,t,0]),'fill="none" stroke="#1b6b80" stroke-opacity="0.35" stroke-dasharray="3 5"');
+  if(!REP)s+=strokeEls(discPts((c,t)=>[c,t,0]),`fill="none" stroke="${TH.line}" stroke-opacity="0.35" stroke-dasharray="3 5"`);
   if(jov&&!REP){ // local views also show the ecliptic disc (the plane of the solar view): a sun arrow and SOL label lie flat in that plane, and an ECLIPTIC label appears when it is seen edge-on
     const fq=frame(sys), th1=P[sys], hl=Math.hypot(th1.x,th1.y)||1, ux=-th1.x/hl, uy=-th1.y/hl;
     const proj=(ex,ey,ez)=>{const V=toPl(fq,[ex,ey,ez||0]), [x,y]=azRot(V[0],V[1],az); return [x,y,V[2]];}; // ecliptic vector -> turned planet-frame vector
     const scr=V=>[V[0],-(V[1]*sp+V[2]*cp)], dep=V=>-V[1]*cp+V[2]*sp; // on-screen direction (y down); how far towards the camera
     const su=scr(proj(ux,uy)), sw=scr(proj(-uy,ux)), dsun=dep(proj(ux,uy)), nE=proj(0,0,1), edge=Math.min(1,Math.abs(dep(nE))/0.3); // edge: 0 when seen edge-on, 1 face-on
-    s+=strokeEls(discPts((c,t)=>toPl(fq,[c,t,0])),'fill="none" stroke="#ffb347" stroke-opacity="0.3" stroke-dasharray="3 5"');
+    s+=strokeEls(discPts((c,t)=>toPl(fq,[c,t,0])),`fill="none" stroke="${TH.amber}" stroke-opacity="0.3" stroke-dasharray="3 5"`);
       const P3=(r,h)=>{const V=proj(ux*r-uy*h,uy*r+ux*h,0);return pj(V[0],V[1],V[2],sp,cp);}; // point r px towards the sun and h px along the rim, in the ecliptic
     if(edge>0.02){
       const R0=P3(RD,0), Ru=P3(RD+8,0), Rw=P3(RD,8);
       if(R0[3]&&Ru[3]&&Rw[3]){
         const au=[(Ru[0]-R0[0])/8/ZM,(Ru[1]-R0[1])/8/ZM], aw=[(Rw[0]-R0[0])/8/ZM,(Rw[1]-R0[1])/8/ZM]; // screen px per px along / across the rim, at marker scale
         const k=lens3d?1:Math.max(0.8,Math.min(1.2,1+0.2*dsun)), rb=2, len=7*k, hw=3.5*k, pp=(r,h)=>(cx+R0[0]+au[0]*r+aw[0]*h).toFixed(1)+' '+(cy+R0[1]+au[1]*r+aw[1]*h).toFixed(1);
-        s+=`<path d="M${pp(rb,hw)}L${pp(rb+len,0)}L${pp(rb,-hw)}Z" fill="#ffb347" fill-opacity="${(0.6*edge).toFixed(2)}"/>`;
+        s+=`<path d="M${pp(rb,hw)}L${pp(rb+len,0)}L${pp(rb,-hw)}Z" fill="${TH.amber}" fill-opacity="${(0.6*edge).toFixed(2)}"/>`;
         let a=aw[0],b=aw[1],c=-au[0],d=-au[1]; // text axes: along the rim, with 'up' towards the sun
         if(a*d-b*c<0){a=-a;b=-b;} if(a<0){a=-a;b=-b;c=-c;d=-d;} // never mirrored, always reads left to right
-        s+=`<text transform="matrix(${a.toFixed(3)} ${b.toFixed(3)} ${c.toFixed(3)} ${d.toFixed(3)} ${(cx+R0[0]-12*au[0]).toFixed(1)} ${(cy+R0[1]-12*au[1]).toFixed(1)})" y="${(3/UK).toFixed(2)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="${(8/UK).toFixed(2)}" fill="#ffb347" opacity="${(0.8*edge).toFixed(2)}">SOL</text>`;
+        s+=`<text transform="matrix(${a.toFixed(3)} ${b.toFixed(3)} ${c.toFixed(3)} ${d.toFixed(3)} ${(cx+R0[0]-12*au[0]).toFixed(1)} ${(cy+R0[1]-12*au[1]).toFixed(1)})" y="${(3/UK).toFixed(2)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="${(8*TS/UK).toFixed(2)}" fill="${TH.amber}" opacity="${(0.8*edge).toFixed(2)}">SOL</text>`;
       }
     }
     if(edge<0.98){ // the ecliptic seen (nearly) edge-on: its line direction on screen is the plane's normal crossed with the view direction
@@ -856,12 +931,12 @@ function draw(P,rts,so0){
       const [cr,sr]=ROLLR(); let lr=lx*cr+ly*sr, mr=-lx*sr+ly*cr; // the same direction once the picture is rolled
       if(lr<0){lx=-lx;ly=-ly;lr=-lr;mr=-mr;}
       const Lq=pj(-RD*lx,RD*ly*sp,RD*ly*cp,sp,cp); // left end of the line, in 3D
-      if(Lq[3])s+=`<text transform="translate(${(cx+Lq[0]+8*lr).toFixed(1)} ${(cy+Lq[1]+8*mr).toFixed(1)}) rotate(${(Math.atan2(mr,lr)*180/Math.PI).toFixed(1)})" dy="${(-4/UK).toFixed(2)}" font-family="Share Tech Mono,monospace" font-size="${(8/UK).toFixed(2)}" fill="#ffb347" opacity="${(0.8*(1-edge)).toFixed(2)}">ECLIPTIC</text>`;
+      if(Lq[3])s+=`<text transform="translate(${(cx+Lq[0]+8*lr).toFixed(1)} ${(cy+Lq[1]+8*mr).toFixed(1)}) rotate(${(Math.atan2(mr,lr)*180/Math.PI).toFixed(1)})" dy="${(-4/UK).toFixed(2)}" font-family="Share Tech Mono,monospace" font-size="${(8*TS/UK).toFixed(2)}" fill="${TH.amber}" opacity="${(0.8*(1-edge)).toFixed(2)}">ECLIPTIC</text>`;
     }
   }
   if(!REP&&Math.abs(sp)<0.3){ // the plane's label rides on the right-hand end of its (nearly edge-on) line, so it follows the disc through zoom, pan and roll
     const Rq=pj(RD,0,0,sp,cp), [cr,sr]=ROLLR();
-    if(Rq[3])s+=`<text transform="translate(${(cx+Rq[0]-7*cr).toFixed(1)} ${(cy+Rq[1]+7*sr).toFixed(1)}) rotate(${(-roll).toFixed(1)})" y="${(-4/UK).toFixed(2)}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="${(8/UK).toFixed(2)}" fill="#5f8794" opacity="${(0.8*(1-Math.abs(sp)/0.3)).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`;
+    if(Rq[3])s+=`<text transform="translate(${(cx+Rq[0]-7*cr).toFixed(1)} ${(cy+Rq[1]+7*sr).toFixed(1)}) rotate(${(-roll).toFixed(1)})" y="${(-4/UK).toFixed(2)}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="${(8*TS/UK).toFixed(2)}" fill="${TH.dim}" opacity="${(0.8*(1-Math.abs(sp)/0.3)).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`;
   }
   if(REP){ /* no planet orbit or sun in the stripped-down picture */ } else if(jov&&lens3d){ // 3D: the planet's real orbit round the sun, drawn solid like any other orbit but at a vastly different scale, under a camera as close as at 2000% zoom, so it
     // reads as a huge orbit that curves away into the distance; the sun is shown with it, other bodies are not
@@ -884,14 +959,14 @@ function draw(P,rts,so0){
     for(let n=-100;n<=100;n++){const t=n/100, o=mp(at(rad(nuP+180*t*t*t))); pts.push(fpj([o[0]-O0[0]+co[0],o[1]-O0[1]+co[1],o[2]-O0[2]+co[2]]));}
     if(CAP){const fp=fpj(co); CAP.farPl=[fp[0],fp[1]];}
     if(CAP){CAP.zff=ZF/(CAP.fz||1); CAP.ko=K*Math.hypot(O0[0],O0[1],O0[2]); } // the transition needs the orbit's final magnification and its size at unit magnification
-    sF+=strokeEls(pts,`fill="none" stroke="${origin===sys?SET[sys].col:'#1b6b80'}" stroke-opacity=".5"`);
+    sF+=strokeEls(pts,`fill="none" stroke="${origin===sys?SET[sys].col:TH.line}" stroke-opacity=".5"`);
     const sq=fpj([-O0[0]+co[0],-O0[1]+co[1],-O0[2]+co[2]]); if(CAP)CAP.sq=sq[3]?[sq[0],sq[1]]:null;
     if(sq[3]){const sr=Math.max(0.3,Math.min(3,sq[2])), sunR=lin?SUN_AU*K*ZF*sq[2]:7*sr/UK; // TRUE scale: the sun's real size at the far orbit's magnification
       sF+=sunTrue(sq[0].toFixed(1),sq[1].toFixed(1),sunR);}
   } else if(jov){ // 2D: the planet's own path round the sun, a solid straight line through the planet along its direction of travel, 4 disc radii each way
     const th0=rad(P[sys].th), V0=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), [Vx,Vy]=azRot(V0[0],V0[1],az), L=4*169, // 169 = the discs' radius
           a1=pj(-L*Vx,-L*Vy,-L*V0[2],sp,cp), a2=pj(L*Vx,L*Vy,L*V0[2],sp,cp);
-    const gid='ol'+(CAP?'c':'n'), gc=`${origin===sys?SET[sys].col:'#1b6b80'}`; // full strength within one disc radius of the planet, fading to nothing at the ends
+    const gid='ol'+(CAP?'c':'n'), gc=`${origin===sys?SET[sys].col:TH.line}`; // full strength within one disc radius of the planet, fading to nothing at the ends
     sF+=`<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${(cx+a1[0]).toFixed(1)}" y1="${(cy+a1[1]).toFixed(1)}" x2="${(cx+a2[0]).toFixed(1)}" y2="${(cy+a2[1]).toFixed(1)}"><stop offset="0" stop-color="${gc}" stop-opacity="0"/><stop offset="0.375" stop-color="${gc}" stop-opacity=".5"/><stop offset="0.625" stop-color="${gc}" stop-opacity=".5"/><stop offset="1" stop-color="${gc}" stop-opacity="0"/></linearGradient></defs>`+
       `<line x1="${(cx+a1[0]).toFixed(1)}" y1="${(cy+a1[1]).toFixed(1)}" x2="${(cx+a2[0]).toFixed(1)}" y2="${(cy+a2[1]).toFixed(1)}" stroke="url(#${gid})"/>`;
   }
@@ -905,8 +980,8 @@ function draw(P,rts,so0){
   // the selected body's orbit dropped onto the reference plane (ecliptic, or the planet's equator in local views): the path traced by the feet of its drop lines.
   // It matches the orbit itself when looking straight down or up (constant opacity)
   if(!REP&&SETD[origin]&&SETD[origin].r)s+=strokeEls(orbitPts(SETD[origin],lin?sc:0,cx,cy,sp,cp,SETD[origin].vr,jov?frame(sys):null,az,true,selPos),`fill="none" stroke="${SETD[origin].col}" stroke-opacity="${(0.5*al(origin)).toFixed(2)}" stroke-dasharray="2 4"`);
-  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:(k===hostK?hostPos:null)),`fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"`);
-  else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:'#1b6b80'}" stroke-opacity=".5" opacity="${al(k)}"/>`;
+  if(lin||!staticTop)for(const k of lastSel(orbitersD))s+=strokeEls(orbitPts(SETD[k],lin?sc:0,cx,cy,sp,cp,SETD[k].vr,jov?frame(sys):null,az,false,k===origin?selPos:(k===hostK?hostPos:null)),`fill="none" stroke="${k===origin?SETD[k].col:TH.line}" stroke-opacity=".5" opacity="${al(k)}"`);
+  else for(const k of lastSel(Object.keys(SETD)))if(SETD[k].vr>0)s+=`<circle cx="${cx}" cy="${cy}" r="${SETD[k].vr}" fill="none" stroke="${k===origin?SETD[k].col:TH.line}" stroke-opacity=".5" opacity="${al(k)}"/>`;
   // Depth order: each body's foot line, dot and disc (and the sun's) are one layer, drawn far to near so a nearer disc covers what is behind it; cursors, outlines, call-outs and labels are always drawn on top, after all of these (flushLay)
   let back=''; const LY={}, layPos=s.length, depOf=k=>{const [X,Y,Z]=k==='sol'?[0,0,0]:pos3(k); return -(Y-PIV[1])*cp+(Z-PIV[2])*sp;}, ly=k=>LY[k]||(LY[k]={dep:depOf(k),svg:''});
   const flushLay=()=>{s=s.slice(0,layPos)+back+Object.values(LY).sort((a,b)=>a.dep-b.dep).map(o=>o.svg).join('')+s.slice(layPos);};
@@ -975,14 +1050,14 @@ function draw(P,rts,so0){
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
     const [x,y,dz,ps,fx,fy,ok]=pt(k), me=k===so&&!nestPos;
-    return {k,x,y,dz,s:ps,ls:me?1:Math.max(0.55,Math.min(3,ps)),ok,fx,fy,me,c:me&&moonSel?MOONS[origin].col:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:(k==='sol'||discs[k])?Math.max((me?12:8)*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
+    return {k,x,y,dz,s:ps,ls:(me?1:Math.max(0.55,Math.min(3,ps)))*TS,ok,fx,fy,me,c:me&&moonSel?MOONS[origin].col:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:(k==='sol'||discs[k])?Math.max((me?12:8)*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
       lab:lblMode===2?'':me?origin.toUpperCase():k.toUpperCase()+(rts[k]!==undefined&&lblMode===0?' '+fmtT(rts[k]):'')};
   }).filter(i=>i.ok&&(i.me||(i.x>-15&&i.x<355&&i.y>-15&&i.y<355))); // bodies flying off the edge mid-transition are not labelled
   if(nestPos){ // the moon system is showing: the cursor and label move from the planet's spot onto the moon (cross-fading), and the planet gets its own ring and label back once the two are apart on screen
     const [px,py,dz,ps]=pt(so), pi=items.find(q=>q.k===so), sep=Math.hypot(nestPos.x-px,nestPos.y-py), lc=MOONS[origin].col, nm=lblMode===2?'':origin.toUpperCase();
     if(pi){pi.ro=nestPos.op; pi.lo=Math.max(0,Math.min(1,(sep-18)/24));}
-    if(nestPos.op<1)items.push({k:so,x:px,y:py,dz,s:ps,ls:1,ok:true,fx:px,fy:py,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*(1-nestPos.op),lab:nm,lo:1-nestPos.op});
-    items.push({k:origin,x:nestPos.x.toFixed(1),y:nestPos.y.toFixed(1),dz,s:ps,ls:1,ok:true,fx:nestPos.x,fy:nestPos.y,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*nestPos.op,lab:nm});
+    if(nestPos.op<1)items.push({k:so,x:px,y:py,dz,s:ps,ls:TS,ok:true,fx:px,fy:py,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*(1-nestPos.op),lab:nm,lo:1-nestPos.op});
+    items.push({k:origin,x:nestPos.x.toFixed(1),y:nestPos.y.toFixed(1),dz,s:ps,ls:TS,ok:true,fx:nestPos.x,fy:nestPos.y,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*nestPos.op,lab:nm});
   }
   if(!REP&&!CAP)DH=items.filter(i=>i.disc>0).map(i=>({k:i.k,x:+i.x,y:+i.y,r:i.disc})); // where the drawn discs are, so a tap anywhere on one counts as a tap on that body
   if(REP){ // stripped-down local system: just a small dot per moon (the radius is filled in by the solar view, which shrinks this picture)
@@ -1336,17 +1411,17 @@ let suppressUntil=0;
   const endAll=e=>{ptrs.delete(e.pointerId);if(pinch&&ptrs.size<2)endPinch(e.type==='pointerup');end(e);};
   window.addEventListener('pointerup',endAll,true); window.addEventListener('pointercancel',endAll,true); // on window: the redraw replaces the touched element, which can swallow the end event
 }
-$('lens').onclick=()=>{lens3d=!lens3d;$('lens').textContent='LENS: '+(lens3d?'3D':'2D');tick();};
-$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';$('sc').textContent='SCALE: '+({even:'EQUAL',log:'LOG',linear:'TRUE'})[scaleMode];tick();};
+$('lens').onclick=()=>{lens3d=!lens3d;savePref('lens3d',lens3d?1:0);$('lens').textContent='LENS: '+(lens3d?'3D':'2D');tick();};
+$('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linear':'even';savePref('scale',scaleMode);$('sc').textContent='SCALE: '+({even:'EQUAL',log:'LOG',linear:'TRUE'})[scaleMode];tick();};
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
   if(!k||k==='_h'||r.dataset.leaving)return;
   keepFull(k);startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
 };
-const tick=()=>compute(fixed||new Date());
+const tick=()=>{if(!fixed&&document.activeElement!==$('dt'))$('dt').value=new Date().toISOString().slice(0,16); compute(fixed||new Date());}; // in live mode the date box shows the live time (unless it is being edited)
 const LV=[$('live'),$('live2')], setLiveOn=on=>LV.forEach(b=>b.classList.toggle('on',on));
-LV.forEach(b=>b.onclick=()=>{stopPlay();$('exp').textContent='';$('dt').value='';fixed=null;setLiveOn(true);tick();});
-$('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);$('ecc').textContent='ECC CORRECTION: '+(useEcc?'ON':'OFF');tick();};
+LV.forEach(b=>b.onclick=()=>{stopPlay();$('exp').textContent='';fixed=null;setLiveOn(true);tick();});
+$('ecc').onclick=()=>{useEcc=!useEcc;$('ecc').classList.toggle('on',useEcc);tick();};
 function setFixed(d){fixed=d;setLiveOn(false);tick();}
 $('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(new Date(e.target.value+':00Z'));};
 function addMonths(d,n){
@@ -1364,14 +1439,14 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';$('dt').value=b.dataset.d;$('exp').textContent='Real: '+b.dataset.x;setFixed(new Date(b.dataset.d+':00Z'));});
 // Play / pause: the date advances at a chosen speed (simulated time per real second), updated every animation frame that is due
-const DURS=[['2h/s',2*3600e3],['8h/s',8*3600e3],['1d/s',86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3]];
+const DURS=[['x10',10e3],['x30',30e3],['x100',100e3],['5m/s',300e3],['15m/s',900e3],['1h/s',3600e3],['3h/s',3*3600e3],['12h/s',12*3600e3],['2d/s',2*86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3],['3mo/s',7889400e3],['1y/s',31557600e3]]; // play speeds: label and simulated milliseconds per real second; each step is about x3
 // Update rate: AUTO adapts to how long updates take on this device; the others are fixed minimum intervals (ms)
 const RATES=[['AUTO',0],['1 S',1000],['0.5 S',500],['0.2 S',200],['30 Hz',33],['60 Hz',16]];
 const ICON_PLAY='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
 const ICON_PAUSE='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg>';
-let hzNow=0, durIdx=0, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
+let hzNow=0, durIdx=6, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
 const PP=[$('pp'),$('pp2')], PD=[$('pd'),$('pd2')]; // the page has two sets of play controls (time control section and schematic heading), kept in step
-PP.forEach(b=>b.innerHTML=ICON_PLAY); PD.forEach(b=>b.textContent=DURS[0][0]);
+PP.forEach(b=>b.innerHTML=ICON_PLAY);
 function playLoop(ts){
   if(!playing)return;
   playRaf=requestAnimationFrame(playLoop);
@@ -1392,22 +1467,42 @@ function playLoop(ts){
 }
 function stopPlay(){
   const was=playing; playing=false; cancelAnimationFrame(playRaf);
-  PP.forEach(b=>{b.innerHTML=ICON_PLAY;b.classList.remove('on');}); PD.forEach(b=>b.style.display='none');
+  PP.forEach(b=>{b.innerHTML=ICON_PLAY;b.classList.remove('on');}); fitHctl(); 
   if(was)tick(); // bring the tables fully up to date
 }
 function startPlay(){
   if(!fixed){const n=new Date();$('dt').value=n.toISOString().slice(0,16);setFixed(n);}
   $('exp').textContent='';
-  PP.forEach(b=>{b.innerHTML=ICON_PAUSE;b.classList.add('on');}); PD.forEach(b=>b.style.display='');
-  playing=true; hzNow=0; lastUpd=performance.now(); lastFull=0; prevTs=0; updated=false; slow=1;
+  PP.forEach(b=>{b.innerHTML=ICON_PAUSE;b.classList.add('on');});
+  playing=true; fitHctl(); hzNow=0; lastUpd=performance.now(); lastFull=0; prevTs=0; updated=false; slow=1;
   playRaf=requestAnimationFrame(playLoop);
   tick(); // show SIM straight away
 }
 PP.forEach(b=>b.onclick=()=>playing?stopPlay():startPlay());
-PD.forEach(b=>b.onclick=()=>{durIdx=(durIdx+1)%DURS.length;PD.forEach(x=>x.textContent=DURS[durIdx][0]);});
-$('ln').onclick=()=>{showLines=!showLines;$('ln').classList.toggle('on',showLines);$('ln').textContent='SCHEMATIC LINES: '+(showLines?'ON':'OFF');tick();};
-$('lb').onclick=()=>{lblMode=(lblMode+1)%3;$('lb').textContent='SCHEMATIC LABELS: '+['NAME & TIME','NAME ONLY','NONE'][lblMode];$('lb').classList.toggle('on',lblMode!==2);tick();};
-$('inf').onclick=()=>{const off=document.body.classList.toggle('noinfo');$('inf').classList.toggle('on',!off);$('inf').textContent='INFO TEXT: '+(off?'OFF':'ON');}; // hides the notes under the tables and presets
+const PM=[$('pm'),$('pm2')], PU=[$('pu'),$('pu2')];
+function setSpeed(i){durIdx=Math.max(0,Math.min(DURS.length-1,i)); PD.forEach(x=>x.textContent=DURS[durIdx][0]); PM.forEach(b=>b.disabled=durIdx===0); PU.forEach(b=>b.disabled=durIdx===DURS.length-1); fitHctl();}
+PD.forEach(b=>b.onclick=()=>setSpeed(durIdx+1<DURS.length?durIdx+1:0)); // tapping the speed steps up, and back to the slowest after the fastest
+PM.forEach(b=>b.onclick=()=>setSpeed(durIdx-1)); PU.forEach(b=>b.onclick=()=>setSpeed(durIdx+1));
+// the heading bar shows as much of the speed control as fits beside the title: - speed +, else the speed alone, else only the play button
+function fitHctl(){ /* the speed controls only show in the heading bar while playing */
+  const h=$('hctl'), t=$('schTitle'), hd=$('schHead'); if(!h||!t||!hd)return;
+  const room=(h.offsetParent||hd).clientWidth-(t.offsetLeft+t.offsetWidth)-14; // the buttons sit against the panel's right edge
+  for(const c of playing?['','hc1','hc2']:['hc2']){h.className='hctl '+c; if(h.offsetWidth<=room||c==='hc2')break;}
+}
+if(window.ResizeObserver)new ResizeObserver(fitHctl).observe($('schHead'));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHctl);
+setSpeed(durIdx);
+$('ln').onclick=()=>{showLines=!showLines;savePref('lines',showLines?1:0);$('ln').classList.toggle('on',showLines);tick();};
+const setThemeLabels=()=>{$('thm').textContent='COLOUR THEME: '+THEME_NAMES[THI]; $('thm').classList.toggle('on',THI>0); $('bcl').textContent='BODY COLOUR: '+BODY_COLOUR_MODES[BCI]; };
+const themeChanged=()=>{applyThemeUI(); applyBodyColours(); setThemeLabels(); document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;}); tick(); setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
+$('thm').onclick=()=>{THI=(THI+1)%THEME_NAMES.length; try{localStorage.setItem('commsDelayTheme',THI);}catch(e){} themeChanged();};
+$('bcl').onclick=()=>{BCI=(BCI+1)%BODY_COLOUR_MODES.length; try{localStorage.setItem('commsDelayBodyColour',BCI);}catch(e){} themeChanged();};
+setThemeLabels();
+$('tsz').onclick=()=>{TSI=(TSI+1)%TEXT_SIZES.length; applyTextSize(); requestAnimationFrame(fitHctl); $('tsz').textContent='TEXT SIZE: '+TEXT_SIZES[TSI].name; try{localStorage.setItem('commsDelayTextSize',TSI);}catch(e){}
+  document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;b.style.fontSize='';b.style.minWidth='';}); tick(); setTimeout(()=>{window.dispatchEvent(new Event('resize'));},60);};
+$('tsz').textContent='TEXT SIZE: '+TEXT_SIZES[TSI].name;
+$('lb').onclick=()=>{lblMode=(lblMode+1)%3;savePref('labels',lblMode);$('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode];$('lb').classList.toggle('on',lblMode!==2);tick();};
+$('inf').onclick=()=>{const off=document.body.classList.toggle('noinfo');savePref('info',off?0:1);$('inf').classList.toggle('on',!off);}; // hides the notes under the tables and presets
 $('rt').onclick=()=>{rateIdx=(rateIdx+1)%RATES.length;$('rt').textContent='UPDATE RATE: '+RATES[rateIdx][0];$('rt').classList.toggle('on',rateIdx===0);};
 
 // Fullscreen toggle (hidden where the browser doesn't support it, e.g. iPhone Safari)
@@ -1418,9 +1513,9 @@ const inFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 if(!reqFS)fsBtn.style.display='none';
 fsBtn.onclick=async()=>{
   try{ if(inFS())await exitFS.call(document); else await reqFS.call(fsEl); }
-  catch(e){fsBtn.textContent='FULLSCREEN: BLOCKED';setTimeout(fsSync,2500);}
+  catch(e){fsBtn.textContent='FULLSCREEN BLOCKED';setTimeout(fsSync,2500);}
 };
-const fsSync=()=>{fsBtn.textContent='FULLSCREEN: '+(inFS()?'ON':'OFF');fsBtn.classList.toggle('on',inFS());};
+const fsSync=()=>{fsBtn.textContent='FULLSCREEN';fsBtn.classList.toggle('on',inFS());};
 document.addEventListener('fullscreenchange',fsSync);
 document.addEventListener('webkitfullscreenchange',fsSync);
 
@@ -1438,8 +1533,9 @@ document.querySelectorAll('.spoiler').forEach(e=>{
 // Clicks inside the heading's button group never reach the heading. (The play button swaps its icon while handling the click, so by the time the
 // click bubbles up its target has been detached and can no longer be recognised as part of a button.)
 $('hctl').onclick=e=>e.stopPropagation();
+if(window.ResizeObserver)new ResizeObserver(()=>{$('live').closest('.ctl').style.setProperty('--bh',$('live').offsetHeight+'px');}).observe($('live')); // the time control row: every item at least as tall as the LIVE button
 // the schematic frame's notch follows the width of the buttons in it
-if(window.ResizeObserver)new ResizeObserver(()=>{const p=$('hctl').closest('.panel'); p.style.setProperty('--nw',($('hctl').offsetWidth+10+6)+'px');}).observe($('hctl'));
+if(window.ResizeObserver)new ResizeObserver(()=>{const p=$('hctl').closest('.panel'); p.style.setProperty('--nw',($('hctl').offsetWidth+0+6)+'px'); p.style.setProperty('--d',($('hctl').offsetHeight+4)+'px');}).observe($('hctl'));
 // Collapsible sections: wrap each panel's content so the heading can slide it open and shut
 document.querySelectorAll('.panel').forEach(p=>{
   const h=p.querySelector(':scope>h2'); if(!h)return;
@@ -1449,13 +1545,33 @@ document.querySelectorAll('.panel').forEach(p=>{
   body.appendChild(inner); p.appendChild(body);
   h.classList.add('fold'); h.onclick=e=>{if(e.target.closest&&e.target.closest('button'))return;p.classList.toggle('collapsed');};
 });
+// Remembered between visits: the schematic's display settings (scale, lens, comms lines, labels)
+{ const g=k=>{try{return localStorage.getItem('commsDelay.'+k);}catch(e){return null;}};
+  const sc=g('scale'); if(sc==='even'||sc==='log'||sc==='linear'){scaleMode=sc; $('sc').textContent='SCALE: '+({even:'EQUAL',log:'LOG',linear:'TRUE'})[scaleMode];}
+  if(g('lens3d')==='0'){lens3d=false; $('lens').textContent='LENS: 2D';}
+  if(g('lines')==='0'){showLines=false; $('ln').classList.remove('on');}
+  const lb=+g('labels'); if(g('labels')!==null&&lb>=0&&lb<3){lblMode=lb; $('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode]; $('lb').classList.toggle('on',lblMode!==2);}
+}
+{ const g=k=>{try{return localStorage.getItem('commsDelay.'+k);}catch(e){return null;}};
+  if(g('info')==='0'){document.body.classList.add('noinfo'); $('inf').classList.remove('on');}
+  // open/shut state of every section, and of the presets list, remembered by position
+  document.querySelectorAll('.panel').forEach((p,i)=>{ const v=g('sec'+i); if(v==='1')p.classList.add('collapsed'); else if(v==='0')p.classList.remove('collapsed');
+    const h=p.querySelector(':scope>h2.fold'); if(h){const o=h.onclick; h.onclick=e=>{o(e); if(!(e.target.closest&&e.target.closest('button')))savePref('sec'+i,p.classList.contains('collapsed')?1:0);};} });
+  const pr=$('presets'); if(pr){ if(g('presets')==='1')pr.open=true; else if(g('presets')==='0')pr.open=false; pr.addEventListener('toggle',()=>savePref('presets',pr.open?1:0)); }
+}
+// RESET ALL SETTINGS: forget everything remembered and reload, so every setting is back to its original default (asks for a second tap)
+{ const b=$('rst'); let t=0;
+  b.onclick=()=>{ if(!t){b.textContent='TAP AGAIN TO CONFIRM'; b.classList.add('on'); t=setTimeout(()=>{t=0;b.textContent='RESET ALL SETTINGS';b.classList.remove('on');},4000); return;}
+    try{Object.keys(localStorage).filter(k=>k.startsWith('commsDelay')).forEach(k=>localStorage.removeItem(k));}catch(e){}
+    location.reload(); };
+}
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
 
 // Turn any button text of the form 'LABEL: VALUE' into a small label on the outline plus the value (watches the buttons, so every place that sets their text keeps working)
 (()=>{
   const re=/^([A-Z][A-Z ]*): (.+)$/;
   // schematic buttons and body filters only (settings buttons have labels longer than their values)
-  const fit=b=>{ const sm=b.firstElementChild; if(sm)b.style.minWidth=Math.ceil(sm.getBoundingClientRect().width+12)+'px'; /* never narrower than its label */ const t=b.textContent; if(b._ft&&b._ft.t===t&&b._ft.w===b.clientWidth){b.style.fontSize=b._ft.f+'px';return;} b.style.fontSize=''; let f=12; if(b.clientWidth>0){ while(b.scrollWidth>b.clientWidth&&f>6.5){f-=.5;b.style.fontSize=f+'px';} b._ft={t,f,w:b.clientWidth}; } }; // long values shrink to fit their button
+  const fit=b=>{ const sm=b.firstElementChild; if(sm)b.style.minWidth=Math.ceil(sm.getBoundingClientRect().width+12)+'px'; /* never narrower than its label */ const t=b.textContent; if(b._ft&&b._ft.t===t&&b._ft.w===b.clientWidth){b.style.fontSize=b._ft.f+'px';return;} b.style.fontSize=''; let f=12*TS; if(b.clientWidth>0){ while(b.scrollWidth>b.clientWidth&&f>6.5*TS){f-=.5;b.style.fontSize=f+'px';} b._ft={t,f,w:b.clientWidth}; } }; // long values shrink to fit their button
   const fix=b=>{ if(b.tagName!=='BUTTON'||b.children.length||!b.matches('.ctl3 button,.ctl5 button,[data-g],#mb'))return; const m=re.exec(b.textContent); if(!m)return;
     b.classList.add('lv'); b.textContent=''; const l=document.createElement('small'); l.textContent=m[1]; b.append(l,m[2]); fit(b); };
   const all=()=>document.querySelectorAll('button').forEach(fix);
