@@ -117,12 +117,13 @@ button.lv>small{position:absolute;left:6px;top:-8px;font-size:9.5px;line-height:
 button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 .note{color:var(--dim);font-size:11px;line-height:1.4;margin-top:6px}
 /* wide screens: two columns (about 60/40); the sections are moved between the columns by script, phones keep the single column */
+@media (min-width:1000px){#hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px}#hd .sub{text-align:right}}
 @media (min-width:1000px){body{max-width:1240px}#cols{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}.col{min-width:0}}
 </style>
 </head>
 <body>
-<h1 id="ttl">Comms Delay</h1>
-<div class="sub" id="clock">—</div>
+<div id="hd"><h1 id="ttl">Comms Delay</h1>
+<div class="sub" id="clock">—</div></div>
 
 <div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pd2" style="display:none;font-size:11px"></button></span></span></h2>
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:12px;letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:11px;color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
@@ -576,7 +577,19 @@ function coUpdate(k,disc,now){
   c.cp=Math.max(0,Math.min(1,c.cp+(c.on?dt/CO_IN:-dt/CO_OUT)));
   return c;
 }
-function calloutSVG(x,y,r,col,name,stats,cp,pl){
+// what kind of object a body is, shown under its name in the call-out
+function kindOf(k){
+  if(k==='sol')return 'STAR';
+  if(k==='ceres'||k==='pluto')return 'DWARF PLANET';
+  if(k==='eros')return 'NEAR-EARTH ASTEROID';
+  if(['vesta','pallas','hygiea'].includes(k))return 'MAIN-BELT ASTEROID';
+  if(['mercury','venus','earth','mars'].includes(k))return 'ROCKY PLANET';
+  if(k==='jupiter'||k==='saturn')return 'GAS GIANT';
+  if(k==='uranus'||k==='neptune')return 'ICE GIANT';
+  if(MOONS[k])return 'MOON OF '+String(MOONS[k].p).toUpperCase();
+  return '';
+}
+function calloutSVG(x,y,r,col,name,stats,cp,pl,kind){
   if(cp<=0)return '';
   const f=n=>n.toFixed(2), ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cl=t=>Math.max(0,Math.min(1,t));
   const F='font-family="Share Tech Mono,monospace"';
@@ -587,7 +600,9 @@ function calloutSVG(x,y,r,col,name,stats,cp,pl){
   let o=`<g pointer-events="none"><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y0-L1)}L${f(x1)} ${f(y1)}L${f(x2)} ${f(y1)}"${ln<1?` pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${f(1-ln)}"`:''} fill="none" stroke="${col}" stroke-width="1.2"/>`;
   if(tb>0){const a=x2, b=x2-dir*tw*tb; o+=`<polygon points="${f(a)},${f(y1)} ${f(b)},${f(y1)} ${f(b+dir*th)},${f(y1+th)} ${f(a)},${f(y1+th)}" fill="${col}"/>`;} // the tab hangs under the end of the line: its inner end slopes at 45 degrees, like the tabs on the section headings
   const tx=x2, anc=dir<0?'start':'end', typed=cl((cp-0.4)/0.55), nn=Math.floor(name.length*cl((cp-0.4)/0.3)+0.001);
-  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1-5)}" fill="${col}" text-anchor="${anc}" ${F} font-size="20">${name.slice(0,nn)}</text>`;
+  const kh=kind?12:0, nk=Math.floor((kind||'').length*cl((cp-0.45)/0.3)+0.001);
+  if(nk>0)o+=`<text x="${f(tx)}" y="${f(y1-5)}" fill="${col}" fill-opacity=".6" text-anchor="${anc}" ${F} font-size="9">${kind.slice(0,nk)}</text>`;
+  if(nn>0)o+=`<text x="${f(tx)}" y="${f(y1-5-kh)}" fill="${col}" text-anchor="${anc}" ${F} font-size="20">${name.slice(0,nn)}</text>`;
   const maxLen=Math.max(0,...lines.map(l=>l.t.length)), n=Math.floor(typed*(maxLen+lines.length+1)); // every line types at once, each starting one character after the one above
   lines.forEach((l,j)=>{const m=Math.max(0,Math.min(l.t.length,n-j)); if(m>0)o+=`<text x="${f(tx)}" y="${f(y1+th+13+Math.floor(j/2)*5+j*11)}" fill="${col}" fill-opacity="${l.dim?.6:1}" text-anchor="${anc}" ${F} font-size="9">${l.t.slice(0,m)}</text>`;});
   return o+'</g>';
@@ -618,11 +633,11 @@ function nearestSpec(i,rts,SETD){ // the nearest of all the targets in the table
 }
 // Layout of the two call-outs: both as wide as the wider needs; on the same side they share the leader length (so their lines end together);
 // and if they would overlap they are pushed apart, up and down, by a vertical run in each leader
-function coPlan(x,y,r,name,stats,nr){
+function coPlan(x,y,r,name,stats,nr,kind){
   const d=0.7071*(r+3), th=6, gap=8, nM=2*stats.length, nN=nr?2*nr.stats.length:0;
-  const wM=Math.max(60,name.length*10.7,...stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14;
+  const wM=Math.max(60,name.length*10.7,(kind||'').length*4.6,...stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14;
   const wN=nr?Math.max(nr.head.length*5,nr.name.length*7.2,...nr.stats.flatMap(([a,b])=>[a.length*4.8,b.length*4.8]))+14:0;
-  const W=Math.max(wM,wN), mg=10*340*UK/Math.max(200,$('map').clientWidth||362), RL=x*UK-mg-d-W, RR=(340-x)*UK-mg-d-W, roomYm=y*UK-mg-d-26, roomYn=(340-y)*UK-mg-d-54; // mg: the same 10 px margin as the notes in the diagram's corners // keeps clear of the angle read-out in the corner
+  const W=Math.max(wM,wN), mg=10*340*UK/Math.max(200,$('map').clientWidth||362), RL=x*UK-mg-d-W, RR=(340-x)*UK-mg-d-W, roomYm=y*UK-mg-d-38, roomYn=(340-y)*UK-mg-d-54; // mg: the same 10 px margin as the notes in the diagram's corners // keeps clear of the angle read-out in the corner
   let dm=RL>=0||RL>=RR?-1:1, rxm=dm<0?RL:RR;
   let Lm=Math.max(6,Math.min(30,rxm,roomYm)), sm=0;
   if(!nr)return {W,dm,Lm,sm};
@@ -637,8 +652,8 @@ function coPlan(x,y,r,name,stats,nr){
   return {W,dm,Lm,sm,dn,Ln,sn};
 }
 function coBoth(i,rts,SETD){ // the body's call-out and, for the selected body, the nearest-target one beside it
-  const nr=i.me?nearestSpec(i,rts,SETD):null, pl=coPlan(+i.x,+i.y,i.r,i.k.toUpperCase(),statsFor(i.k),nr);
-  return calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co,pl)+(nr?nearestSVG(+i.x,+i.y,i.r,nr.col,nr.head,nr.name,nr.stats,i.co,nr.k,pl):'');
+  const nr=i.me?nearestSpec(i,rts,SETD):null, pl=coPlan(+i.x,+i.y,i.r,i.k.toUpperCase(),statsFor(i.k),nr,kindOf(i.k));
+  return calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co,pl,kindOf(i.k))+(nr?nearestSVG(+i.x,+i.y,i.r,nr.col,nr.head,nr.name,nr.stats,i.co,nr.k,pl):'');
 }
 function cursorSVG(x,y,r,c,p){
   if(p<=0)return '';
@@ -665,6 +680,12 @@ const pjz=(X,Y,Z,sp,cp,zm,piv)=>{X-=piv[0];Y-=piv[1];Z-=piv[2];const dep=-Y*cp+Z
   return [X2*s,-U2*s,s/zm,ok];};
 const pj=(X,Y,Z,sp,cp)=>pjz(X,Y,Z,sp,cp,ZM,PIV); // -> [screen right, screen down, relative scale, in front of the camera]
 const azRot=(x,y,a)=>{const c=Math.cos(rad(a)),s=Math.sin(rad(a));return [x*c-y*s,x*s+y*c];};
+// Switching bodies while the stats call-out is showing: carry on to the new body at full zoom (once any view change has finished), so its call-out is up too
+let fullWait=0;
+const keepFull=k=>{ if(k===origin||!((CO[origin]&&CO[origin].on&&CO[origin].cp>0)||(viewMode==='solar'&&moonMode!==2&&kids(origin).length&&isFinite(solCap)&&zoom>=solCap*0.9)))return; // (or zoomed right in on a planet whose moon system has taken over the view) clearTimeout(fullWait);
+  let entered=false; const go=()=>{ if(XT){fullWait=setTimeout(go,100);return;}
+    if(!entered&&viewMode==='solar'&&moonMode!==2&&kids(origin).length&&!MOONS[origin]){entered=true; $('vw').onclick(); fullWait=setTimeout(go,100); return;} // a body with moons showing: go into its local system first, then zoom there
+    fullWait=0; zoomTo(true); }; fullWait=setTimeout(go,650); };
 const startTween=()=>{ if(lastLayout)tween={from:lastLayout,t0:performance.now(),dur:480}; };
 // Radius body k would get if it were part of set S (so hidden/arriving bodies can slide in from, or out beyond, the edge)
 function extrapVr(S,k){
@@ -685,16 +706,30 @@ function orbitPts(b,sc,cx,cy,sp,cp,vr,fr,azd,flat,ctr){ // ctr: the body's own p
     let x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i)), y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i)), z=r*Math.sin(u)*Math.sin(i);
     if(fr&&b.ref==='ecl')[x,y,z]=toPl(fr,[x,y,z]); // local views use the planet's equatorial frame
     return [x,y,z];};
-  const put=nu=>{let [x,y,z]=at(nu); [x,y]=azRot(x,y,azd||0); const rr=Math.hypot(x,y,z)||1; if(flat)z=0; // EQUAL/LOG: each orbit becomes a true circle of radius vr in its own plane
-    const f=sc>0?sc:vr/rr, q=pj(f*x,f*y,f*z,sp,cp); pts.push([cx+q[0],cy+q[1],q[2],q[3]]);};
+  const ev=nu=>{let [x,y,z]=at(nu); [x,y]=azRot(x,y,azd||0); const rr=Math.hypot(x,y,z)||1; if(flat)z=0; // EQUAL/LOG: each orbit becomes a true circle of radius vr in its own plane
+    const f=sc>0?sc:vr/rr, q=pj(f*x,f*y,f*z,sp,cp); return [cx+q[0],cy+q[1],q[2],q[3]];};
+  // Base samples (every 5 degrees, or packed densely round the body for the selected one), then refined on screen: a stretch is split in two wherever the true curve strays from its chord
+  // by more than a quarter of a pixel, where it crosses behind the camera, or (3D) where the line's width would change visibly between its ends; stretches wholly off screen are left alone
+  let nus=[];
   if(ctr){ // find where the body is on its orbit, then pack the samples densely round it (spacing grows with the cube of the distance along the orbit)
     const dist=d=>{const o=at(rad(d));return Math.hypot(o[0]-ctr[0],o[1]-ctr[1],o[2]-ctr[2]);};
     let nuP=0, bd=1e9; for(let d=0;d<360;d+=2){const v=dist(d); if(v<bd){bd=v;nuP=d;}}
     for(let st=1;st>0.0005;st/=4){let best=nuP,bv=dist(nuP); for(let k=-4;k<=4;k++){const v=dist(nuP+k*st); if(v<bv){bv=v;best=nuP+k*st;}} nuP=best;}
-    for(let n=-100;n<=100;n++){const t=n/100; put(rad(nuP+180*t*t*t));}
-    return pts;
-  }
-  for(let n=0;n<=72;n++)put(rad(n*5));
+    for(let n=-40;n<=40;n++){const t=n/40; nus.push(rad(nuP+180*t*t*t));}
+  } else for(let n=0;n<=72;n++)nus.push(rad(n*5));
+  const LO=CLIP_LO, HI=CLIP_HI; let budget=1600;
+  const offs=(p,q,m)=>(p[3]&&q[3]&&m[3])&&((p[0]<LO&&q[0]<LO&&m[0]<LO)||(p[0]>HI&&q[0]>HI&&m[0]>HI)||(p[1]<LO&&q[1]<LO&&m[1]<LO)||(p[1]>HI&&q[1]>HI&&m[1]>HI));
+  const refine=(p,q,na,nb,d)=>{
+    if(d<22&&budget>0){
+      const nm=(na+nb)/2, m=ev(nm);
+      if(!(p[3]||q[3]||m[3])||offs(p,q,m)){ /* behind the camera, or off screen: leave it */ }
+      else if(p[3]!==q[3]||p[3]!==m[3]||Math.hypot(m[0]-(p[0]+q[0])/2,m[1]-(p[1]+q[1])/2)>0.25||(lens3d&&p[3]&&q[3]&&Math.abs(lineW(p[2])-lineW(q[2]))>0.05)){
+        budget--; refine(p,m,na,nm,d+1); pts.push(m); refine(m,q,nm,nb,d+1);
+      }
+    }
+  };
+  let prev=ev(nus[0]); pts.push(prev);
+  for(let n=1;n<nus.length;n++){const cur=ev(nus[n]); refine(prev,cur,nus[n-1],nus[n],0); pts.push(cur); prev=cur;}
   return pts;
 }
 // A projected outline as SVG. In 3D every stretch of it gets its own stroke width, thinner where it is further from the camera than the pivot plane (and thicker where nearer),
@@ -713,7 +748,7 @@ const isHuge=a=>a.some(q=>q[3]&&(Math.abs(q[0])>4000||Math.abs(q[1])>4000));
 function strokeEls(pts,attr){
   const dashed=attr.includes('stroke-dasharray');
   const pd=(a,closed)=>{
-    if(dashed&&isHuge(a)){ // clipped to the visible area
+    if(isHuge(a)){ // clipped to the visible area (float32 path coordinates lose pixels out at these sizes)
       let d='',lx=NaN,ly=NaN; const seg=(p,q)=>{const c=clipSeg(p[0],p[1],q[0],q[1]); if(!c)return; if(Math.abs(c[0]-lx)>0.05||Math.abs(c[1]-ly)>0.05)d+='M'+c[0].toFixed(1)+' '+c[1].toFixed(1); d+='L'+c[2].toFixed(1)+' '+c[3].toFixed(1); lx=c[2];ly=c[3];};
       for(let i=1;i<a.length;i++)if(a[i][3]&&a[i-1][3])seg(a[i-1],a[i]);
       if(closed&&a.length>1&&a.every(q=>q[3]))seg(a[a.length-1],a[0]);
@@ -789,7 +824,8 @@ function draw(P,rts,so0){
   ZM=zoom; {const B1=SETD[so]?pos3(so):[0,0,0], B0=focus?pos3(focus.from):B1, B=B0.map((v,i)=>v+(B1[i]-v)*gl), w0=pivW(zoom), w=w0+(1-w0)*((CAP&&CAP.wB)||0); PIV=[B[0]*w,B[1]*w,B[2]*w];} // the selected body slides to the centre as the zoom grows: its on-screen distance from the centre, zoom*(1-w), falls steadily, fast at first and easing out towards the 2000% maximum
   const pt=k=>{ // screen position: sideways = x; up = y*sin(phi) + z*cos(phi)
     const [X,Y,Z]=pos3(k), q=pj(X,Y,Z,sp,cp), q0=pj(X,Y,0,sp,cp); // q0: the foot of its drop line on the reference plane
-    return [cx+q[0],cy+q[1],q0[1]-q[1],q[2],cx+q0[0],cy+q0[1],q[3]]; // then: vertical offset to the foot, relative scale, foot position, in front of camera
+    return [cx+q[0],cy+q[1],q0[1]-q[1],q[2],cx+q0[0],cy+q0[1],q[3],q0[2]]; // last: the foot's own relative scale (its position and distance from the camera)
+    // (offset, scale, foot position, in front of camera, foot scale) // then: vertical offset to the foot, relative scale, foot position, in front of camera
   };
   const [ox,oy]=pt(so); let s='', sF=''; if(!jov)solarPos=[ox,oy];
   if(CAP){CAP.pl=[ox,oy]; if(SETD[so])CAP.pd=Math.hypot(...pos3(so));} // for the view-to-view transition: the body's spot on screen and its distance from the centre
@@ -875,9 +911,9 @@ function draw(P,rts,so0){
   let back=''; const LY={}, layPos=s.length, depOf=k=>{const [X,Y,Z]=k==='sol'?[0,0,0]:pos3(k); return -(Y-PIV[1])*cp+(Z-PIV[2])*sp;}, ly=k=>LY[k]||(LY[k]={dep:depOf(k),svg:''});
   const flushLay=()=>{s=s.slice(0,layPos)+back+Object.values(LY).sort((a,b)=>a.dep-b.dep).map(o=>o.svg).join('')+s.slice(layPos);};
   if(!REP&&cp>0.02)for(const k in SETD){ // the dotted line down to the ecliptic plane and its foot
-    const [x,y,dz,ps,fx,fy,ok]=pt(k); if(!ok||!(k===so||(x>-15&&x<355&&y>-15&&y<355))||Math.hypot(fx-x,fy-y)<=0.8)continue;
+    const [x,y,dz,ps,fx,fy,ok,fps]=pt(k); if(!ok||!(k===so||(x>-15&&x<355&&y>-15&&y<355))||Math.hypot(fx-x,fy-y)<=0.8)continue;
     const fc=(Math.abs(fx)>4000||Math.abs(fy)>4000||Math.abs(x)>4000||Math.abs(y)>4000)?clipSeg(+x,+y,fx,fy):[+x,+y,fx,fy]; if(!fc)continue; // (a dashed line millions of pixels long would freeze the browser: cut it to the visible area)
-    ly(k).svg+=`<g opacity="${al(k)}"><line x1="${(+fc[0]).toFixed(1)}" y1="${(+fc[1]).toFixed(1)}" x2="${(+fc[2]).toFixed(1)}" y2="${(+fc[3]).toFixed(1)}" stroke="${SETD[k].col}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${+(1.7/UK).toFixed(2)}" fill="${SETD[k].col}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/></g>`; }
+    ly(k).svg+=`<g opacity="${al(k)}"><line x1="${(+fc[0]).toFixed(1)}" y1="${(+fc[1]).toFixed(1)}" x2="${(+fc[2]).toFixed(1)}" y2="${(+fc[3]).toFixed(1)}" stroke="${SETD[k].col}" stroke-opacity="${(0.55*Math.min(1,cp*2)).toFixed(2)}" stroke-dasharray="2 2"/><circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${+(1.7*Math.max(0,fps||1)/UK).toFixed(2)}" fill="${SETD[k].col}" fill-opacity="${(0.7*Math.min(1,cp*2)).toFixed(2)}"/></g>`; }
   // the sun is the same size as any other body's dot in every scale mode, until its true size outgrows that (sunCap, solDisc: see above)
   if(!CAP&&!XT)sunCap=Infinity; solDisc=0;
   if(!jov){const q=pj(0,0,0,sp,cp), trueR=(lin?sc:scT)>0?SUN_AU*(lin?sc:scT)*ZM*q[2]:0, dr=Math.max(4*q[2]/UK,trueR); if(q[3])ly('sol').svg+=sunTrue((cx+q[0]).toFixed(1),(cy+q[1]).toFixed(1),dr);
@@ -939,7 +975,7 @@ function draw(P,rts,so0){
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
     const [x,y,dz,ps,fx,fy,ok]=pt(k), me=k===so&&!nestPos;
-    return {k,x,y,dz,s:ps,ls:me?1:Math.max(0.4,Math.min(3,ps)),ok,fx,fy,me,c:me&&moonSel?MOONS[origin].col:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:(k==='sol'||discs[k])?Math.max((me?12:8)*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
+    return {k,x,y,dz,s:ps,ls:me?1:Math.max(0.55,Math.min(3,ps)),ok,fx,fy,me,c:me&&moonSel?MOONS[origin].col:SETD[k].col,disc:k==='sol'?solDisc:(discs[k]||0),r:(k==='sol'||discs[k])?Math.max((me?12:8)*ps,(k==='sol'?solDisc:discs[k])*UK+8):(me?12:8)*ps,a:al(k),
       lab:lblMode===2?'':me?origin.toUpperCase():k.toUpperCase()+(rts[k]!==undefined&&lblMode===0?' '+fmtT(rts[k]):'')};
   }).filter(i=>i.ok&&(i.me||(i.x>-15&&i.x<355&&i.y>-15&&i.y<355))); // bodies flying off the edge mid-transition are not labelled
   if(nestPos){ // the moon system is showing: the cursor and label move from the planet's spot onto the moon (cross-fading), and the planet gets its own ring and label back once the two are apart on screen
@@ -1047,7 +1083,7 @@ const tapK=e=>{let t=e.target; if(t===$('map')||!t.dataset||!t.dataset.k)t=docum
   const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(ct.inverse()); let best=null,bd=Infinity;
   for(const h of DH){const d=Math.hypot(q.x-h.x,q.y-h.y); if(d<=h.r&&d<bd){bd=d;best=h.k;}}
   return best;};
-$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin&&!onMoonMark(k)){startTween();origin=k;tick();}}; // tap a body on the diagram to go there
+$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin&&!onMoonMark(k)){keepFull(k);startTween();origin=k;tick();}}; // tap a body on the diagram to go there
 // Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
 // so it can be stale after switching systems inside a local view)
 function solarPosFor(){
@@ -1070,10 +1106,10 @@ $('map').ondblclick=e=>{ // double-click a body: with moons showing, go there an
   const k=tapK(e);
   if(!k)return;
   if(onMoonMark(k)&&moonMode!==2){$('vw').onclick(); return;} // the marker is the selected moon's: go into its system, keeping the moon selected
-  if(kids(k).length&&viewMode!=='system'&&moonMode!==2){origin=k; tick(); $('vw').onclick(); return;}
-  if(MOONS[k]&&viewMode==='solar'&&moonMode!==2&&sysOf(k)){origin=k; tick(); $('vw').onclick(); return;} // a moon shown in the little system on the solar view: go into that system, as for its planet
+  if(kids(k).length&&viewMode!=='system'&&moonMode!==2){keepFull(k);origin=k; tick(); $('vw').onclick(); return;}
+  if(MOONS[k]&&viewMode==='solar'&&moonMode!==2&&sysOf(k)){keepFull(k);origin=k; tick(); $('vw').onclick(); return;} // a moon shown in the little system on the solar view: go into that system, as for its planet
   const wasFull=k===origin&&zoom>=zTop()*0.98&&zoom>1.0001;
-  if(k!==origin){startTween();origin=k;tick();}
+  if(k!==origin){keepFull(k);startTween();origin=k;tick();}
   zoomTo(!wasFull);
 };
 function oldTransition(){ // the original CSS-animated hop between views, kept as a fall-back
@@ -1305,7 +1341,7 @@ $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linea
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
   if(!k||k==='_h'||r.dataset.leaving)return;
-  startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
+  keepFull(k);startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
 };
 const tick=()=>compute(fixed||new Date());
 const LV=[$('live'),$('live2')], setLiveOn=on=>LV.forEach(b=>b.classList.toggle('on',on));
