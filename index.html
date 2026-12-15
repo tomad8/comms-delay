@@ -80,23 +80,53 @@ summary:hover{color:var(--cyan)}
 .hctl button,.hctl .step button{padding:calc(3px*var(--ts)) calc(8px*var(--ts));font-size:calc(11px*var(--ts));line-height:calc(12px*var(--ts))}
 .hctl .step button{display:flex;align-items:center}
 /* COMM: the message simulation */
-#comm[hidden]{display:none!important}
+/* while there is no message the section is not shown: just the big SEND MESSAGE button stands in its place */
+#comm.idle{padding:0;border-color:transparent}
+#comm.idle::before,#comm.idle::after,#comm.idle>h2,#comm.idle>.pbody{display:none}
+#comm:not(.idle)>#cGo{display:none}
+#cGo{display:block;width:100%;font:700 calc(18px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:14px 8px;background:var(--on);color:var(--onT)}
+.chint.cwarn{color:var(--fixed);margin:10px 0 8px;font-size:calc(8.5px*var(--ts));letter-spacing:.05em;text-align:center;text-transform:uppercase}
+.chint{text-align:center;color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.12em;margin:-4px 0 8px}
 .chead{margin-left:auto;font:700 calc(15px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;white-space:nowrap;display:none}
 #comm.collapsed .chead{display:block}
 #comm .cmode{display:block;font-size:calc(13px*var(--ts));text-transform:none}
 #comm.collapsed .cmode{display:none} /* folded: the status; open: how time is running (realtime, paused or the simulation speed) */ /* the status (and progress) shows in the heading while the section is folded away */
-.cstat{font:700 calc(30px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;text-align:center;margin:4px 0 10px;padding-left:.2em}
-.cnames{display:flex;justify-content:space-between;font:500 calc(14px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
-.ctrack{position:relative;height:calc(14px*var(--ts));border:1px solid var(--line);background:var(--bg);overflow:hidden}
+.cstw{position:relative;width:fit-content;max-width:100%;box-sizing:border-box;margin:6px auto 12px;padding:calc(7px*var(--ts)) calc(12px*var(--ts))}
+.cstw::before,.cstw::after{content:"";position:absolute;top:0;bottom:0;width:calc(9px*var(--ts));border:1.5px solid currentColor;box-sizing:border-box}
+.cstw::before{left:0;border-right:0}
+.cstw::after{right:0;border-left:0}
+.cstat{font:700 calc(30px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;text-align:center;padding-left:.2em;line-height:1.1;white-space:nowrap}
+/* a new status opens out from the centre: the brackets slide apart and the text is uncovered between them */
+.cstw.go::before{animation:cbl .4s cubic-bezier(.2,.7,.2,1)}
+.cstw.go::after{animation:cbr .4s cubic-bezier(.2,.7,.2,1)}
+.cstw.go .cstat{animation:cbt .4s cubic-bezier(.2,.7,.2,1)}
+@keyframes cbl{from{left:calc(50% - 4px)}to{left:0}}
+@keyframes cbr{from{right:calc(50% - 4px)}to{right:0}}
+@keyframes cbt{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
+.cnames{display:flex;justify-content:space-between;font:500 calc(16.5px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.ctrack{position:relative;height:calc(14px*var(--ts) + 6px);border:1px solid var(--line);background:var(--bg);overflow:hidden}
+.ctrack>div{position:absolute;inset:3px} /* a little air between the border and the fill, so their colours do not clash */
 .ctrack i{position:absolute;top:0;bottom:0;width:0;box-sizing:border-box;display:none}
-#cFwd{left:0;background:color-mix(in srgb,var(--sc) 40%,var(--bg));box-shadow:inset -3px 0 0 var(--sc)}
-#cBack{right:0;background:color-mix(in srgb,var(--tc) 55%,var(--bg));box-shadow:inset 3px 0 0 var(--tc)}
-.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}
+/* two half-height bars with a 3px gap: the outward leg on top (left to right), the reply underneath (right to left); the marker spans both */
+#cFwd{left:0;top:0;bottom:auto;height:calc((100% - 3px)/2);background:color-mix(in srgb,var(--sc) 40%,var(--bg))}
+#cBack{right:0;bottom:0;top:auto;height:calc((100% - 3px)/2);background:color-mix(in srgb,var(--tc) 55%,var(--bg))}
+#cMk{top:0;bottom:0;width:3px}
+.cgrid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0 10px}
 .cgrid small{display:block;color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.15em}
+.cgrid>div:last-child{text-align:right}
+.cchev{font:700 calc(30px*var(--ts)) 'Rajdhani',sans-serif;line-height:1;display:flex;--T:3.2s;--lt:var(--cyan);--dk:color-mix(in srgb,var(--cyan) 22%,var(--bg))}
+.cchev.sim{--T:.8s}
+.cchev.fixed i{animation-play-state:paused}
+.cchev{gap:0;align-items:center}
+.cchev svg{display:block;width:.5em;height:.85em;fill:currentColor}
+.cchev svg.fl{transform:scaleX(-1)}
+.cchev i{font-style:normal;display:block;color:var(--dk);animation:cchev var(--T) linear infinite;animation-delay:calc(var(--i)*var(--T)/4 - var(--T))}
+@keyframes cchev{0%{color:var(--lt)}22%{color:var(--lt)}35%{color:var(--dk)}100%{color:var(--dk)}}
 .cgrid b{font:700 calc(22px*var(--ts)) 'Rajdhani',sans-serif;white-space:nowrap}
 .cbtns{align-items:stretch;flex-wrap:nowrap}
 #cTx{flex:2 1 0;font:700 calc(18px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:12px 8px;background:var(--on);color:var(--onT)}
-#cNew{flex:1 1 0;white-space:nowrap}
+#cNew,#cNT{flex:1 1 0;white-space:nowrap}
+#cCancel.red{color:var(--fixed);border-color:var(--fixed)}
 #cCancel{flex:1 1 0;color:var(--dim);border-color:var(--row)}
 #comm .sh{margin-top:14px}
 .clog{font:calc(10px*var(--ts))/1.5 'Share Tech Mono',monospace;height:calc(76px*var(--ts));overflow-y:auto;border:1px solid var(--row);padding:4px 6px;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -178,14 +208,16 @@ button.sw.on::before{background:var(--onT)}
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:calc(12px*var(--ts));letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
 <div class="ctl3"><button id="vw">SYSTEM: SOLAR</button><button id="sc">SCALE: EQUAL</button><button id="lens">LENS: 3D</button><button id="pov">ANGLE: PLAN</button></div></div>
 
-<div class="panel" id="comm" hidden><h2><span>Comm</span><span id="cHead" class="chead"></span><span id="cMode" class="chead cmode"></span></h2>
-<div id="cStat" class="cstat">PENDING</div>
+<div class="panel idle" id="comm"><button id="cGo">SEND MESSAGE</button><h2><span>Comm</span><span id="cHead" class="chead"></span><span id="cMode" class="chead cmode"></span></h2>
+<div id="cStw" class="cstw"><div id="cStat" class="cstat">PENDING</div></div>
+<div id="cHint" class="chint">TAP A BODY IN THE DIAGRAM OR TABLE</div>
 <div class="cnames"><span id="cSrc"></span><span id="cTgt"></span></div>
-<div class="ctrack"><i id="cFwd"></i><i id="cBack"></i></div>
-<div class="cgrid"><div><small>ELAPSED</small><b id="cEl">NOT SENT</b></div><div><small>EXPECTED</small><b id="cEx"></b></div></div>
-<div class="ctl cbtns"><button id="cTx">TRANSMIT</button><button id="cNew">NEW MESSAGE</button><button id="cCancel">CANCEL</button></div>
+<div class="ctrack"><div><i id="cFwd"></i><i id="cBack"></i><i id="cMk"></i></div></div>
+<div class="cgrid"><div><small>ELAPSED</small><b id="cEl">NOT SENT</b></div><div class="cchev" id="cChev"></div><div><small>REPLY EXPECTED</small><b id="cEx"></b></div></div>
+<div class="ctl cbtns"><button id="cTx">TRANSMIT</button><button id="cNew">REPEAT</button><button id="cNT">NEW TARGET</button><button id="cCancel">CANCEL</button></div>
+<div id="cWarn" class="chint cwarn" style="display:none">Cancelling a transmitted message cannot prevent it reaching the target nor the subsequent reply</div>
 <h3 class="sh">Comm log</h3><div id="clog" class="clog"></div>
-<div class="note info">Send a message to a target and watch it travel there and the reply come back, at the speed set in Time control. Replies are instant: no processing delay is simulated. Tap the envelope beside a target's round trip time to start.</div>
+<div class="note info">Choose a target by tapping a body in the diagram or a row in the table. Press TRANSMIT and watch the message travel there and the reply come back at the speed of light. Use Time Control to speed up the simulation. Replies are sent instantly once the message is received at target with no processing delay simulated. The envelope beside a target's round trip time is a shortcut that picks it straight away.</div>
 </div>
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl ctl4" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb"></button></div>
 <div id="targets"></div>
@@ -256,7 +288,7 @@ const savePref=(k,v)=>{try{localStorage.setItem('commsDelay.'+k,v);}catch(e){}};
 const TEXT_SIZES=[{name:'SMALL',f:1},{name:'MEDIUM',f:1.25},{name:'LARGE',f:1.5}];
 let TSI=0, TS=1; // index into TEXT_SIZES and its factor (the diagram's text is drawn with TS; the page's text follows the CSS variable --ts)
 try{const v=+localStorage.getItem('commsDelayTextSize'); if(v>=0&&v<TEXT_SIZES.length)TSI=v|0;}catch(e){}
-function applyTextSize(){TS=TEXT_SIZES[TSI].f; document.documentElement.style.setProperty('--ts',TS);}
+function applyTextSize(){TS=TEXT_SIZES[TSI].f; document.documentElement.style.setProperty('--ts',TS); try{fitStat();}catch(e){}} // (the first call runs before the page is built)
 applyTextSize();
 // COLOUR THEMES. Each theme sets the page's colour variables (ui) and, for the reduced palettes, one colour per kind of body (kinds), used when BODY COLOUR is AS THEME.
 // DEFAULT is the original look (its bodies keep their own colours). To add a theme: add an entry here; the THEME button steps through them in order.
@@ -274,7 +306,7 @@ const THEMES={
   TYCHO:{ui:{bg:'#08080a',panel:'#121315',line:'#8a7650',cyan:'#e2dfd2',amber:'#f4f1e8',dim:'#a09478',row:'#2c2a24',hover:'#1d1c18',spoil:'#443c27',spoilT:'#e4cc6e',on:'rgba(204,174,94,.30)',onT:'#fff8e0',live:'#68accf',fixed:'#e08a4a'},
     kinds:{star:'#f0d878',earth:'#6fbeda',mars:'#d9694a',rocky:'#d0c49a',gas:'#e2dfd2',ice:'#a9bfca',dwarf:'#c8a45d',asteroid:'#c8a45d',moon:'#b0a58a'}}
 };
-const THEME_NAMES=Object.keys(THEMES), BODY_COLOUR_MODES=['AS THEME','DEFAULT'];
+const THEME_NAMES=Object.keys(THEMES), BODY_COLOUR_MODES=['AS THEME','MULTI'];
 let THI=0, BCI=0; // chosen theme (index into THEME_NAMES) and BODY COLOUR mode
 try{const a=+localStorage.getItem('commsDelayTheme'), c=+localStorage.getItem('commsDelayBodyColour'); if(a>=0&&a<THEME_NAMES.length)THI=a|0; if(c>=0&&c<BODY_COLOUR_MODES.length)BCI=c|0;}catch(e){}
 const TH={line:'#1b6b80',amber:'#ffb347',dim:'#5f8794'}; // the theme colours the diagram's own drawing code needs
@@ -438,7 +470,7 @@ const sgn=v=>(v>0?'+':'')+v.toFixed(1)+'°';
 let origin='earth', scaleMode='even', LASTRTS={}, COMM=null, CPL=null; // LASTRTS: round-trip times from the last calculation; COMM: the message simulation (null = none)
 const COL=k=>(k==='sol'?SOLC:BODIES[k]||MOONS[k]).col;
 const SOLC={col:'#ffb347',vr:0,r:0,e:0,P:1,w:0,L0:0}; // the sun as a selectable location: a central body with no orbit, like a planet in its own local view
-// Body colours: each body keeps its own colour (col0); a theme with a reduced palette recolours them by kind of body (the kinds named in the call-out), unless BODY COLOUR is DEFAULT
+// Body colours: each body keeps its own colour (col0); a theme with a reduced palette recolours them by kind of body (the kinds named in the call-out), unless BODY COLOUR is MULTI
 function kindKey(k){
   if(k==='sol')return 'star'; if(k==='earth'||k==='mars')return k;
   if(k==='mercury'||k==='venus')return 'rocky'; if(k==='jupiter'||k==='saturn')return 'gas'; if(k==='uranus'||k==='neptune')return 'ice';
@@ -1167,12 +1199,13 @@ function draw(P,rts,so0){
     CUR.k=so;
     if(now0-CUR.t0<CUR_IN)cursorBusy=true;
   }
+  const pendT=!CAP&&COMM&&COMM.status==='PENDING'?COMM.tgt:null, pendP=pendT?Math.min(1,(now0-(COMM.pickT||0))/CUR_IN):1; if(pendP<1)cursorBusy=true; // while a message is waiting to be sent, its target wears the selection cursor too
   const mark=s.length; let hits='';
   const coDim=(items.find(q=>q.me)||{}).co||0; // while the call-outs are up, the other bodies' labels fade back
   for(const i of items){
     if(!i.syn&&!(i.k==='sol'||discs[i.k]))ly(i.k).svg+=`<g opacity="${i.a}"><circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s/UK).toFixed(3)}" fill="${i.c}"/></g>`; // its dot: in depth order with the discs
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="${+(14*i.s).toFixed(1)}" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
-    s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity="${+(.55*(i.ro===undefined?1:i.ro)).toFixed(3)}"/>`}`+
+    s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):i.k===pendT?cursorSVG(+i.x,+i.y,i.r,i.c,pendP):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity="${+(.55*(i.ro===undefined?1:i.ro)).toFixed(3)}"/>`}`+
        (i.co>0?coBoth(i,rts,SETD):'')+(i.lab?`<text data-k="${i.k}"${lblSlide(i,now0)} x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}"${(()=>{const o=(i.lo===undefined?1:i.lo)*(i.me||!coDim?1:1-0.65*coDim); return o>=0.995?'':` opacity="${+o.toFixed(2)}"`;})()}>${i.lab}</text>`:'')+`</g></g>`;
   }
   if(!CAP)for(let n=curOut.length-1;n>=0;n--){const o=curOut[n], p=o.p0*(1-(now0-o.t0)/CUR_OUT); const i=items.find(q=>q.k===o.k); if(p<=0||!i){curOut.splice(n,1);continue;} cursorBusy=true; s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${cursorSVG(+i.x,+i.y,i.disc>0?Math.max(12*i.s,i.disc*UK+8):12*i.s,i.c,p)}</g></g>`;}
@@ -1206,7 +1239,7 @@ const tapK=e=>{let t=e.target; if(t===$('map')||!t.dataset||!t.dataset.k)t=docum
   const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(ct.inverse()); let best=null,bd=Infinity;
   for(const h of DH){const d=Math.hypot(q.x-h.x,q.y-h.y); if(d<=h.r&&d<bd){bd=d;best=h.k;}}
   return best;};
-$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&k!==origin&&!onMoonMark(k)){keepFull(k);startTween();origin=k;tick();}}; // tap a body on the diagram to go there
+$('map').onclick=e=>{if(XT||performance.now()<suppressUntil)return;const k=tapK(e);if(k&&composing()){composePick(k);return;}if(k&&k!==origin&&!onMoonMark(k)){keepFull(k);startTween();origin=k;tick();}}; // tap a body on the diagram to go there
 // Where the selected body sits on the solar diagram, worked out from any view (solarPos is only refreshed while the solar view is drawn,
 // so it can be stale after switching systems inside a local view)
 function solarPosFor(){
@@ -1228,6 +1261,7 @@ $('map').ondblclick=e=>{ // double-click a body: with moons showing, go there an
   if(XT||performance.now()<suppressUntil)return;
   const k=tapK(e);
   if(!k)return;
+  if(composing()){composePick(k);return;}
   if(onMoonMark(k)&&moonMode!==2){$('vw').onclick(); return;} // the marker is the selected moon's: go into its system, keeping the moon selected
   if(kids(k).length&&viewMode!=='system'&&moonMode!==2){keepFull(k);origin=k; tick(); $('vw').onclick(); return;}
   if(MOONS[k]&&viewMode==='solar'&&moonMode!==2&&sysOf(k)){keepFull(k);origin=k; tick(); $('vw').onclick(); return;} // a moon shown in the little system on the solar view: go into that system, as for its planet
@@ -1465,6 +1499,7 @@ $('targets').onclick=e=>{ // any part of a row picks that body (not just its nam
   const mb=e.target.closest&&e.target.closest('[data-msg]'); if(mb){openComm(mb.dataset.msg);return;} // the envelope: start a message to that target instead
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
   if(!k||k==='_h'||r.dataset.leaving)return;
+  if(composing()){composePick(k);return;} // setting up a message: the row picks its target
   keepFull(k);startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
 };
 const tick=()=>{if(!fixed&&document.activeElement!==$('dt'))$('dt').value=new Date().toISOString().slice(0,16); compute(fixed||new Date());}; // in live mode the date box shows the live time (unless it is being edited)
@@ -1537,29 +1572,48 @@ function commNowMs(){ // the simulated time now, smoothed between the (slower) u
 }
 const CM={cache:{},raf:0,armed:0,armT:0,st:'PENDING',logN:0};
 const cset=(id,prop,v)=>{const key=id+prop; if(CM.cache[key]===v)return; CM.cache[key]=v; const e=$(id); if(prop==='html')e.innerHTML=v; else if(prop==='text')e.textContent=v; else e.style[prop]=v;};
-const CM_COL={PENDING:'#e0b04a',TRANSMITTED:'var(--cyan)',SUCCESS:'var(--live)',FAILED:'var(--fixed)'};
-function openComm(k){
+const CM_COL={'SELECT TARGET':'var(--amber)',PENDING:'#e0b04a',TRANSMITTED:'var(--cyan)',SUCCESS:'var(--live)',CANCELLED:'var(--fixed)',FAILED:'var(--fixed)'};
+function openComm(k){ // the envelope beside a target: a message to it from where you are
   if(COMM&&COMM.status==='TRANSMITTED'&&CM.st!=='SUCCESS'){showComm(); return;} // a message is on its way: just bring its section into view
-  COMM={src:origin,tgt:k,status:'PENDING',selMs:commNowMs(),sentMs:0,rtt:0};
+  COMM={src:origin,tgt:k,status:'PENDING',selMs:commNowMs(),sentMs:0,rtt:0,pickT:performance.now()};
   CM.armed=0; CM.cache={}; CM.logN=0; showComm();
 }
+$('cGo').onclick=()=>{ // the big button: a message from where you are; now pick its target
+  COMM={src:origin,tgt:null,status:'SELECT',selMs:commNowMs(),sentMs:0,rtt:0};
+  CM.armed=0; CM.cache={}; CM.logN=0; showComm();
+};
+const composing=()=>COMM&&(COMM.status==='SELECT'||COMM.status==='PENDING');
+function composePick(k){ // while a message is being set up, picking a body (anywhere) chooses it as the target rather than moving there
+  if(!composing()||!k||k===COMM.src)return;
+  COMM.tgt=k; COMM.status='PENDING'; COMM.selMs=commNowMs(); COMM.pickT=performance.now(); tick(); CM.cache={}; CM.logN=0; renderComm();
+}
 function showComm(){
-  const el=$('comm'); el.hidden=false; el.classList.remove('collapsed'); renderComm();
+  const el=$('comm'); el.classList.remove('idle','collapsed'); renderComm();
   requestAnimationFrame(()=>{const r=el.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({behavior:'smooth',block:'nearest'});});
 }
-function clearComm(){COMM=null; CM.armed=0; CM.cache={}; CM.logN=0; clearTimeout(CM.armT); renderComm();}
+function clearComm(){COMM=null; CM.saved=''; try{localStorage.removeItem('commsDelay.comm');}catch(e){} CM.armed=0; CM.cache={}; CM.logN=0; clearTimeout(CM.armT); renderComm();}
 $('cTx').onclick=()=>{
   if(!COMM||COMM.status!=='PENDING')return; const r=LASTRTS[COMM.tgt]; if(!(r>0))return;
   COMM.status='TRANSMITTED'; COMM.sentMs=commNowMs(); COMM.rtt=r; renderComm();
 };
-$('cCancel').onclick=()=>{ // a second tap is needed unless the message has been answered
+const DONE=st=>st==='SUCCESS'||st==='CANCELLED'||st==='FAILED';
+$('cCancel').onclick=()=>{ // CLOSE once finished; before sending, one tap; while in flight a second tap confirms (and the message is CANCELLED, not hidden)
   if(!COMM)return;
-  if(CM.st==='SUCCESS'||CM.armed){clearComm(); return;}
+  if(DONE(CM.st)||COMM.status!=='TRANSMITTED'){clearComm(); return;}
+  if(CM.armed){ // confirmed: only if it is still in flight
+    CM.armed=0; clearTimeout(CM.armT);
+    if(CM.st==='TRANSMITTED'){COMM.status='CANCELLED'; COMM.cancelMs=commNowMs();}
+    renderComm(); return;
+  }
   CM.armed=1; renderComm(); clearTimeout(CM.armT); CM.armT=setTimeout(()=>{CM.armed=0;renderComm();},4000);
 };
-$('cNew').onclick=()=>{ // another message to the same target: back to PENDING with the clocks cleared
-  if(!COMM)return; const k=COMM.tgt; if(k===origin){clearComm();return;}
-  COMM={src:origin,tgt:k,status:'PENDING',selMs:commNowMs(),sentMs:0,rtt:0}; CM.armed=0; CM.cache={}; CM.logN=0; renderComm();
+$('cNew').onclick=()=>{ // REPEAT: the same message again, back to PENDING with the clocks cleared
+  if(!COMM)return; const k=COMM.tgt; if(!k||k===origin){clearComm();return;}
+  COMM={src:origin,tgt:k,status:'PENDING',selMs:commNowMs(),sentMs:0,rtt:0,pickT:performance.now()}; CM.armed=0; CM.cache={}; CM.logN=0; renderComm();
+};
+$('cNT').onclick=()=>{ // NEW TARGET: same source, choose again
+  if(!COMM)return;
+  COMM={src:origin,tgt:null,status:'SELECT',selMs:commNowMs(),sentMs:0,rtt:0}; CM.armed=0; CM.cache={}; CM.logN=0; renderComm();
 };
 function commProg(){ // how far the message has got: fw = outward leg, bk = reply (0..1 each), or null when not in flight
   if(!COMM||COMM.status!=='TRANSMITTED'||!(COMM.rtt>0))return null;
@@ -1579,18 +1633,35 @@ function commLine(){ // moves the message along its comms line in the diagram wi
   for(const [l,d,k] of [['cpF','cpFd','F'],['cpB','cpBd','B']]){const L=g(l),D=g(d),o=q[k]; L.style.display=D.style.display=o.on?'':'none'; L.setAttribute('x1',o.x1);L.setAttribute('y1',o.y1);L.setAttribute('x2',o.x2);L.setAttribute('y2',o.y2); D.setAttribute('cx',o.x2);D.setAttribute('cy',o.y2);}
 }
 function commLoop(){CM.raf=0; renderComm();}
+function saveComm(){ // a message that has been sent is remembered across page loads (cleared when the section is closed)
+  if(!COMM)return; // (closing the section clears it: see clearComm)
+  const v=COMM.sentMs>0&&(COMM.status==='TRANSMITTED'||COMM.status==='CANCELLED')?JSON.stringify(COMM):'';
+  if(CM.saved===v)return; CM.saved=v;
+  try{if(v)localStorage.setItem('commsDelay.comm',v); else localStorage.removeItem('commsDelay.comm');}catch(e){}
+}
+function fitStat(){ // a long status shrinks to fit between the brackets rather than wrapping
+  const t=$('cStat'), w=$('cStw'), box=$('comm'); if(!t||box.classList.contains('idle'))return;
+  t.style.fontSize=''; const avail=w.parentElement.clientWidth; if(!(avail>0))return;
+  const cs=getComputedStyle(w), need=t.scrollWidth+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight); if(need>avail)t.style.fontSize='calc(30px*var(--ts)*'+(avail/need*0.97).toFixed(3)+')';
+}
+addEventListener('resize',()=>fitStat());
 function renderComm(){
-  const el=$('comm');
-  if(COMM&&COMM.status==='PENDING'&&origin!==COMM.src)COMM=null; // you moved before sending: the message is dropped
-  if(!COMM){ if(!el.hidden)el.hidden=true; return; }
-  if(el.hidden)return; // (shown by openComm)
-  const now=commNowMs(), S=COMM.src.toUpperCase(), T=COMM.tgt.toUpperCase(), sc=COL(COMM.src), tc=COL(COMM.tgt);
+  const el=$('comm'); saveComm();
+  { const pt=COMM&&COMM.status==='PENDING'?COMM.tgt:null; if(CM.curT!==pt){CM.curT=pt; if(typeof tick==='function')try{tick();}catch(e){}} } // the diagram's cursor on the pending target follows
+  if(composing()&&origin!==COMM.src)COMM=null; // you moved before sending: the message is dropped
+  if(!COMM){ CM.stp=null; el.classList.add('idle'); cset('cGo','text','SEND MESSAGE FROM '+origin.toUpperCase()); return; }
+  if(el.classList.contains('idle'))return; // (shown by the big button or the envelope)
+  const now=commNowMs(), S=COMM.src.toUpperCase(), T=COMM.tgt?COMM.tgt.toUpperCase():'—', sc=COL(COMM.src), tc=COMM.tgt?COL(COMM.tgt):'var(--dim)';
   const rtt=COMM.status==='PENDING'?(LASTRTS[COMM.tgt]||0):COMM.rtt;
-  let st=COMM.status, e=0;
+  let st=COMM.status==='SELECT'?'SELECT TARGET':COMM.status, e=0;
   if(st==='TRANSMITTED'){ e=Math.max(0,(now-COMM.sentMs)/1000); if(e>=rtt){st='SUCCESS'; e=rtt;} }
+  if(COMM.status==='CANCELLED'){st='CANCELLED'; e=Math.min(rtt,Math.max(0,(COMM.cancelMs-COMM.sentMs)/1000));}
+  if(CM.armed&&CM.armSt&&CM.armSt!==st){CM.armed=0; clearTimeout(CM.armT);} // the status moved on while waiting for the confirmation: abort the cancel
+  if(CM.armed&&!CM.armSt)CM.armSt=st; if(!CM.armed)CM.armSt=null;
   CM.st=st; const f=rtt>0?e/rtt:0, rem=Math.max(0,rtt-e);
   // status, names, bar
-  cset('cStat','text',st); cset('cStat','color',CM_COL[st]);
+  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();} { const h=({'SELECT TARGET':'TAP A BODY IN THE DIAGRAM OR TABLE',PENDING:'CONFIRM TRANSMISSION OR SELECT ANOTHER TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL'})[st]||'';
+    cset('cHint','text',h); cset('cHint','color',CM_COL[st]); cset('cHint','display',h?'':'none'); }
   const md=playing?'SIM x'+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
   cset('cHead','text',st+(st==='TRANSMITTED'?' '+Math.min(99,Math.floor(f*100))+'%':'')); cset('cHead','color',CM_COL[st]);
   cset('cSrc','text',S); cset('cSrc','color',sc); cset('cTgt','text',T); cset('cTgt','color',tc);
@@ -1598,25 +1669,34 @@ function renderComm(){
   const fw=Math.min(1,f*2), bk=Math.max(0,Math.min(1,f*2-1));
   cset('cFwd','width',(fw*100).toFixed(2)+'%'); cset('cFwd','display',fw>0?'block':'none');
   cset('cBack','width',(bk*100).toFixed(2)+'%'); cset('cBack','display',bk>0?'block':'none'); commLine();
+  { const mk=bk>0?{l:'calc('+((1-bk)*100).toFixed(2)+'%)',c:'var(--tc)'}:fw>0?{l:'calc('+(fw*100).toFixed(2)+'% - 3px)',c:'var(--sc)'}:null; // the marker: the leading edge of whichever leg is moving
+    cset('cMk','display',mk?'block':'none'); if(mk){cset('cMk','left',mk.l); cset('cMk','background',mk.c);} }
   // times
-  if(st==='PENDING'){cset('cEl','text','NOT SENT'); cset('cEl','color','var(--dim)'); cset('cEx','text',rtt>0?fmtT(rtt):'—'); cset('cEx','color','var(--live)');}
+  if(st==='PENDING'||st==='SELECT TARGET'){cset('cEl','text','NOT SENT'); cset('cEl','color','var(--dim)'); cset('cEx','text',rtt>0?fmtT(rtt):'—'); cset('cEx','color','var(--live)');}
   else{
-    cset('cEl','text',fmtT(e)); cset('cEl','color',st==='SUCCESS'?'var(--live)':'var(--cyan)');
+    cset('cEl','text',fmtT(e)); cset('cEl','color',st==='SUCCESS'?'var(--live)':st==='CANCELLED'?'var(--fixed)':'var(--cyan)');
     if(st==='SUCCESS'){cset('cEx','text','RECEIVED'); cset('cEx','color','var(--live)');}
+    else if(st==='CANCELLED'){cset('cEx','text','ABORTED'); cset('cEx','color','var(--fixed)');}
     else{cset('cEx','text',fmtT(rem)); cset('cEx','color',rem>0.25*rtt?'var(--live)':'#e0b04a');} // green until the last quarter of the wait, then amber
   }
+  // chevrons showing the way the message is travelling
+  { const dir=f<0.5?'>':'<', on=st==='TRANSMITTED', mode=playing?'sim':fixed?'fixed':'live';
+    cset('cChev','html',on?[0,1,2,3].map(i=>'<i style="--i:'+(dir==='>'?i:3-i)+'"><svg viewBox="0 0 10 17"'+(dir==='<'?' class="fl"':'')+'><polygon points="0,0 4,0 10,8.5 4,17 0,17 6,8.5"/></svg></i>').join(''):'');
+    const c=$('cChev'); if(CM.chm!==mode){CM.chm=mode; c.classList.toggle('sim',mode==='sim'); c.classList.toggle('fixed',mode==='fixed');} }
   // buttons
-  cset('cTx','display',st==='PENDING'?'':'none'); cset('cNew','display',st==='SUCCESS'?'':'none'); cset('cCancel','text',CM.armed?'TAP AGAIN TO CONFIRM':st==='SUCCESS'?'CLOSE':'CANCEL');
+  cset('cTx','display',st==='PENDING'?'':'none'); cset('cWarn','display',st==='TRANSMITTED'||st==='CANCELLED'?'':'none'); const dn=DONE(st); cset('cNew','display',dn?'':'none'); cset('cNT','display',dn?'':'none'); cset('cCancel','text',CM.armed?'TAP AGAIN TO CONFIRM':dn?'CLOSE':'CANCEL'); $('cCancel').classList.toggle('red',st==='TRANSMITTED');
   // log (from the times the events fall at)
   const ts=ms=>new Date(ms).toISOString().slice(11,23)+'Z', L=[];
   const add=(ms,c,txt)=>L.push('<div><span class="t">'+ts(ms)+'</span><span style="color:'+c+'">'+txt+'</span></div>');
-  add(COMM.selMs,'var(--dim)','LINK SEL '+S+'&gt;'+T);
+  if(!COMM.tgt)add(COMM.selMs,'var(--dim)','SRC '+S+' // AWAITING TARGET SELECTION');
+  else add(COMM.selMs,'var(--dim)','LINK SEL '+S+'&gt;'+T);
   if(rtt>0)add(COMM.selMs,'var(--dim)','RNG '+fmtDist(rtt/2*C)+' // EST OWLT '+fmtT(rtt/2)+' // EST RTLT '+fmtT(rtt));
-  if(COMM.status==='TRANSMITTED'){
-    const t0=COMM.sentMs, t1=t0+rtt/2*1000, t2=t0+rtt*1000;
+  if(COMM.status==='TRANSMITTED'||COMM.status==='CANCELLED'){
+    const tc0=COMM.status==='CANCELLED'?COMM.cancelMs:Infinity, t0=COMM.sentMs, t1=t0+rtt/2*1000, t2=t0+rtt*1000;
     if(now>=t0){add(t0,sc,'TX START '+S+'&gt;'+T); add(t0,sc,'UPLINK ACTIVE // FWD LEG '+fmtT(rtt/2));}
-    if(now>=t1){add(t1,tc,'RX @ '+T+' (EST) // FWD LEG COMPLETE'); add(t1,tc,'TX REPLY '+T+'&gt;'+S+' // PROC DELAY 0.00 s');}
-    if(now>=t2){add(t2,'var(--live)','RX ACK @ '+S+' // RTLT '+fmtT(rtt)); add(t2,'var(--live)','LINK CLOSED // STATUS SUCCESS');}
+    if(now>=t1&&t1<=tc0){add(t1,tc,'RX @ '+T+' (EST) // FWD LEG COMPLETE'); add(t1,tc,'TX REPLY '+T+'&gt;'+S+' // PROC DELAY 0.00 s');}
+    if(tc0<Infinity)add(tc0,'var(--fixed)','TX ABORTED BY OPERATOR // LINK CLOSED // STATUS CANCELLED');
+    if(now>=t2&&tc0===Infinity){add(t2,'var(--live)','RX ACK @ '+S+' // RTLT '+fmtT(rtt)); add(t2,'var(--live)','LINK CLOSED // STATUS SUCCESS');}
   }
   const html=L.join('');
   if(CM.cache.log!==html){ const was=CM.logN; CM.cache.log=html; $('clog').innerHTML=html; CM.logN=L.length; if(L.length>was||was===0)$('clog').scrollTop=$('clog').scrollHeight; }
@@ -1709,6 +1789,11 @@ document.querySelectorAll('.panel').forEach(p=>{
     try{Object.keys(localStorage).filter(k=>k.startsWith('commsDelay')).forEach(k=>localStorage.removeItem(k));}catch(e){}
     location.reload(); };
 }
+{ try{ const c=JSON.parse(localStorage.getItem('commsDelay.comm')||'null'); // resume a message that was in flight
+    if(c&&c.src&&c.tgt&&BODIES[c.tgt]!==undefined&&c.sentMs>0&&c.rtt>0&&(c.status==='TRANSMITTED'||c.status==='CANCELLED')){
+      const lag=c.sentMs-Date.now(); if(lag>0){c.sentMs-=lag; if(c.cancelMs)c.cancelMs-=lag;} // saved while the clock was running ahead of real time: carry on from now
+      COMM=c; CM.saved=JSON.stringify(c); $('comm').classList.remove('idle','collapsed'); }
+  }catch(e){} }
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
 
 // Turn any button text of the form 'LABEL: VALUE' into a small label on the outline plus the value (watches the buttons, so every place that sets their text keeps working)
