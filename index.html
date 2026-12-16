@@ -31,7 +31,7 @@ SOFTWARE.
 <style>
 #map .ns *{vector-effect:non-scaling-stroke}
 #map.fx *{vector-effect:non-scaling-stroke}
-:root{--bg:#04090d;--panel:#07141b;--line:#1b6b80;--cyan:#4fd8ff;--amber:#ffb347;--dim:#5f8794;--row:#12394a;--hover:#0b2230;--spoil:#1b4a5c;--spoilT:#9fe3f7;--on:rgba(27,107,128,.55);--onT:#fff;--live:#5ee08a;--fixed:#ff6b6b;color-scheme:dark;
+:root{--bg:#04090d;--panel:#07141b;--line:#1b6b80;--cyan:#4fd8ff;--amber:#ffb347;--dim:#5f8794;--row:#12394a;--hover:#0b2230;--spoil:#1b4a5c;--spoilT:#9fe3f7;--on:rgba(27,107,128,.55);--btnline:color-mix(in srgb,var(--line) 75%,transparent);--onT:#fff;--live:#5ee08a;--fixed:#ff6b6b;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
@@ -47,7 +47,7 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 --in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - 14.414px) 1px,calc(100% - 1px) 14.414px,calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
 .panel::before,.panel::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 .panel::before{background:var(--line);clip-path:var(--out)}
-.panel::after{background:var(--panel);clip-path:var(--in)}
+.panel::after{background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 75%,#000),var(--panel));clip-path:var(--in)} /* a very subtle darkening towards the top left */
 /* the schematic: the top right corner drops by --d (below the LIVE / play buttons, which sit above it), joined by a 45-degree slope; --nw is the width of that notch (set from the buttons' width) */
 .panel.sch{--out:polygon(0 0,calc(100% - var(--nw) - var(--d)) 0,calc(100% - var(--nw)) var(--d),100% var(--d),100% 100%,14px 100%,0 calc(100% - 14px));
 --in:polygon(1px 8px,calc(var(--tab) - 7px) 8px,var(--tab) 1px,calc(100% - var(--nw) - var(--d) - .414px) 1px,calc(100% - var(--nw) - .414px) calc(var(--d) + 1px),calc(100% - 1px) calc(var(--d) + 1px),calc(100% - 1px) calc(100% - 1px),14.414px calc(100% - 1px),1px calc(100% - 14.414px))}
@@ -55,23 +55,22 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 .tr{display:grid;grid-template-columns:.75fr .85fr .85fr minmax(calc(122px*var(--ts)),1fr);gap:6px;padding:5px 0;border-bottom:1px dashed var(--row);font-size:calc(13px*var(--ts));align-items:baseline}
 .tr:last-child{border:0}.tr.h{color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.12em}
 .tr span:not(:first-child){text-align:right;color:var(--amber)}.tr.h span:not(:first-child){color:var(--dim)}
-.tr .rt{font:700 calc(16.5px*var(--ts)) 'Rajdhani',sans-serif;white-space:nowrap}
+.tr .rt{font-weight:700;font-size:calc(13.5px*var(--ts));white-space:nowrap} /* (the page's monospaced font, so changing digits do not jiggle) */
 .tr .rt small{font-size:.6em;vertical-align:.12em}
-summary{cursor:pointer;list-style:none;font:500 calc(12px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin-top:4px;padding:12px 0;text-transform:uppercase;user-select:none}
-summary::-webkit-details-marker{display:none}
-summary::before{content:"▸ ";color:var(--cyan)}
-details[open]>summary::before{content:"▾ "}
-summary:hover{color:var(--cyan)}
-.step{display:inline-flex;align-items:stretch;border:1px solid var(--line)}
+.psum{cursor:pointer;display:flex;align-items:center;gap:8px;font:500 calc(12px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.25em;color:var(--dim);margin-top:4px;padding:12px 0;text-transform:uppercase;user-select:none}
+.psum::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transition:transform .28s ease} /* (the same drawn triangle as the section headings; the text keeps its colour when tapped) */
+.pre.collapsed>.psum::before{transform:rotate(-90deg)}
+.pre.collapsed>.pbody{grid-template-rows:0fr}
+.step{display:inline-flex;align-items:stretch;border:1px solid var(--btnline)}
 .step button{border:0;padding:6px 10px;font-size:calc(14px*var(--ts));line-height:1;display:flex;align-items:center;justify-content:center}
 .step i{font-style:normal;font-size:calc(10px*var(--ts));letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;padding:0 4px}
 .tr.sep{border-top:1px solid var(--line);padding-top:7px;margin-top:3px}
 .orb{grid-template-columns:calc(72px*var(--ts)) minmax(calc(66px*var(--ts)),.85fr) minmax(calc(66px*var(--ts)),.9fr) minmax(calc(50px*var(--ts)),.7fr) minmax(calc(46px*var(--ts)),.6fr) minmax(calc(52px*var(--ts)),.7fr) minmax(calc(52px*var(--ts)),.7fr) minmax(calc(52px*var(--ts)),.7fr);font-size:calc(11px*var(--ts))}
 .hs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.hs-in{min-width:calc(600px*var(--ts))}
-.hs .orb span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
+.hs .orb span:first-child{position:sticky;left:0;background:color-mix(in srgb,var(--panel) 88%,#000);padding-right:4px;z-index:1}
 .pos span:last-child{white-space:nowrap}
 .phy{grid-template-columns:calc(72px*var(--ts)) minmax(calc(76px*var(--ts)),1.1fr) minmax(calc(70px*var(--ts)),1fr) minmax(calc(84px*var(--ts)),1.1fr);font-size:calc(11px*var(--ts))}
-.hs-in.w2{min-width:calc(470px*var(--ts))}.hs .phy span:first-child{position:sticky;left:0;background:var(--panel);padding-right:4px;z-index:1}
+.hs-in.w2{min-width:calc(470px*var(--ts))}.hs .phy span:first-child{position:sticky;left:0;background:color-mix(in srgb,var(--panel) 88%,#000);padding-right:4px;z-index:1}
 .panel>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;padding:4px 0;transition:margin .28s ease}
 .panel>h2.fold::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transform-origin:50% 50%;transition:transform .28s ease} /* a drawn triangle whose visible shape is centred in its box, so it turns about its visible centre and stays level with the heading text */
 .panel.collapsed>h2.fold{margin-bottom:0}
@@ -84,7 +83,7 @@ summary:hover{color:var(--cyan)}
 #comm.idle{padding:0;border-color:transparent}
 #comm.idle::before,#comm.idle::after,#comm.idle>h2,#comm.idle>.pbody{display:none}
 #comm:not(.idle)>#cGo{display:none}
-#cGo{display:block;width:100%;font:700 calc(18px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:14px 8px;background:var(--on);color:var(--onT)}
+#cGo{display:block;width:100%;font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px 8px;background:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));color:var(--onT)}
 .chint.cwarn{color:var(--fixed);margin:10px 0 8px;font-size:calc(8.5px*var(--ts));letter-spacing:.05em;text-align:center;text-transform:uppercase}
 .chint{text-align:center;color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.12em;margin:-4px 0 8px}
 .chead{margin-left:auto;font:700 calc(15px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;white-space:nowrap;display:none}
@@ -125,25 +124,35 @@ summary:hover{color:var(--cyan)}
 .cchev.late{--lt:var(--fixed);--dk:color-mix(in srgb,var(--fixed) 22%,var(--bg))}
 .cchev.late i{animation-name:cchev2;animation-delay:calc(var(--g)*var(--T)/-2)} /* reply late: >><< with the inner pair and the outer pair lighting in turn */
 @keyframes cchev{0%{color:var(--lt)}22%{color:var(--lt)}35%{color:var(--dk)}100%{color:var(--dk)}}
-.cgrid b{font:700 calc(22px*var(--ts)) 'Rajdhani',sans-serif;white-space:nowrap}
+.cgrid b{font-weight:700;font-size:calc(17.5px*var(--ts));white-space:nowrap} /* (this font's digits stand taller than the old one, so a smaller size looks the same) */
+.cgrid>div{min-width:0}
 .ctl.cbtns{align-items:stretch;flex-wrap:nowrap}
-.cbtns>button{height:auto}
+.cbtns>button{height:auto;min-height:calc(20px + 20px*var(--ts))} /* every action button as tall as TRANSMIT */
+#cNT{order:1}#cNew{order:2}#cCancel{order:3} /* in the finished states REPEAT sits in the middle */
 @keyframes ctxp{from{border-color:var(--line)}to{border-color:color-mix(in srgb,var(--line) 30%,#fff)}}
-#cTx{animation:ctxp .9s ease-in-out infinite alternate;flex:2 1 0;font:700 calc(18px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:12px 8px;background:var(--on);color:var(--onT)}
+#cTx{animation:ctxp .9s ease-in-out infinite alternate;flex:2 1 0;font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px 8px;background:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));color:var(--onT)} /* darker at the top left, the normal fill at the bottom right */
 #cNew,#cNT,#cBk{flex:1 1 0;white-space:nowrap}
 #cBk{color:var(--dim);border-color:var(--row)}
 .cbtns.one{justify-content:center}
 .cbtns.one>button:not([style*="none"]){flex:0 0 60%!important}
-#cCancel.red{color:var(--fixed);border-color:var(--fixed)}
+#cCancel.red{color:var(--fixed);border-color:color-mix(in srgb,var(--fixed) 50%,#000);background:color-mix(in srgb,var(--fixed) 20%,#000)}
+#cTx:active,#cGo:active{background:linear-gradient(135deg,rgb(from var(--on) calc(r*.75) calc(g*.75) calc(b*.75) / calc(alpha + .25)),rgb(from var(--on) calc(r*1.25) calc(g*1.25) calc(b*1.25) / calc(alpha + .25)))} /* tapped: a lighter fill */
+#cCancel.red.armed{background:color-mix(in srgb,var(--fixed) 40%,#000)} /* waiting for the second tap: a lighter fill */
+#cCancel.red:active{background:color-mix(in srgb,var(--fixed) 40%,#000)}
 #cCancel{flex:1 1 0}
 #cCancel.dim{color:var(--dim);border-color:var(--row)}
 #comm .sh{margin-top:14px}
-.clog{font:calc(10px*var(--ts))/1.5 'Share Tech Mono',monospace;height:calc(76px*var(--ts));overflow-y:auto;border:1px solid var(--row);padding:4px 6px;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.lgw>.sh.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;margin-bottom:6px;transition:margin .28s ease}
+.lgw>.sh.fold::before{content:"";flex:none;width:8.4px;height:8.4px;background:var(--cyan);clip-path:polygon(0 10%,100% 10%,50% 90%);transition:transform .28s ease}
+.lgw.collapsed>.sh.fold{margin-bottom:0}.lgw.collapsed>.sh.fold::before{transform:rotate(-90deg)}
+.lgw.collapsed>.pbody{grid-template-rows:0fr}
+.clog{color:var(--dim);font:calc(10px*var(--ts))/1.5 'Share Tech Mono',monospace;height:calc(76px*var(--ts));overflow-y:auto;border:1px solid var(--row);padding:4px 6px;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .clog .t{color:var(--dim);margin-right:6px}
-.msg{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:calc(2px*var(--ts)) calc(4px*var(--ts));color:var(--cyan);border-color:var(--line)}
+.msg{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:calc(2px*var(--ts)) calc(4px*var(--ts));color:var(--cyan);border-color:var(--btnline)}
+.msg:disabled{opacity:.35;pointer-events:auto} /* (still takes the tap, so it does not fall through to the row and move you) */
 .msg svg{display:block;width:calc(14px*var(--ts));height:calc(10px*var(--ts))}
 /* the heading bar's speed controls: all three buttons; or (hc1) the speed alone; or (hc2) just the play button */
-#pm,#pm2,.hctl.hc1 #pd2{border-left:1px solid var(--line)} /* a divider between the play button and whatever follows it */
+#pm,#pm2,.hctl.hc1 #pd2{border-left:1px solid var(--btnline)} /* a divider between the play button and whatever follows it */
 #pd,#pd2{box-sizing:content-box;width:5ch;padding-left:0!important;padding-right:0!important;justify-content:center} /* the speed value has a fixed width (the longest label is 5 characters), so the buttons beside it never move */
 .hctl.hc1 #pm2,.hctl.hc1 #pu2,.hctl.hc2 #pm2,.hctl.hc2 #pu2,.hctl.hc2 #pd2{display:none}
 .st-live{color:var(--live)}.st-fixed{color:var(--fixed)}.st-sim{color:var(--amber)}
@@ -161,8 +170,8 @@ summary:hover{color:var(--cyan)}
 /* these two tables scroll sideways once the text is big enough to need it; the first column (and, in the targets table, the last: the round trip) stays in view */
 #targets,#pos{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #targets .tr,#pos .tr{min-width:calc(330px*var(--ts))}
-#targets .tr>span:first-child,#pos .tr>span:first-child{position:sticky;left:0;z-index:1;background:var(--panel);padding-right:6px}
-#targets .tr>span:last-child{white-space:nowrap;position:sticky;right:0;z-index:1;background:var(--panel);padding-left:6px}
+#targets .tr>span:first-child,#pos .tr>span:first-child{position:sticky;left:0;z-index:1;background:color-mix(in srgb,var(--panel) 88%,#000);padding-right:6px}
+#targets .tr>span:last-child{white-space:nowrap;position:sticky;right:0;z-index:1;background:color-mix(in srgb,var(--panel) 94%,#000);padding-left:6px}
 .about .by{font-size:calc(13px*var(--ts));letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:2px 0 6px}
 .about a{color:var(--cyan);text-decoration:underline dotted;text-underline-offset:3px}
 .sh{font:400 calc(12px*var(--ts)) 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--row)}
@@ -190,18 +199,19 @@ svg{width:100%;height:auto;display:block}
 .ctl.tc>*{box-sizing:border-box;min-height:var(--bh,0px)} /* --bh: the height of the LIVE button (set from script), so the second line is as tall as the first */
 .ctl.tc input{padding-top:0;padding-bottom:0}
 input:focus,input:focus-visible{outline:none}
-button,input{background:transparent;color:var(--cyan);border:1px solid var(--line);font:inherit;font-size:calc(12px*var(--ts));padding:6px 8px}
+button,input{background:transparent;color:var(--cyan);border:1px solid var(--btnline);font:inherit;font-size:calc(12px*var(--ts));padding:6px 8px}
 button:disabled{opacity:.45;pointer-events:none}
+button{background:color-mix(in srgb,var(--on) 30%,transparent)} /* idle buttons: 30% of the tapped/active fill */
 button:active,button.on{background:var(--on);color:var(--onT)}
 /* LABEL: VALUE buttons: the small label sits on the top edge of the outline, breaking it, with the value below */
 button.lv{position:relative;padding:5px 4px 5px;overflow:visible!important;white-space:nowrap}
 /* every button in a control row has a heavy top edge, as thick as the label text is tall; labels sit inside it */
-.ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--line);margin-top:calc(5px + 11px*(var(--ts) - 1));}
+.ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--btnline);margin-top:calc(5px + 11px*(var(--ts) - 1));}
 button.lv>small{position:absolute;left:50%;transform:translateX(-50%);top:calc(-8px - 11px*(var(--ts) - 1));font-size:calc(9.5px*var(--ts));line-height:calc(11px*var(--ts));height:calc(11px*var(--ts));padding:0 3px;isolation:isolate;color:var(--line);letter-spacing:.06em;pointer-events:none}
 button.lv>small::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(3px + 11px*(var(--ts) - 1));height:5px;background:var(--panel)} /* hides just the stretch of the heavy top edge behind the label (the edge runs 5px up from the button's padding edge) */
 button.lv.on>small,button.lv:active>small{color:var(--cyan)}
 /* on/off buttons (class sw): the label is the button's text and a small bar centred in the heavy top edge shows the state: light = on, dark = off */
-.ctl>button.sw,.ctl>button.sw.lv{border-top:5px solid var(--line);margin-top:calc(5px + 11px*(var(--ts) - 1))}
+.ctl>button.sw,.ctl>button.sw.lv{border-top:5px solid var(--btnline);margin-top:calc(5px + 11px*(var(--ts) - 1))}
 button.sw::before{content:"";position:absolute;left:50%;top:-5px;width:20px;height:5px;margin-left:-10px;background:var(--bg);pointer-events:none}
 button.sw.on::before{background:var(--onT)}
 .note{color:var(--dim);font-size:calc(11px*var(--ts));line-height:1.4;margin-top:6px}
@@ -225,13 +235,12 @@ button.sw.on::before{background:var(--onT)}
 <div class="ctrack"><div><i id="cFwd"></i><i id="cBack"></i><i id="cMk"></i></div></div>
 <div class="cgrid"><div><small>ELAPSED</small><b id="cEl">NOT SENT</b></div><div class="cchev" id="cChev"></div><div><small id="cExL">REPLY EXPECTED</small><b id="cEx"></b></div></div>
 <div class="ctl cbtns"><button id="cBk">BACK</button><button id="cTx">TRANSMIT</button><button id="cNew">REPEAT</button><button id="cNT">NEW TARGET</button><button id="cCancel">CANCEL</button></div>
-<div id="cWarn" class="chint cwarn" style="display:none">Cancelling a transmitted message cannot prevent it reaching the target nor the subsequent reply</div>
-<h3 class="sh">Comm log</h3><div id="clog" class="clog"></div>
+<div id="lgw" class="lgw collapsed"><h3 class="sh fold">Comm log</h3><div class="pbody"><div class="pinner"><div id="clog" class="clog"></div></div></div></div>
 <div class="note info">Choose a target by tapping a body in the schematic or a row in the table. Press TRANSMIT and watch the message travel there and the reply come back at the speed of light. Use Time Control to speed up the simulation. Replies are sent instantly once the message is received at target with no processing delay simulated. The envelope beside a target's round trip time is a shortcut that picks it straight away.</div>
 </div>
 <div class="panel"><h2 id="hdr">Targets</h2><div class="ctl ctl4" style="margin-bottom:8px"><button data-g="inner"></button><button data-g="belt"></button><button data-g="outer"></button><button id="mb"></button></div>
 <div id="targets"></div>
-<div class="note info">Tap on a target to change your current location.</div>
+<div class="note info">Tap on a target to change your current location. Tap the envelope to send a message from your current location to the target.</div>
 <div class="note info">▲/▼ beside a round trip = lengthening/shortening over the next hour. Times use a light-travel constant of 499 s per AU.</div>
 </div>
 
@@ -243,8 +252,9 @@ button.sw.on::before{background:var(--onT)}
 <input type="datetime-local" id="dt">
 <span class="step"><button id="pp" aria-label="Play"></button><button id="pm" aria-label="Slower">−</button><button id="pd" style="font-size:calc(11px*var(--ts))"></button><button id="pu" aria-label="Faster">+</button></span>
 </div>
-<details id="presets">
-<summary>PRESETS (for model validation)</summary>
+<div id="presets" class="pre collapsed">
+<div class="psum">PRESETS (for model validation)</div>
+<div class="pbody"><div class="pinner">
 <div class="ctl" style="margin-top:6px">
 <button data-d="2003-08-27T00:00" data-x="Mars closest approach: ~0.37 AU, round trip ~6m 12s">Mars close 2003-08-27</button>
 <button data-d="2012-01-31T00:00" data-x="Eros closest approach: ~0.18 AU, round trip ~3m">Eros close 2012-01-31</button>
@@ -259,7 +269,8 @@ button.sw.on::before{background:var(--onT)}
 </div>
 <div class="note" id="exp" style="color:var(--amber)"></div>
 <div class="note info">Presets return you to Earth, since their reference values are measured from Earth. Turn ECC correction off in Settings to compare with a circular-orbit model; the Eros close approach shows the biggest difference.</div>
-</details>
+</div></div>
+</div>
 </div>
 
 <div class="panel"><h2>Orbital positions</h2><div id="pos"></div>
@@ -573,11 +584,11 @@ function distsAt(days){
 const rowEls=new Map();
 const rowGone={paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',borderTopWidth:'0px',borderBottomWidth:'0px',opacity:0};
 function enterRow(el){
-  const h=el.offsetHeight; el.style.overflow='hidden';
+  const h=el.offsetHeight; el.style.overflow='clip';
   el.animate([{height:'0px',...rowGone},{height:h+'px',opacity:1}],{duration:300,easing:'ease-out'}).onfinish=()=>{el.style.overflow='';};
 }
 function leaveRow(el){
-  el.dataset.leaving='1'; const h=el.offsetHeight; el.style.overflow='hidden';
+  el.dataset.leaving='1'; const h=el.offsetHeight; el.style.overflow='clip';
   el.animate([{height:h+'px',opacity:1},{height:'0px',...rowGone}],{duration:300,easing:'ease-in',fill:'forwards'}).onfinish=()=>el.remove();
 }
 function renderRows(host,html){
@@ -587,7 +598,9 @@ function renderRows(host,html){
   let cur=host.firstElementChild;
   for(const r of want){
     const k=r.dataset.row; let el=rowEls.get(k), fresh=false;
-    if(el){el.className=r.className;el.innerHTML=r.innerHTML;}
+    if(el){ el.className=r.className; // update the cells in place: the envelope button inside a row is the same element throughout, never rebuilt
+      if(el.children.length!==r.children.length)el.innerHTML=r.innerHTML;
+      else [...el.children].forEach((a,i)=>{ const b=r.children[i], btn=a.querySelector(':scope>.msg'); if(btn){ b.querySelector('.msg')?.remove(); if(a.innerHTML.replace(btn.outerHTML,'')!==b.innerHTML){ a.removeChild(btn); a.innerHTML=b.innerHTML; a.appendChild(btn); } } else if(a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML; if(a.getAttribute('style')!==b.getAttribute('style'))a.setAttribute('style',b.getAttribute('style')||''); }); }
     else{el=r;rowEls.set(k,el);fresh=true;}
     while(cur&&cur.dataset.leaving)cur=cur.nextElementSibling;
     if(cur===el)cur=cur.nextElementSibling; else host.insertBefore(el,cur);
@@ -609,7 +622,7 @@ function compute(date,lite){
   const name=origin.toUpperCase();
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
-  $('hdr').innerHTML='<span>From <span style="color:'+COL(origin)+'">'+origin+'</span> → targets</span>'; // one flex item, so the heading wraps as a single line of text
+  $('hdr').innerHTML='<span>Light delay from <span style="color:'+COL(origin)+'">'+origin+'</span></span>'; // one flex item, so the heading wraps as a single line of text
   $('clock').innerHTML=lclStr(date,19).replace('T',' ')+' '+tzName(date)+'  //  <span class="'+(playing?'st-sim':fixed?'st-fixed':'st-live')+'">'+(playing?'SIM'+(hzNow?' '+(hzNow<10?hzNow.toFixed(1):Math.round(hzNow))+' Hz':''):fixed?'FIXED':'LIVE')+'</span>  //  '+(useEcc?'ECC CORRECTED':'PURE CIRCULAR');
   const rts={};
   if(lite){for(const k in now.out)rts[k]=now.out[k]/C*2;} // labels on the schematic still need the round-trip times
@@ -1625,7 +1638,8 @@ $('cCancel').onclick=()=>{ // CLOSE once finished; before sending, one tap; whil
   if(DONE(CM.st)||COMM.status!=='TRANSMITTED'){clearComm(); return;}
   if(CM.armed){ // confirmed: only if it is still in flight
     CM.armed=0; clearTimeout(CM.armT);
-    if(CM.st==='TRANSMITTED'||CM.st==='SIM ERROR'){COMM.status='CANCELLED'; COMM.cancelMs=commNowMs();}
+    if(CM.st==='TRANSMITTED'||CM.st==='SIM ERROR'){COMM.status='CANCELLED'; COMM.cancelMs=commNowMs();
+      const o=$('cCancel'), n=o.cloneNode(true); n.onclick=o.onclick; o.replaceWith(n); /* the button becomes CLOSE: a fresh element, so nothing of the tap (its pressed look) carries over */ }
     renderComm(); return;
   }
   CM.armed=1; renderComm(); clearTimeout(CM.armT); CM.armT=setTimeout(()=>{CM.armed=0;renderComm();},4000);
@@ -1671,11 +1685,41 @@ function fitStat(){ // a long status shrinks to fit between the brackets rather 
   const cs=getComputedStyle(w), need=t.scrollWidth+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight); if(need>avail)t.style.fontSize='calc(30px*var(--ts)*'+(avail/need*0.97).toFixed(3)+')';
 }
 addEventListener('resize',()=>fitStat());
+// COMM LOG: lines are typed in, very fast, and the log scrolls smoothly to a new line as soon as its first character appears
+function logSync(L){
+  CM.Lcur=L; if(CM.typing)return; // (while a line is being typed, the latest lines are picked up when it finishes)
+  const lg=$('clog'), n=CM.logN||0;
+  if(L.length>n){ lg.innerHTML=L.slice(0,n).join(''); CM.disp=L.slice(0,n); typeLine(n); }
+  else{ const html=L.join(''); if(CM.cache.log!==html){ CM.cache.log=html; lg.innerHTML=html; CM.disp=L.slice(); CM.logN=L.length; } }
+}
+function typeLine(i){
+  const lg=$('clog'), L=CM.Lcur;
+  if(i>=L.length){ CM.typing=false; return; }
+  CM.typing=true; const t=document.createElement('template'); t.innerHTML=L[i]; const row=t.content.firstChild;
+  const parts=[]; // every piece of text in the line: the part typed so far, and the rest (kept in place but invisible, so the line has its final height from the start)
+  const w=document.createTreeWalker(row,NodeFilter.SHOW_TEXT), nodes=[]; while(w.nextNode())nodes.push(w.currentNode);
+  let total=0; nodes.forEach(nd=>{ const full=nd.nodeValue, rest=document.createElement('span'); rest.style.visibility='hidden'; rest.textContent=full; nd.nodeValue=''; nd.parentNode.insertBefore(rest,nd.nextSibling); parts.push({nd,rest,full}); total+=full.length; });
+  lg.appendChild(row); const t0=performance.now(); let started=false;
+  const step=now=>{
+    if(CM.logN!==i||!$('clog').contains(row)){ CM.typing=false; row.remove(); logSync(CM.Lcur); return; } // (the log was reset or cleared meanwhile)
+    const k=Math.min(total,Math.floor((now-t0)/3)+1); // about 330 characters a second
+    if(!started){started=true; lg.scrollTo({top:lg.scrollHeight,behavior:'smooth'});}
+    let left=k; parts.forEach(pt=>{ const c=Math.max(0,Math.min(pt.full.length,left)); left-=c; pt.nd.nodeValue=pt.full.slice(0,c); pt.rest.textContent=pt.full.slice(c); });
+    if(k<total){ requestAnimationFrame(step); return; }
+    parts.forEach(pt=>pt.rest.remove());
+    CM.logN=i+1; CM.disp[i]=L[i];
+    if(CM.Lcur.length>CM.logN){ typeLine(CM.logN); return; }
+    CM.typing=false; // done: bring any lines that changed while typing up to date
+    const cur=CM.Lcur; if(cur.some((x,j)=>x!==CM.disp[j])){ const top=lg.scrollTop; lg.innerHTML=cur.join(''); lg.scrollTop=top; CM.disp=cur.slice(); }
+    CM.cache.log=cur.join('');
+  };
+  requestAnimationFrame(step);
+}
 function renderComm(){
   const el=$('comm'); saveComm();
   { const pt=COMM&&COMM.status==='PENDING'?COMM.tgt:null; if(CM.curT!==pt){CM.curT=pt; if(typeof tick==='function')try{tick();}catch(e){}} } // the schematic's cursor on the pending target follows
   if(composing()&&origin!==COMM.src)COMM=null; // you moved before sending: the message is dropped
-  if(!COMM){ CM.stp=null; cset('cGo','text','SEND MESSAGE FROM '+origin.toUpperCase());
+  if(!COMM){ CM.stp=null; document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=false;}); cset('cGo','text','SEND MESSAGE FROM '+origin.toUpperCase());
     if(!el.classList.contains('idle')&&!CM.hideT){ // closing: fold the section away first, then the big button takes its place
       if(el.classList.contains('collapsed'))el.classList.add('idle');
       else{ el.classList.add('collapsed'); CM.hideT=setTimeout(()=>{CM.hideT=0; if(!COMM)el.classList.add('idle'); el.classList.remove('collapsed');},300); } }
@@ -1694,7 +1738,7 @@ function renderComm(){
   if(CM.armed&&!CM.armSt)CM.armSt=st; if(!CM.armed)CM.armSt=null;
   CM.st=st; const f=rtt>0?Math.min(1,e/rtt):0, rem=Math.max(0,rtt-e);
   // status, names, bar
-  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET','SIM ERROR':'SIMULATION DATE IS EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
+  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
     cset('cHint','text',h2); cset('cHint','color',isLate?'var(--fixed)':CM_COL[st]); cset('cHint','display',h2?'':'none'); }
   const md=playing?'SIM x'+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
   cset('cHead','text',st+(st==='TRANSMITTED'?(isLate?' LATE':' '+Math.min(99,Math.floor(f*100))+'%'):'')); cset('cHead','color',CM_COL[st]);
@@ -1722,29 +1766,32 @@ function renderComm(){
     const mk=(d,x)=>'<i style="'+x+'"><svg viewBox="0 0 10 17"'+(d==='<'?' class="fl"':'')+'><polygon points="0,0 4,0 10,8.5 4,17 0,17 6,8.5"/></svg></i>';
     cset('cChev','html',!on?'':isLate?['>','>','<','<'].map((d,i)=>mk(d,'--g:'+(i===1||i===2?0:1))).join(''):[0,1,2,3].map(i=>mk(dir,'--i:'+(dir==='>'?i:3-i))).join(''));
     const c=$('cChev'); c.classList.toggle('late',isLate); if(CM.chm!==mode){CM.chm=mode; c.classList.toggle('sim',mode==='sim'); c.classList.toggle('fixed',mode==='fixed');} }
+  document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=st==='TRANSMITTED'||st==='SIM ERROR';}); // an envelope is always there; it is only disabled while a message is in flight
   // buttons
-  cset('cTx','display',st==='PENDING'?'':'none'); cset('cBk','display',st==='PENDING'?'':'none'); cset('cWarn','display',st==='TRANSMITTED'||st==='SIM ERROR'||st==='CANCELLED'?'':'none'); const dn=DONE(st); cset('cNew','display',dn?'':'none'); cset('cNT','display',dn?'':'none'); cset('cCancel','text',CM.armed?'TAP AGAIN TO CONFIRM':dn?'CLOSE':'CANCEL'); $('cCancel').classList.toggle('red',st==='TRANSMITTED'||st==='SIM ERROR'); $('cCancel').classList.toggle('dim',st==='PENDING');
+  cset('cTx','display',st==='PENDING'?'':'none'); cset('cBk','display',st==='PENDING'?'':'none'); const dn=DONE(st); cset('cNew','display',dn?'':'none'); cset('cNT','display',dn?'':'none'); cset('cCancel','text',CM.armed?'TAP AGAIN TO CONFIRM':dn?'CLOSE':'CANCEL'); $('cCancel').classList.toggle('red',st==='TRANSMITTED'||st==='SIM ERROR'); $('cCancel').classList.toggle('armed',!!CM.armed); $('cCancel').classList.toggle('dim',st==='PENDING');
   $('comm').querySelector('.cbtns').classList.toggle('one',['cBk','cTx','cNew','cNT','cCancel'].filter(i=>$(i).style.display!=='none').length===1);
   // log (from the times the events fall at)
   const ts=ms=>lclStr(new Date(ms),23).slice(11), L=[]; // (no zone suffix in the log, to save space)
-  const add=(ms,c,txt)=>L.push('<div><span class="t">'+ts(ms)+'</span><span style="color:'+c+'">'+txt+'</span></div>');
-  if(!COMM.tgt)add(COMM.selMs,'var(--dim)','SRC '+S+' // AWAITING TARGET SELECTION');
-  else add(COMM.selMs,'var(--dim)','LINK SEL '+S+'&gt;'+T);
-  if(rtt>0)add(COMM.selMs,'var(--dim)','RNG '+fmtDist(rtt/2*C)+' // EST OWLT '+fmtT(rtt/2)+' // EST RTLT '+fmtT(rtt));
-  if(lost&&COMM.tgt)add(COMM.selMs,'#e0b04a','WARNING FAILED TO CONFIRM TGT POS AT EXPECTED COORDS VIA OPTICAL SENSOR HISTORY // MSG WILL BE SENT WIDEBEAM');
+  const add=(ms,c,txt)=>L.push('<div><span class="t">'+ts(ms)+'</span><span'+(c?' style="color:'+c+'"':'')+'>'+txt+'</span></div>'); // (c: colour for the whole line, only for warnings and errors; otherwise the default colour with the names and statuses picked out)
+  const hi=x=>'<span style="color:var(--cyan)">'+x+'</span>'; // key parts of the log, in the theme's text colour
+  const sS='<span style="color:'+sc+'">'+S+'</span>', tT='<span style="color:'+tc+'">'+T+'</span>', stw=w=>'<span style="color:'+CM_COL[w]+'">'+w+'</span>';
+  if(!COMM.tgt)add(COMM.selMs,null,'SRC '+sS+' // AWAITING TARGET SELECTION');
+  else add(COMM.selMs,null,'LINK SEL '+sS+'&gt;'+tT);
+  if(rtt>0)add(COMM.selMs,null,'RNG '+fmtDist(rtt/2*C)+' // EST OWLT '+fmtT(rtt/2)+' // EST RTLT '+fmtT(rtt));
+  if(lost&&COMM.tgt)add(COMM.selMs,'#e0b04a','WARNING FAILED TO CONFIRM TGT POS AT EXPECTED COORDS VIA OPTICAL SENSORS // MSG WILL BE SENT WIDEBEAM');
   if(COMM.status==='TRANSMITTED'||COMM.status==='CANCELLED'){
     const tc0=COMM.status==='CANCELLED'?COMM.cancelMs:Infinity, t0=COMM.sentMs, t1=t0+rtt/2*1000, t2=t0+rtt*1000;
-    if(now>=t0){add(t0,sc,'TX START '+S+'&gt;'+T+(lost?' // WIDEBEAM ENCRYPTED':' // TIGHTBEAM ENCRYPTED')); add(t0,sc,'UPLINK ACTIVE // FWD LEG '+fmtT(rtt/2));}
-    if(now>=t1&&t1<=tc0){add(t1,tc,'RX @ '+T+' (EST) // FWD LEG COMPLETE'); add(t1,tc,'TX REPLY '+T+'&gt;'+S+' // PROC DELAY 0.00 s (EST)');}
-    if(tc0<Infinity)add(tc0,'var(--fixed)','TX ABORTED BY OPERATOR // LINK CLOSED // STATUS CANCELLED');
+    if(now>=t0){add(t0,null,hi('TX START')+' '+sS+'&gt;'+tT+(lost?' // WIDEBEAM ENCRYPTED':' // TIGHTBEAM ENCRYPTED')); add(t0,null,'UPLINK ACTIVE // FWD LEG '+fmtT(rtt/2));}
+    if(now>=t1&&t1<=tc0){add(t1,null,hi('RX @')+' '+tT+hi(' (EST)')+' // FWD LEG COMPLETE'); add(t1,null,'TX REPLY '+tT+'&gt;'+sS+' // PROC DELAY 0.00 s (EST)');}
+    if(tc0<Infinity)add(tc0,null,'<span style="color:var(--fixed)">TX ABORTED BY OPERATOR</span> // LINK CLOSED // STATUS '+stw('CANCELLED'));
     if(lost){
       if(now>=t2&&t2<=tc0)add(t2,'#e0b04a','RTLT EXCEEDED // NO RX ACK @ '+S+' // REPLY LATE // TIMEOUT IN '+fmtT(LATE_FAIL));
-      if(now>=t2+LATE_FAIL*1000&&t2+LATE_FAIL*1000<=tc0){add(t2+LATE_FAIL*1000,'var(--fixed)','LINK CLOSED // STATUS FAILED'); add(t2+LATE_FAIL*1000,'var(--fixed)','NO RESPONSE TO MSG HANDSHAKE // STATUS OF TARGET '+T+' UNKNOWN');}
+      if(now>=t2+LATE_FAIL*1000&&t2+LATE_FAIL*1000<=tc0){add(t2+LATE_FAIL*1000,null,'LINK CLOSED // STATUS '+stw('FAILED')); add(t2+LATE_FAIL*1000,'var(--fixed)','NO RESPONSE TO MSG HANDSHAKE // STATUS OF TARGET '+T+' UNKNOWN');}
     }
-    if(!lost&&now>=t2&&tc0===Infinity){add(t2,'var(--live)','RX ACK @ '+S+' // RTLT '+fmtT(rtt)); add(t2,'var(--live)','LINK CLOSED // STATUS SUCCESS');}
+    if(!lost&&now>=t2&&tc0===Infinity){add(t2,null,hi('RX ACK @')+' '+sS+' // RTLT '+fmtT(rtt)); add(t2,null,'LINK CLOSED // STATUS '+stw('SUCCESS'));}
   }
   const html=L.join('');
-  if(CM.cache.log!==html){ const was=CM.logN; CM.cache.log=html; $('clog').innerHTML=html; CM.logN=L.length; if(L.length>was||was===0)$('clog').scrollTop=$('clog').scrollHeight; }
+  logSync(L);
   if(st==='TRANSMITTED'&&!CM.raf)CM.raf=requestAnimationFrame(commLoop); // smooth progress while a message is in flight
 }
 PP.forEach(b=>b.onclick=()=>playing?stopPlay():startPlay());
@@ -1825,11 +1872,13 @@ document.querySelectorAll('.panel').forEach(p=>{
   const lb=+g('labels'); if(g('labels')!==null&&lb>=0&&lb<3){lblMode=lb; $('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode]; $('lb').classList.toggle('on',lblMode!==2);}
 }
 { const g=k=>{try{return localStorage.getItem('commsDelay.'+k);}catch(e){return null;}};
+  if(g('clog')==='1')$('lgw').classList.remove('collapsed'); // (collapsed unless the user opened it)
+  $('lgw').firstElementChild.onclick=()=>{ const w=$('lgw'); w.classList.toggle('collapsed'); try{localStorage.setItem('commsDelay.clog',w.classList.contains('collapsed')?'0':'1');}catch(e){} }; // the comm log folds away, and the choice is remembered
   if(g('info')==='0'){document.body.classList.add('noinfo'); $('inf').classList.remove('on');}
   // open/shut state of every section, and of the presets list, remembered by position
   [...document.querySelectorAll('.panel')].filter(p=>p.id!=='comm').forEach((p,i)=>{ const v=g('sec'+i); if(v==='1')p.classList.add('collapsed'); else if(v==='0')p.classList.remove('collapsed');
     const h=p.querySelector(':scope>h2.fold'); if(h){const o=h.onclick; h.onclick=e=>{o(e); if(!(e.target.closest&&e.target.closest('button')))savePref('sec'+i,p.classList.contains('collapsed')?1:0);};} });
-  const pr=$('presets'); if(pr){ if(g('presets')==='1')pr.open=true; else if(g('presets')==='0')pr.open=false; pr.addEventListener('toggle',()=>savePref('presets',pr.open?1:0)); }
+  const pr=$('presets'); if(pr){ if(g('presets')==='1')pr.classList.remove('collapsed'); else if(g('presets')==='0')pr.classList.add('collapsed'); pr.firstElementChild.onclick=()=>{pr.classList.toggle('collapsed'); savePref('presets',pr.classList.contains('collapsed')?0:1);}; }
 }
 // RESET ALL SETTINGS: forget everything remembered and reload, so every setting is back to its original default (asks for a second tap)
 { const b=$('rst'); let t=0;
