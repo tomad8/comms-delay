@@ -151,10 +151,11 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 .msg{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:calc(2px*var(--ts)) calc(4px*var(--ts));color:var(--cyan);border-color:var(--btnline)}
 .msg:disabled{opacity:.35;pointer-events:auto} /* (still takes the tap, so it does not fall through to the row and move you) */
 .msg svg{display:block;width:calc(14px*var(--ts));height:calc(10px*var(--ts))}
-/* the heading bar's speed controls: all three buttons; or (hc1) the speed alone; or (hc2) just the play button */
-#pm,#pm2,.hctl.hc1 #pd2{border-left:1px solid var(--btnline)} /* a divider between the play button and whatever follows it */
+/* the heading bar's play controls: back, - speed +, forward; or (hc1) the speed and forward; or (hc2) just the forward button */
+#pm,#pm2,#pp,#pp2{border-left:1px solid var(--btnline)} /* dividers between the buttons */
+.hctl.hc2 #pp2{border-left:0}
 #pd,#pd2{box-sizing:content-box;width:5ch;padding-left:0!important;padding-right:0!important;justify-content:center} /* the speed value has a fixed width (the longest label is 5 characters), so the buttons beside it never move */
-.hctl.hc1 #pm2,.hctl.hc1 #pu2,.hctl.hc2 #pm2,.hctl.hc2 #pu2,.hctl.hc2 #pd2{display:none}
+.hctl.hc1 #pb2,.hctl.hc1 #pm2,.hctl.hc1 #pu2,.hctl.hc2 #pb2,.hctl.hc2 #pm2,.hctl.hc2 #pu2,.hctl.hc2 #pd2{display:none}
 .st-live{color:var(--live)}.st-fixed{color:var(--fixed)}.st-sim{color:var(--amber)}
 .panel.collapsed>h2.fold::before{transform:rotate(-90deg)}
 .pbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease,height .28s ease}
@@ -224,7 +225,7 @@ button.sw.on::before{background:var(--onT)}
 <div id="hd"><h1 id="ttl">Comms Delay</h1>
 <div class="sub" id="clock">—</div></div>
 
-<div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pp2" aria-label="Play"></button><button id="pm2" aria-label="Slower">−</button><button id="pd2" style="font-size:calc(11px*var(--ts))"></button><button id="pu2" aria-label="Faster">+</button></span></span></h2>
+<div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pb2" aria-label="Play backwards"></button><button id="pm2" aria-label="Slower">−</button><button id="pd2" style="font-size:calc(11px*var(--ts))"></button><button id="pu2" aria-label="Faster">+</button><button id="pp2" aria-label="Play"></button></span></span></h2>
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:calc(12px*var(--ts));letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
 <div class="ctl3"><button id="vw">SYSTEM: SOLAR</button><button id="sc">SCALE: EQUAL</button><button id="lens">LENS: 3D</button><button id="pov">ANGLE: PLAN</button></div></div>
 
@@ -250,7 +251,7 @@ button.sw.on::before{background:var(--onT)}
 <span class="step"><button data-s="d" data-n="-1">−</button><i>DAY</i><button data-s="d" data-n="1">+</button></span>
 <span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span>
 <input type="datetime-local" id="dt">
-<span class="step"><button id="pp" aria-label="Play"></button><button id="pm" aria-label="Slower">−</button><button id="pd" style="font-size:calc(11px*var(--ts))"></button><button id="pu" aria-label="Faster">+</button></span>
+<span class="step"><button id="pb" aria-label="Play backwards"></button><button id="pm" aria-label="Slower">−</button><button id="pd" style="font-size:calc(11px*var(--ts))"></button><button id="pu" aria-label="Faster">+</button><button id="pp" aria-label="Play"></button></span>
 </div>
 <div id="presets" class="pre collapsed">
 <div class="psum">PRESETS (for model validation)</div>
@@ -258,6 +259,7 @@ button.sw.on::before{background:var(--onT)}
 <div class="ctl" style="margin-top:6px">
 <button data-d="2003-08-27T00:00" data-x="Mars closest approach: ~0.37 AU, round trip ~6m 12s">Mars close 2003-08-27</button>
 <button data-d="2012-01-31T00:00" data-x="Eros closest approach: ~0.18 AU, round trip ~3m">Eros close 2012-01-31</button>
+<button data-d="2029-04-13T21:46" data-s="apophis" data-x="Apophis closest approach: about 38,000 km from Earth's centre (32,000 km above the surface), round trip ~0.25 s. The model flies it past Earth on a hyperbola for 2 days either side of this moment (a one-off special case), so it should match, give or take the timing">Apophis close 2029-04-13</button>
 <button data-d="2009-02-25T00:00" data-x="Ceres closest approach: ~1.58 AU, round trip ~26m">Ceres close 2009-02-25</button>
 <button data-d="2022-09-26T00:00" data-x="Jupiter closest approach: ~3.95 AU, round trip ~1h 06m">Jupiter close 2022-09-26</button>
 <button data-d="2003-12-31T00:00" data-x="Saturn opposition (near closest): ~8.1 AU, round trip ~2h 14m">Saturn close 2003-12-31</button>
@@ -299,8 +301,10 @@ button.sw.on::before{background:var(--onT)}
 <h3>Disclaimer</h3>
 <p>100% unofficial. No affiliation with the awesome book series or TV show. No fictional objects included; everything shown actually exists in our solar system. Orbital data is from multiple public sources, and positions are calculated with simplified orbit models, so distances and delays are approximate (delays assume a straight-line path at the speed of light). While every effort has been made to ensure accuracy, it cannot be guaranteed. Do not rely on this for critical interplanetary communication or navigation!</p>
 <p><em>The Expanse</em> and related names, including MCRN, UNN and Tycho, are trademarks of their respective owners and are mentioned here for reference only. The colour themes are inspired by the show's on-screen interfaces; no show artwork, logos or assets are used.</p>
+<h3>What's included</h3>
+<p>The aim is a small, meaningful set rather than a catalogue. All eight planets and all five IAU dwarf planets are included, along with every moon massive enough to be round and a selection of smaller ones that are notable or large. Among the asteroids are the four most massive main-belt objects (Ceres, Vesta, Pallas and Hygiea), plus Juno, one of the first four asteroids ever found, and Psyche, the metal-rich target of NASA's Psyche mission. Two near-Earth asteroids are included for their close approaches: Eros and Apophis, which passes Earth in April 2029. Apophis is a one-off special case: for 2 days either side of its April 2029 closest approach it follows a path bent by Earth's gravity (about 38,000 km from Earth's centre), and the orbit after that is a different one (from 0.92 to 1.10 AU, 324 to 423 days). No other flybys are modelled, and the orbit after 2029 gets less certain the further you go.</p>
 <h3>Data credits</h3>
-<p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. Body sizes and masses (shown when you zoom right in) come from the JPL planetary satellite and planet physical parameters, the NASA NSSDC fact sheets (also the source of the mean surface temperatures), IAU nominal solar values (2015), published New Horizons results for Pluto's small moons, and Wikipedia's summaries of spacecraft and occultation measurements for asteroids and small moons; the Earth&ndash;Moon distance uses the main terms of Meeus' lunar theory. Small irregular bodies are drawn as spheres of their mean radius, and values marked ~ or &lt; are estimates or limits. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
+<p>Planet orbits use the approximate Keplerian elements published by NASA/JPL (E. M. Standish). Moon orbits use the NASA/JPL planetary satellite mean elements. Asteroid orbits use JPL Small-Body Database elements as published by public references, and planet pole directions follow IAU values. Body sizes and masses (shown when you zoom right in) come from the JPL planetary satellite and planet physical parameters, the NASA NSSDC fact sheets (also the source of the mean surface temperatures), IAU nominal solar values (2015), published New Horizons results for Pluto's small moons, and Wikipedia's summaries of spacecraft and occultation measurements for asteroids and small moons (and for the outer dwarf planets and their moons, whose orbits come from published JPL-derived and Hubble/Keck analyses and are approximate); the Earth&ndash;Moon distance uses the main terms of Meeus' lunar theory. Small irregular bodies are drawn as spheres of their mean radius, and values marked ~ or &lt; are estimates or limits. See <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA/JPL Solar System Dynamics</a>.</p>
 <h3>Licence</h3>
 <p>Open source under the <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT Licence</a>: free to use, copy, modify and share, as long as the copyright notice is kept. The full licence text is at the top of this page's source.</p>
 </div>
@@ -346,17 +350,25 @@ const BODIES={
   ceres:{L0:161.1,P:1681.6,r:2.767,e:0.0758,w:153.9,col:'#b6f08a',vr:86},
   vesta:{L0:233.82,P:1325.389,r:2.3615,e:0.0902,w:255.24,i:7.14,om:103.7,ring:'ceres',col:'#f0a8a0',vr:0},
   pallas:{L0:113.58,P:1683.571,r:2.7721,e:0.2301,w:123.78,i:34.93,om:172.9181,ring:'ceres',col:'#9ad0f0',vr:0},
+  apophis:{L0:203.61,P:323.58,r:0.9224,e:0.1912,w:330.57,i:3.341,om:203.9,ring:'earth',col:'#f2c84b',vr:0, // near-Earth asteroid; mean longitude fitted to the 2025 perihelion
+    post:{t:(Date.UTC(2029,3,13,21,46)-Date.UTC(2000,0,1,12))/86400000,L0:139.359,P:423.853,r:1.10428,e:0.19082,w:275.125,i:2.265,om:203.687}, // the orbit after the 13 April 2029 Earth flyby, swapped in at closest approach (the real one is a=1.10 AU, e=0.189, i=2.23 deg; Souchay et al. 2014): a one-off special case. Fitted to the state leaving the flyby window below
+    fly:{W:2,rp:38000,vinf:5.84,p:[-0.50513436,0.84736060,0.16376595],q:[0.85212233,0.45959449,0.25032070]}}, // the flyby itself: a 2-body hyperbola around Earth (periapsis 38,000 km from its centre, 5.84 km/s at infinity) for W days either side of closest approach; p, q = ecliptic unit vectors towards periapsis and along the motion there (oriented so the orbit leaving it matches the real post-flyby orbit)
+  juno:{L0:299.15,P:1593.67,r:2.6701,e:0.2562,w:57.58,i:12.991,om:169.84,ring:'ceres',col:'#e0a070',vr:0},
+  psyche:{L0:357.46,P:1827.2,r:2.926,e:0.1349,w:20.01,i:3.097,om:149.98,ring:'ceres',col:'#b0bccf',vr:0},
   hygiea:{L0:217.59,P:2032.291,r:3.14,e:0.111,w:235.65,i:3.83,om:283.17,ring:'ceres',col:'#d0e08a',vr:0},
   jupiter:{L0:34.40,P:4332.59,r:5.2026,e:0.0484,w:14.75,col:'#ffd27a',vr:114},
   saturn:{L0:49.95,P:10759.22,r:9.5549,e:0.0555,w:92.60,col:'#f2e3a0',vr:142},
   uranus:{L0:313.23,P:30688.5,r:19.18916,e:0.04726,w:170.96,col:'#9be8d8',vr:0},
   neptune:{L0:304.88,P:60190,r:30.06992,e:0.00859,w:44.97,col:'#6f8cff',vr:0},
-  pluto:{L0:238.929,P:90560,r:39.48212,e:0.24883,w:224.0689,col:'#d8b99a',vr:0}
+  pluto:{L0:238.929,P:90560,r:39.48212,e:0.24883,w:224.0689,col:'#d8b99a',vr:0},
+  haumea:{L0:192.818,P:103644,r:43.182,e:0.195,w:0.942,col:'#8fd4e8',vr:0}, // the other dwarf planets: published elements (Wikipedia, JPL-derived); L0 is carried back to J2000 with the mean motion
+  makemake:{L0:154.585,P:112097,r:45.499,e:0.1604,w:14.454,col:'#e0956b',vr:0},
+  eris:{L0:20.435,P:204197,r:67.864,e:0.43607,w:187.590,col:'#e2dcf2',vr:0}
 };
 const TARGETS=['mars','eros','ceres','jupiter','saturn'];
 // Jupiter's Galilean moons: same orbit model, positions are offsets from Jupiter (r in AU)
 // Real inclination (deg) and ascending node (deg) so every body uses the same 3D orbit calculation (Earth defines the ecliptic)
-const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169],pluto:[17.14001,110.30394]};
+const TILT3D={mercury:[7.00497,48.33167],venus:[3.39467,76.68069],mars:[1.84969,49.57854],ceres:[10.59,80.27],jupiter:[1.30327,100.55615],saturn:[2.48599,113.71504],uranus:[0.77264,74.22988],neptune:[1.77004,131.72169],pluto:[17.14001,110.30394],haumea:[28.214,122.163],makemake:[29.002,79.619],eris:[44.04,35.951]};
 for(const k in TILT3D){BODIES[k].i=TILT3D[k][0];BODIES[k].om=TILT3D[k][1];}
 const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases are approximate
  luna:{p:'earth',L0:218.50,P:27.321662,r:0.00256956,e:0.0554,w:83.23,ref:'ecl',i:5.16,om:125.08,wd:0.1114,col:'#c8cdd0',vr:0},
@@ -394,11 +406,17 @@ const MOONS={ // JPL mean elements at J2000 (p = parent body, r in AU); phases a
  styx:{p:'pluto',L0:130.00,P:20.16155,r:0.00028514,e:0.0058,w:20.00,i:0.8,om:0,wd:0,col:'#e0a8a0',vr:0},
  nix:{p:'pluto',L0:250.00,P:24.85463,r:0.00032551,e:0.0020,w:200.00,i:0.1,om:0,wd:0,col:'#a8d0e0',vr:0},
  kerberos:{p:'pluto',L0:15.00,P:32.16756,r:0.00038626,e:0.0033,w:310.00,i:0.4,om:0,wd:0,col:'#b8e0a0',vr:0},
- hydra:{p:'pluto',L0:310.00,P:38.20177,r:0.00043275,e:0.0059,w:90.00,i:0.2,om:0,wd:0,col:'#e8d090',vr:0}
+ hydra:{p:'pluto',L0:310.00,P:38.20177,r:0.00043275,e:0.0059,w:90.00,i:0.2,om:0,wd:0,col:'#e8d090',vr:0},
+ janus:{p:'saturn',L0:100.00,P:0.694661,r:0.00101246,e:0.0068,w:0,i:0.164,om:0,wd:0,col:'#d9cfc0',vr:0}, // co-orbital with Epimetheus (they really swap places every four years; here they simply drift past each other); phase approximate
+ epimetheus:{p:'saturn',ring:'janus',L0:280.00,P:0.694329,r:0.00101214,e:0.0097,w:0,i:0.352,om:0,wd:0,col:'#c8b8dc',vr:0},
+ dysnomia:{p:'eris',L0:269.05,P:15.78586,r:0.00024915,e:0.0062,w:139.60,ref:'ecl',i:61.1,om:139.6,wd:0,col:'#b9b3c8',vr:0}, // dwarf-planet moons: elements to the ecliptic from Hubble/Keck analyses; phases approximate
+ hiiaka:{p:'haumea',L0:143.21,P:49.462,r:0.00033002,e:0.0542,w:13.11,ref:'ecl',i:77.394,om:13.11,wd:0,col:'#b4e2f0',vr:0},
+ namaka:{p:'haumea',L0:342.12,P:18.2783,r:0.00017050,e:0.2179,w:142.08,ref:'ecl',i:69.005,om:23.725,wd:0,col:'#e6dca0',vr:0},
+ mk2:{p:'makemake',L0:90.00,P:18.023,r:0.00014873,e:0,w:0,ref:'ecl',i:75,om:0,wd:0,col:'#a89890',vr:0} // MK2: only the period and radius are measured; the tilt (63-87 deg) and phase are illustrative
 };
 const MOON_KEYS=Object.keys(MOONS);
 // Each planet's equatorial frame, expressed in ecliptic coordinates: n = north pole, e1 = in-plane reference axis, e2 = n x e1
-const POLES={earth:[0,90],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46],pluto:[132.993,-6.163]};
+const POLES={earth:[0,90],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46],pluto:[132.993,-6.163],eris:[270,66.5607],haumea:[270,66.5607],makemake:[270,66.5607]}; // (the dwarf planets' poles are unknown: their moon systems use the ecliptic as the reference plane)
 const FR={};
 function frame(sys){
   if(FR[sys])return FR[sys];
@@ -417,12 +435,12 @@ const toPl=(f,v)=>[f.e1,f.e2,f.n].map(a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2]);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
 // Moons filter: DEFAULT = major/inner moons (no distant outliers like Phoebe or Nereid); ALL; NONE. Your own moon is always shown.
-const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus','charon']);
+const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus','charon','dysnomia','hiiaka','namaka','mk2']);
 let moonMode=0; const MM=['DEFAULT','ALL','NONE'];
 const moonShown=k=>k===origin||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
 const kidsV=s=>kids(s).filter(moonShown);
 const sysSetV=s=>Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kidsV(s).map(k=>({[k]:MOONS[k]})));
-const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN',pluto:'PLUTO–CHARON'};
+const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN',pluto:'PLUTO–CHARON',eris:'ERIS–DYSNOMIA',haumea:'HAUMEAN',makemake:'MAKEMAKE–MK2'};
 const SYS_SETS={};
 const sysSet=s=>SYS_SETS[s]||(SYS_SETS[s]=Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kids(s).map(k=>({[k]:MOONS[k]}))));
 // Brief overlay naming the view just entered: typed in quickly, then a slow fade
@@ -478,7 +496,21 @@ const AU_KM=149597870.7, C=299792.458, J2000=Date.UTC(2000,0,1,12,0,0);
 const $=id=>document.getElementById(id), rad=d=>d*Math.PI/180;
 let useEcc=true, fixed=null;
 
-function position(b,days){
+const MU_E=398600.4418; // Earth's GM, km^3/s^2
+function position(b,days){ // Kepler orbit, except Apophis around its 2029 flyby: Earth + a hyperbola around Earth there, faded into the orbit before and after it
+  const f=b.fly; if(!f)return positionK(b,days);
+  const dt=days-b.post.t; if(Math.abs(dt)>=f.W)return positionK(b,days);
+  const eh=1+f.rp*f.vinf*f.vinf/MU_E, ah=MU_E/(f.vinf*f.vinf), nh=Math.sqrt(MU_E/(ah*ah*ah));
+  const at=t=>{ // Earth's position + Apophis's place on the hyperbola relative to it (AU)
+    const Mh=nh*(t-b.post.t)*86400; let H=Math.asinh(Mh/eh);
+    for(let k=0;k<50;k++){const d=(eh*Math.sinh(H)-H-Mh)/(eh*Math.cosh(H)-1); H-=d; if(Math.abs(d)<1e-12)break;}
+    const x=ah*(eh-Math.cosh(H)), y=ah*Math.sqrt(eh*eh-1)*Math.sinh(H), e=positionK(BODIES.earth,t);
+    return [e.x+(x*f.p[0]+y*f.q[0])/AU_KM, e.y+(x*f.p[1]+y*f.q[1])/AU_KM, e.z+(x*f.p[2]+y*f.q[2])/AU_KM]; };
+  const cur=at(days), te=b.post.t+(dt<0?-f.W:f.W), r=positionK(dt<0?(b.pre||b):b.post,te), g=at(te), u=Math.abs(dt)/f.W, sm=u*u*(3-2*u); // the mismatch with the plain orbit at the window's edge fades out to nothing by closest approach
+  const x=cur[0]+(r.x-g[0])*sm, y=cur[1]+(r.y-g[1])*sm, z=cur[2]+(r.z-g[2])*sm;
+  return {th:((Math.atan2(y,x)*180/Math.PI)%360+360)%360,x,y,z};
+}
+function positionK(b,days){
   const L=((b.L0+360*days/b.P)%360+360)%360;
   let th=L, r=b.r;
   if(useEcc){ // solve Kepler's equation for the true anomaly and radius
@@ -506,10 +538,11 @@ let origin='earth', scaleMode='even', LASTRTS={}, COMM=null, CPL=null; // LASTRT
 const COL=k=>(k==='sol'?SOLC:BODIES[k]||MOONS[k]).col;
 const SOLC={col:'#ffb347',vr:0,r:0,e:0,P:1,w:0,L0:0}; // the sun as a selectable location: a central body with no orbit, like a planet in its own local view
 // Body colours: each body keeps its own colour (col0); a theme with a reduced palette recolours them by kind of body (the kinds named in the call-out), unless BODY COLOUR is MULTI
+const DWARFS=new Set(['ceres','pluto','haumea','makemake','eris']);
 function kindKey(k){
   if(k==='sol')return 'star'; if(k==='earth'||k==='mars')return k;
   if(k==='mercury'||k==='venus')return 'rocky'; if(k==='jupiter'||k==='saturn')return 'gas'; if(k==='uranus'||k==='neptune')return 'ice';
-  if(k==='ceres'||k==='pluto')return 'dwarf'; if(MOONS[k])return 'moon'; return 'asteroid';
+  if(DWARFS.has(k))return 'dwarf'; if(MOONS[k])return 'moon'; return 'asteroid';
 }
 function applyBodyColours(){
   const kinds=THEMES[THEME_NAMES[THI]].kinds, use=kinds&&BCI===0;
@@ -517,19 +550,19 @@ function applyBodyColours(){
   for(const k in BODIES)set(BODIES[k],k); for(const k in MOONS)set(MOONS[k],k); set(SOLC,'sol');
 }
 applyBodyColours();
-const ORDER=['sol','mercury','venus','earth','mars','eros','vesta','ceres','pallas','hygiea','jupiter','saturn','uranus','neptune','pluto'];
+const ORDER=['sol','mercury','venus','apophis','earth','mars','eros','vesta','juno','ceres','pallas','psyche','hygiea','jupiter','saturn','uranus','neptune','pluto','haumea','makemake','eris'];
 // Show/hide groups. Modes cycle in order; Outer also has a 'jovian' mode.
 const GROUPS={
   inner:{keys:['mercury','venus','earth','mars'],def:['earth','mars'],modes:['default','all','none']},
-  belt:{keys:['eros','ceres','pallas','vesta','hygiea'],def:['eros','ceres'],modes:['default','all','none']},
-  outer:{keys:['jupiter','saturn','uranus','neptune','pluto'],def:['jupiter','saturn'],modes:['default','all','none','jovian'],jovian:['jupiter']}
+  belt:{keys:['apophis','eros','vesta','juno','ceres','pallas','psyche','hygiea'],def:['eros','ceres'],modes:['default','all','none']},
+  outer:{keys:['jupiter','saturn','uranus','neptune','pluto','haumea','makemake','eris'],def:['jupiter','saturn'],modes:['default','giants','dwarfs','all','none','jovian'],jovian:['jupiter'],giants:['jupiter','saturn','uranus','neptune'],dwarfs:['pluto','haumea','makemake','eris']}
 };
 const gIdx={inner:0,belt:0,outer:0};
 let VIS=new Set();
 function updateVis(){
   VIS=new Set();
   for(const g in GROUPS){const G=GROUPS[g], m=G.modes[gIdx[g]];
-    (m==='all'?G.keys:m==='none'?[]:m==='jovian'?G.jovian:G.def).forEach(k=>VIS.add(k));}
+    (m==='all'?G.keys:m==='none'?[]:m==='jovian'?G.jovian:m==='giants'?G.giants:m==='dwarfs'?G.dwarfs:G.def).forEach(k=>VIS.add(k));}
 }
 updateVis();
 // your own body (or a moon's planet) is always shown
@@ -542,11 +575,12 @@ const wrap=a=>((a+180)%360+360)%360-180;
 // distances (km) from the current origin to every other body at a given time
 // Real inclinations (deg) for the orbital data table: planets/asteroids to the ecliptic, moons to their local plane (Luna: ecliptic)
 const INC={amalthea:0.4,thebe:1.1,mimas:1.6,enceladus:0,tethys:1.1,dione:0,hyperion:0.6,puck:0.3,larissa:0.2,mercury:7.0,venus:3.39,earth:0,mars:1.85,jupiter:1.3,saturn:2.49,uranus:0.77,neptune:1.77,ceres:10.59,luna:5.16,phobos:1.1,deimos:1.8,io:0,europa:0.5,ganymede:0.2,callisto:0.3,titan:0.3,rhea:0.3,iapetus:7.6,phoebe:175.2,miranda:4.4,ariel:0,umbriel:0.1,titania:0.1,oberon:0.1,triton:157.3,proteus:0.6,nereid:5.1};
+const fmtPer=d=>d<1?(d*24).toFixed(d*24<10?2:1)+' h':d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y'; // orbital period: hours under a day, days, then years
 function orbRow(k,sep){
   const b=BODIES[k]||MOONS[k], moon=!!MOONS[k];
   const rad=moon?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU';
   const inc=b.i!==undefined?b.i:INC[k];
-  const d=Math.abs(b.P), per=(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+((b.P<0||inc>90)?' R':'');
+  const d=Math.abs(b.P), per=fmtPer(d)+((b.P<0||inc>90)?' R':'');
   const ang=v=>v===undefined?'—':(((v%360)+360)%360).toFixed(1)+'°';
   return `<div class="tr orb${sep?' sep':''}"><span style="color:${b.col}">${k.toUpperCase()}</span><span>${rad}</span><span>${per}</span><span>${b.e.toFixed(b.e<0.01?4:3)}</span><span>${inc.toFixed(1)}°</span><span>${ang(b.om)}</span><span>${ang(b.w)}</span><span>${ang(b.L0)}</span></div>`;
 }
@@ -563,7 +597,12 @@ function phyRow(k,sep){ // size and mass, from the same figures as the call-outs
   const fx=v=>v.replace(/</g,'&lt;').replace(/x10\^(-?\d+)/,'×10<sup>$1</sup>');
   return `<div class="tr phy${sep?' sep':''}"><span style="color:${COL(k)}">${k.toUpperCase()}</span><span>${sz?fx(sz[1])+(sz[0]==='EQ. RADIUS'?' eq.':''):'—'}</span><span>${ms?fx(ms[1]):'—'}</span><span>${tempTxt(k)}</span></div>`;
 }
+function applyEpochs(days){ // a body with a 'post' orbit (Apophis) swaps to it from the moment of its close encounter: the live element set is replaced, so tables and drawn orbits follow
+  for(const k in BODIES){const b=BODIES[k]; if(!b.post)continue; if(!b.pre){b.pre={};for(const f in b.post)b.pre[f]=b[f];}
+    Object.assign(b,days>=b.post.t?b.post:b.pre);}
+}
 function distsAt(days){
+  applyEpochs(days);
   const P={};
   for(const k in BODIES)P[k]=position(BODIES[k],days);
   P.sol={x:0,y:0,z:0,th:0,q:{x:0,y:0,z:0}};
@@ -611,7 +650,7 @@ function renderRows(host,html){
 function compute(date,lite){
   if(savedSolar&&sysOf(origin)!==savedSolar.sys)savedSolar=null; // another system's body picked: the remembered solar zoom no longer applies // lite = skip the tables (used between table refreshes while playing)
   const days=(date.getTime()-J2000)/86400000; curDays=days;
-  const now=distsAt(days), later=lite?null:distsAt(days+1/24), P=now.P; // later = +1 hour, for the trend arrow
+  const now=distsAt(days), later=lite?null:distsAt(days+1/24), P=now.P; applyEpochs(days); // later = +1 hour, for the trend arrow
   const so=MOONS[origin]?MOONS[origin].p:origin; // origin as seen on the solar schematic
   const km=k=>now.out[k];
   const sys=sysOf(origin); // moon system you are in, or null
@@ -688,11 +727,11 @@ const pivW=z=>{const u=Math.min(1,Math.max(0,Math.log(z)/Math.log(ZMAX))); retur
 const CUR={k:null,o:null,t0:0}, curOut=[], CUR_IN=420, CUR_OUT=300;
 const cEase=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}, cEp=(p,d,w)=>cEase((p-d)/w);
 // Call-out for a selected body whose disc has grown large: a line out from the cursor, the body's name above it, a short list of facts below it
-const BODY_KM={sol:695700,mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:71492,saturn:60268,uranus:25559,neptune:24764,pluto:1188.3,eros:8.42,ceres:469.7,vesta:262.7,pallas:256,hygiea:217,
-  luna:1737.4,phobos:11.08,deimos:6.2,io:1821.5,europa:1560.8,ganymede:2631.2,callisto:2410.3,titan:2574.7,rhea:763.5,iapetus:734.3,phoebe:106.5,miranda:235.8,ariel:578.9,umbriel:584.7,titania:788.9,oberon:761.4,triton:1352.6,proteus:208,nereid:170,amalthea:83.5,thebe:49.3,himalia:85,pasiphae:29,mimas:198.2,enceladus:252.1,tethys:531.1,dione:561.4,hyperion:135,puck:81,sycorax:82.5,larissa:96,charon:606,styx:5.2,nix:18.0,kerberos:6,hydra:18.5}; // the moons' volume-mean radii too; radii (km): the sun's nominal radius, the planets' mean (Earth) or equatorial radii; the small bodies' volume-mean radii (drawn as spheres)
+const BODY_KM={sol:695700,mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:71492,saturn:60268,uranus:25559,neptune:24764,pluto:1188.3,eros:8.42,apophis:0.17,juno:123,psyche:111,ceres:469.7,vesta:262.7,pallas:256,hygiea:217,
+  luna:1737.4,phobos:11.08,deimos:6.2,io:1821.5,europa:1560.8,ganymede:2631.2,callisto:2410.3,titan:2574.7,rhea:763.5,iapetus:734.3,phoebe:106.5,miranda:235.8,ariel:578.9,umbriel:584.7,titania:788.9,oberon:761.4,triton:1352.6,proteus:208,nereid:170,amalthea:83.5,thebe:49.3,himalia:85,pasiphae:29,mimas:198.2,enceladus:252.1,tethys:531.1,dione:561.4,hyperion:135,puck:81,sycorax:82.5,larissa:96,charon:606,styx:5.2,nix:18.0,kerberos:6,hydra:18.5,haumea:798,makemake:715,eris:1163,janus:89.5,epimetheus:58.1,dysnomia:307,hiiaka:185,namaka:85,mk2:87.5}; // the moons' volume-mean radii too; radii (km): the sun's nominal radius, the planets' mean (Earth) or equatorial radii; the small bodies' volume-mean radii (drawn as spheres)
 const BODY_INFO={sol:[['RADIUS','696k km'],['MASS','1.99x10^30 kg'],['SURFACE TEMP','5,772 K']],
   mercury:[['RADIUS','2,440 km'],['MASS','3.30x10^23 kg']], venus:[['RADIUS','6,052 km'],['MASS','4.87x10^24 kg']],
-  eros:[['DIMENSIONS','34x11x11 km'],['MASS','6.7x10^15 kg']], ceres:[['MEAN RADIUS','470 km'],['MASS','9.38x10^20 kg']],
+  eros:[['DIMENSIONS','34x11x11 km'],['MASS','6.7x10^15 kg']], apophis:[['DIMENSIONS','~340 m'],['MASS','~6x10^10 kg']], juno:[['MEAN RADIUS','123 km'],['MASS','2.7x10^19 kg']], psyche:[['MEAN RADIUS','111 km'],['MASS','2.4x10^19 kg']], ceres:[['MEAN RADIUS','470 km'],['MASS','9.38x10^20 kg']],
   vesta:[['MEAN RADIUS','263 km'],['MASS','2.59x10^20 kg']], pallas:[['MEAN RADIUS','256 km'],['MASS','2.04x10^20 kg']], hygiea:[['MEAN RADIUS','217 km'],['MASS','8.3x10^19 kg']],
   luna:[['RADIUS','1,737 km'],['MASS','7.35x10^22 kg']],
   phobos:[['DIMENSIONS','27x22x18 km'],['MASS','1.06x10^16 kg']],
@@ -730,6 +769,15 @@ const BODY_INFO={sol:[['RADIUS','696k km'],['MASS','1.99x10^30 kg'],['SURFACE TE
   nix:[['DIMENSIONS','50x33x31 km'],['MASS','2.3x10^16 kg']],
   kerberos:[['DIMENSIONS','19x10x9 km'],['MASS','<3x10^15 kg']],
   hydra:[['DIMENSIONS','51x36x31 km'],['MASS','3.0x10^16 kg']],
+  janus:[['DIMENSIONS','203x185x153 km'],['MASS','1.9x10^18 kg']],
+  epimetheus:[['DIMENSIONS','130x116x107 km'],['MASS','5.3x10^17 kg']],
+  haumea:[['DIMENSIONS','2,322x1,704x1,026 km'],['MASS','4.0x10^21 kg']],
+  makemake:[['MEAN RADIUS','715 km'],['MASS','2.7x10^21 kg']],
+  eris:[['RADIUS','1,163 km'],['MASS','1.66x10^22 kg']],
+  dysnomia:[['MEAN RADIUS','~307 km'],['MASS','~8x10^19 kg']],
+  hiiaka:[['MEAN RADIUS','~185 km'],['MASS','~1.8x10^19 kg']],
+  namaka:[['MEAN RADIUS','~85 km'],['MASS','~1.8x10^18 kg']],
+  mk2:[['MEAN RADIUS','~88 km']],
   earth:[['RADIUS','6,371 km'],['MASS','5.97x10^24 kg']], mars:[['RADIUS','3,390 km'],['MASS','6.42x10^23 kg']],
   jupiter:[['EQ. RADIUS','71,492 km'],['MASS','1.90x10^27 kg']], saturn:[['EQ. RADIUS','60,268 km'],['MASS','5.68x10^26 kg']],
   uranus:[['EQ. RADIUS','25,559 km'],['MASS','8.68x10^25 kg']], neptune:[['EQ. RADIUS','24,764 km'],['MASS','1.02x10^26 kg']], pluto:[['RADIUS','1,188 km'],['MASS','1.30x10^22 kg']]};
@@ -737,7 +785,7 @@ function statsFor(k){
   const o=[...(BODY_INFO[k]||[])], b=BODIES[k]||MOONS[k];
   if(b&&b.r>0){
     const inc=b.i!==undefined?b.i:INC[k], d=Math.abs(b.P);
-    o.push([MOONS[k]?'ORBIT RADIUS':'SEMI-MAJOR AXIS',MOONS[k]?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU'],['PERIOD',(d<1000?d.toFixed(d<10?3:2)+' d':(d/365.256).toFixed(2)+' y')+((b.P<0||inc>90)?' R':'')]);
+    o.push([MOONS[k]?'ORBIT RADIUS':'SEMI-MAJOR AXIS',MOONS[k]?Math.round(b.r*AU_KM/1000)+'k km':b.r.toFixed(3)+' AU'],['PERIOD',fmtPer(d)+((b.P<0||inc>90)?' R':'')]);
   }
   return o;
 }
@@ -753,9 +801,9 @@ function coUpdate(k,disc,now){
 // what kind of object a body is, shown under its name in the call-out
 function kindOf(k){
   if(k==='sol')return 'STAR';
-  if(k==='ceres'||k==='pluto')return 'DWARF PLANET';
-  if(k==='eros')return 'NEAR-EARTH ASTEROID';
-  if(['vesta','pallas','hygiea'].includes(k))return 'MAIN-BELT ASTEROID';
+  if(DWARFS.has(k))return 'DWARF PLANET';
+  if(k==='eros'||k==='apophis')return 'NEAR-EARTH ASTEROID';
+  if(['vesta','pallas','hygiea','juno','psyche'].includes(k))return 'MAIN-BELT ASTEROID';
   if(['mercury','venus','earth','mars'].includes(k))return 'ROCKY PLANET';
   if(k==='jupiter'||k==='saturn')return 'GAS GIANT';
   if(k==='uranus'||k==='neptune')return 'ICE GIANT';
@@ -828,9 +876,17 @@ function coPlan(x,y,r,name,stats,nr,kind){
   }
   return {W,dm,Lm,sm,xm,ym,dn,Ln,sn,xn,yn};
 }
-function coBoth(i,rts,SETD){ // the body's call-out and, for the selected body, the nearest-target one beside it
+function coBoth(i,rts,SETD,ntp){ // the body's call-out and, for the selected body, the nearest-target one beside it
   const nr=i.me?nearestSpec(i,rts,SETD):null, pl=coPlan(+i.x,+i.y,i.r,i.k.toUpperCase(),statsFor(i.k),nr,kindOf(i.k));
-  return calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co,pl,kindOf(i.k))+(nr?nearestSVG(+i.x,+i.y,i.r,nr.col,nr.head,nr.name,nr.stats,i.co,nr.k,pl):'');
+  return calloutSVG(+i.x,+i.y,i.r,i.c,i.k.toUpperCase(),statsFor(i.k),i.co,pl,kindOf(i.k))+(nr?nearestSVG(+i.x,+i.y,i.r,nr.col,nr.head,nr.name,nr.stats,i.co,nr.k,pl)+nearestArrow(+i.x,+i.y,i.r,nr.col,i.co,ntp&&ntp(nr.k)):'');
+}
+// a small triangle just outside the cursor, in the nearest target's colour, pointing the way to it on screen (whether or not it is in frame): turn the view until it is
+function nearestArrow(x,y,r,col,cp,tp){
+  if(!tp||cp<=0)return '';
+  const dx=tp[0]-x, dy=tp[1]-y, dd=Math.hypot(dx,dy); if(dd<1)return ''; // on top of the cursor: no direction to show
+  const a=Math.atan2(dy,dx), ux=Math.cos(a), uy=Math.sin(a), g=r/UK+5-(1-cp)*3, L=7, Wd=3.4, f=n=>n.toFixed(2), clr=dd-tp[2]-(g+L), fd=Math.max(0,Math.min(1,(clr-4)/30)); // fades out as the target nears the arrow, gone before it touches it
+  if(fd<=0)return '';
+  return `<polygon points="${f(x+ux*(g+L))},${f(y+uy*(g+L))} ${f(x+ux*g-uy*Wd)},${f(y+uy*g+ux*Wd)} ${f(x+ux*g+uy*Wd)},${f(y+uy*g-ux*Wd)}" fill="${col}" fill-opacity="${f(cp*fd)}" pointer-events="none"/>`;
 }
 function cursorSVG(x,y,r,c,p){
   if(p<=0)return '';
@@ -1164,6 +1220,12 @@ function draw(P,rts,so0){
       back+=`<g opacity="${al(z.b)}" pointer-events="none"><line id="cpF" stroke="${sc}" stroke-width="2.4" stroke-linecap="round"${at('F')}/><circle id="cpFd" r="3" fill="${sc}"${dt('F')}/><line id="cpB" stroke="${tc}" stroke-width="2.4" stroke-linecap="round"${at('B')}/><circle id="cpBd" r="3" fill="${tc}"${dt('B')}/></g>`;
     }
   }
+  const ntp=k=>{ // where a target is on screen (for the nearest-target arrow): a drawn body, or a moon in the shrunk system on the solar view, or else its planet
+    if(SETD[k]){const q=pt(k); return [+q[0],+q[1],6+(discs[k]||0)*UK];} // (behind the camera too: the projection keeps its direction, as for the comms lines)
+    const m=MOONS[k]; if(!m||jov)return null;
+    if(nestR&&nestR.so===m.p&&nestR.pos[k])return [ox+nestR.g0*(nestR.pos[k][0]-nestR.pl[0]),oy+nestR.g0*(nestR.pos[k][1]-nestR.pl[1]),6];
+    if(SETD[m.p]){const q=pt(m.p); return [+q[0],+q[1],6+(discs[m.p]||0)*UK];}
+    return null; };
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
     const [x,y,dz,ps,fx,fy,ok]=pt(k), me=k===so&&!nestPos;
@@ -1243,7 +1305,7 @@ function draw(P,rts,so0){
     if(!i.syn&&!(i.k==='sol'||discs[i.k]))ly(i.k).svg+=`<g opacity="${i.a}"><circle cx="${i.x}" cy="${i.y}" r="${+(4*i.s/UK).toFixed(3)}" fill="${i.c}"/></g>`; // its dot: in depth order with the discs
     hits+=`<circle data-k="${i.k}" cx="${i.x}" cy="${i.y}" r="${+(14*i.s).toFixed(1)}" fill="transparent"/>`; // generous tap target, kept underneath the visible markers
     s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${i.me?cursorSVG(+i.x,+i.y,i.r,i.c,CAP?1:Math.min(1,(now0-CUR.t0)/CUR_IN)):i.k===pendT?cursorSVG(+i.x,+i.y,i.r,i.c,pendP):`<circle cx="${i.x}" cy="${i.y}" r="${+i.r.toFixed(2)}" fill="none" stroke="${i.c}" stroke-width="1" stroke-opacity="${+(.55*(i.ro===undefined?1:i.ro)).toFixed(3)}"/>`}`+
-       (i.co>0?coBoth(i,rts,SETD):'')+(i.lab?`<text data-k="${i.k}"${lblSlide(i,now0)} x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}"${(()=>{const o=(i.lo===undefined?1:i.lo)*(i.me||!coDim?1:1-0.65*coDim); return o>=0.995?'':` opacity="${+o.toFixed(2)}"`;})()}>${i.lab}</text>`:'')+`</g></g>`;
+       (i.co>0?coBoth(i,rts,SETD,ntp):'')+(i.lab?`<text data-k="${i.k}"${lblSlide(i,now0)} x="${i.pos.tx}" y="${i.pos.ty}" fill="${i.c}" text-anchor="${i.pos.anchor}" font-family="Share Tech Mono,monospace" font-size="${+(9*i.ls).toFixed(2)}"${(()=>{const o=(i.lo===undefined?1:i.lo)*(i.me||!coDim?1:1-0.65*coDim); return o>=0.995?'':` opacity="${+o.toFixed(2)}"`;})()}>${i.lab}</text>`:'')+`</g></g>`;
   }
   if(!CAP)for(let n=curOut.length-1;n>=0;n--){const o=curOut[n], p=o.p0*(1-(now0-o.t0)/CUR_OUT); const i=items.find(q=>q.k===o.k); if(p<=0||!i){curOut.splice(n,1);continue;} cursorBusy=true; s+=`<g opacity="${i.a}"><g${UK>1?` transform="translate(${i.x} ${i.y}) scale(${(1/UK).toFixed(4)}) translate(${-i.x} ${-i.y})"`:''}>${cursorSVG(+i.x,+i.y,i.disc>0?Math.max(12*i.s,i.disc*UK+8):12*i.s,i.c,p)}</g></g>`;}
   s=s.slice(0,mark)+hits+s.slice(mark);
@@ -1551,16 +1613,20 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
   d=b.dataset.s==='d'?stepCal(base,n,0):stepCal(base,0,n);
   $('exp').textContent=''; $('dt').value=lclStr(d); setFixed(d);
 });
-document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';const pd=new Date(b.dataset.d+':00Z'); /* (preset dates are UTC) */ $('dt').value=lclStr(pd);$('exp').textContent='Real: '+b.dataset.x;setFixed(pd);});
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';const pd=new Date(b.dataset.d+':00Z'); /* (preset dates are UTC) */ $('dt').value=lclStr(pd);$('exp').textContent='Real: '+b.dataset.x;setFixed(pd); const sk=b.dataset.s; if(sk&&!shown(sk)){const g=Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(sk)); gIdx[g]=GROUPS[g].modes.indexOf('all'); updateVis(); gLabel(); tick();} }); // (a preset's own body is switched on if it is hidden: its group goes to ALL)
 // Play / pause: the date advances at a chosen speed (simulated time per real second), updated every animation frame that is due
 const DURS=[['x10',10e3],['x30',30e3],['x100',100e3],['5m/s',300e3],['15m/s',900e3],['1h/s',3600e3],['3h/s',3*3600e3],['12h/s',12*3600e3],['2d/s',2*86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3],['3mo/s',7889400e3],['1y/s',31557600e3]]; // play speeds: label and simulated milliseconds per real second; each step is about x3
 // Update rate: AUTO adapts to how long updates take on this device; the others are fixed minimum intervals (ms)
 const RATES=[['AUTO',0],['1 S',1000],['0.5 S',500],['0.2 S',200],['30 Hz',33],['60 Hz',16]];
 const ICON_PLAY='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
+const ICON_BACK='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M10 1L1 6l9 5z" fill="currentColor"/></svg>';
 const ICON_PAUSE='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg>';
-let hzNow=0, durIdx=0, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
-const PP=[$('pp'),$('pp2')], PD=[$('pd'),$('pd2')]; // the page has two sets of play controls (time control section and schematic heading), kept in step
-PP.forEach(b=>b.innerHTML=ICON_PLAY);
+let playDir=1, hzNow=0, durIdx=0, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
+const PP=[$('pp'),$('pp2')], PB=[$('pb'),$('pb2')], PD=[$('pd'),$('pd2')]; // the page has two sets of play controls (time control section and schematic heading), kept in step
+PP.forEach(b=>b.innerHTML=ICON_PLAY); PB.forEach(b=>b.innerHTML=ICON_BACK);
+function playIcons(){ // the button for the direction that is running shows pause and is lit; the other offers to turn round
+  PP.forEach(b=>{const on=playing&&playDir>0; b.innerHTML=on?ICON_PAUSE:ICON_PLAY; b.classList.toggle('on',on);});
+  PB.forEach(b=>{const on=playing&&playDir<0; b.innerHTML=on?ICON_PAUSE:ICON_BACK; b.classList.toggle('on',on);}); }
 function playLoop(ts){
   if(!playing)return;
   playRaf=requestAnimationFrame(playLoop);
@@ -1573,7 +1639,7 @@ function playLoop(ts){
   if(now-lastUpd<iv-3)return;
   const gapMs=now-lastUpd; hzNow=hzNow?1000/(0.8*(1000/hzNow)+0.2*gapMs):1000/gapMs; // achieved update rate, smoothed over the last few updates
   const dt=Math.min(Math.max(0.25,iv*1.5/1000),(now-lastUpd)/1000); lastUpd=now; // real elapsed time, so speed stays right even if frames drop (capped so a backgrounded tab doesn't leap ahead)
-  fixed=new Date(fixed.getTime()+DURS[durIdx][1]*dt);
+  fixed=new Date(fixed.getTime()+playDir*DURS[durIdx][1]*dt);
   const lite=iv<250&&now-lastFull<250; // tables refresh at most 4 times a second; the schematic updates every frame
   if(!lite)lastFull=now;
   if(now-lastPick>200){$('dt').value=lclStr(fixed);lastPick=now;}
@@ -1581,14 +1647,14 @@ function playLoop(ts){
 }
 function stopPlay(){
   const was=playing; playing=false; cancelAnimationFrame(playRaf);
-  PP.forEach(b=>{b.innerHTML=ICON_PLAY;b.classList.remove('on');}); fitHctl(); 
+  playIcons(); fitHctl(); 
   if(was)tick(); // bring the tables fully up to date
 }
-function startPlay(){
+function startPlay(dir){ // dir: 1 forwards (default), -1 backwards; pressing the other direction while playing just turns round
+  playDir=dir||1; if(playing){playIcons(); renderComm(); tick(); return;}
   if(!fixed){const n=new Date();$('dt').value=lclStr(n);setFixed(n);}
   $('exp').textContent='';
-  PP.forEach(b=>{b.innerHTML=ICON_PAUSE;b.classList.add('on');});
-  playing=true; fitHctl(); hzNow=0; lastUpd=performance.now(); lastFull=0; prevTs=0; updated=false; slow=1;
+  playing=true; playIcons(); fitHctl(); hzNow=0; lastUpd=performance.now(); lastFull=0; prevTs=0; updated=false; slow=1;
   playRaf=requestAnimationFrame(playLoop);
   tick(); // show SIM straight away
 }
@@ -1598,7 +1664,7 @@ function startPlay(){
 // so it follows the speed setting: real time when live, faster when playing, frozen when paused. (The log is worked out the same way, from the times its events fall at.)
 function commNowMs(){ // the simulated time now, smoothed between the (slower) updates of a playing simulation
   if(!fixed)return Date.now();
-  return playing?fixed.getTime()+DURS[durIdx][1]*Math.min(0.5,(performance.now()-lastUpd)/1000):fixed.getTime();
+  return playing?fixed.getTime()+playDir*DURS[durIdx][1]*Math.min(0.5,(performance.now()-lastUpd)/1000):fixed.getTime();
 }
 const CM={cache:{},raf:0,armed:0,armT:0,st:'PENDING',logN:0};
 const cset=(id,prop,v)=>{const key=id+prop; if(CM.cache[key]===v)return; CM.cache[key]=v; const e=$(id); if(prop==='html')e.innerHTML=v; else if(prop==='text')e.textContent=v; else e.style[prop]=v;};
@@ -1740,7 +1806,7 @@ function renderComm(){
   // status, names, bar
   cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
     cset('cHint','text',h2); cset('cHint','color',isLate?'var(--fixed)':CM_COL[st]); cset('cHint','display',h2?'':'none'); }
-  const md=playing?'SIM x'+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
+  const md=playing?'SIM x'+(playDir<0?'-':'')+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
   cset('cHead','text',st+(st==='TRANSMITTED'?(isLate?' LATE':' '+Math.min(99,Math.floor(f*100))+'%'):'')); cset('cHead','color',CM_COL[st]);
   cset('cSrc','text',S); cset('cSrc','color',sc); cset('cTgt','text',T); cset('cTgt','color',tc);
   el.style.setProperty('--sc',sc); el.style.setProperty('--tc',tc);
@@ -1794,7 +1860,8 @@ function renderComm(){
   logSync(L);
   if(st==='TRANSMITTED'&&!CM.raf)CM.raf=requestAnimationFrame(commLoop); // smooth progress while a message is in flight
 }
-PP.forEach(b=>b.onclick=()=>playing?stopPlay():startPlay());
+PP.forEach(b=>b.onclick=()=>playing&&playDir>0?stopPlay():startPlay(1));
+PB.forEach(b=>b.onclick=()=>playing&&playDir<0?stopPlay():startPlay(-1));
 const PM=[$('pm'),$('pm2')], PU=[$('pu'),$('pu2')];
 function setSpeed(i){durIdx=Math.max(0,Math.min(DURS.length-1,i)); PD.forEach(x=>x.textContent=DURS[durIdx][0]); renderComm(); PM.forEach(b=>b.disabled=durIdx===0); PU.forEach(b=>b.disabled=durIdx===DURS.length-1); fitHctl();}
 PD.forEach(b=>b.onclick=()=>setSpeed(durIdx+1<DURS.length?durIdx+1:0)); // tapping the speed steps up, and back to the slowest after the fastest
