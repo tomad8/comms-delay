@@ -76,6 +76,13 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 .panel.collapsed>h2.fold{margin-bottom:0}
 #schHead{flex-wrap:wrap;row-gap:4px}
 .hctl{position:absolute;top:0;right:0;display:flex;align-items:stretch;gap:6px;letter-spacing:0}
+/* the pinned header (below 1000px wide): once the page subtitle scrolls up to the top of the screen, it and the schematic's heading controls stay there, under a bar that draws the same top border as the schematic section (its tab, the 45-degree notch round the buttons and the rule under them); everything sits just where the originals were, so the hand-over does not show */
+#pinbar{position:fixed;left:0;top:0;width:100%;z-index:70;display:none;pointer-events:none}
+#pinbar.on{display:block}
+#pinbar>.pl,#pinbar>.pb{position:absolute;inset:0}
+#pinbar>.pl{background:var(--line)} #pinbar>.pb{background:var(--bg)}
+#pinbar .sub{position:absolute;margin:0;white-space:nowrap}
+.hctl.pin{position:fixed;z-index:2;pointer-events:auto;font:500 calc(14px*var(--ts)) 'Rajdhani',sans-serif;text-transform:uppercase;letter-spacing:0}
 .hctl button,.hctl .step button{padding:calc(3px*var(--ts)) calc(8px*var(--ts));font-size:calc(11px*var(--ts));line-height:calc(12px*var(--ts))}
 .hctl .step button{display:flex;align-items:center}
 /* COMM: the message simulation */
@@ -233,6 +240,7 @@ button.sw.on::before{background:var(--onT)}
 <body>
 <div id="hd"><h1 id="ttl">Comms Delay</h1>
 <div class="sub" id="clock">—</div></div>
+<div id="pinbar"><div class="pl"></div><div class="pb"></div><div class="sub" id="clockPin"></div></div>
 
 <div class="panel sch" style="padding:10px 2px 8px"><h2 id="schHead" style="padding-left:10px;padding-right:10px"><span id="schTitle">Schematic</span><span class="hctl" id="hctl"><button id="live2" class="on">LIVE</button><span class="step"><button id="pb2" aria-label="Play backwards"></button><button id="pm2" aria-label="Slower">−</button><button id="pd2" style="font-size:calc(11px*var(--ts))"></button><button id="pu2" aria-label="Faster">+</button><button id="pp2" aria-label="Play"></button></span></span></h2>
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:calc(12px*var(--ts));letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
@@ -750,7 +758,7 @@ function rulerSVG(zIn,cen){ // cen: the selected body's spot on the schematic: t
     o+=`<path d="${dh}${dv}" stroke-opacity="${f(op)}" fill="none"/>`; }
   return o+'</g>';
 }
-let povTarget=90, phi=90, az=0, roll=0, custom=false, povAnim=null; // roll: turn of the whole picture about the line of sight (only the ECLIP presets use it)
+let povTarget=90, phi=90, az=0, roll=0, custom=false, povAnim=null, INTRO=null; // INTRO: the opening swing from a zoomed-in edge view round to plan; roll: turn of the whole picture about the line of sight (only the ECLIP presets use it)
 const ROLLR=()=>[Math.cos(rad(roll)),Math.sin(rad(roll))];
 // // az: lateral turn (degrees, anticlockwise seen from above) of the schematic about its centre
 // Lens: 2D = paraline (parallel projection). 3D = gentle perspective with the camera PERSP px from the centre, along the line of sight, so scale is unchanged at the
@@ -1060,6 +1068,10 @@ function draw(P,rts,so0){
   const cx=170,cy=170, lin=scaleMode==='linear', REP=!!(CAP&&CAP.rep); // REP: a stripped-down local system (moon orbits and dots only) drawn inside the solar view when zoomed right in
   lastArgs=[P,rts,so0];
   if(XT&&!CAP)return; // a view-to-view transition is running and does its own drawing
+  if(INTRO){ // the opening move: from a zoomed-in edge view, turned away, round to the standard plan view, easing out
+    const u=Math.min(1,(performance.now()-INTRO.t0)/INTRO.dur), e=1-Math.pow(1-u,3);
+    phi=INTRO.phi0+(90-INTRO.phi0)*e; az=INTRO.az0*(1-e); roll=0; zoom=1+(INTRO.z0-1)*(1-e); if(u>=1){phi=90;az=0;zoom=1;INTRO=null;}
+  }
   if(povAnim){ // camera swinging between TOP and SIDE
     const u=Math.min(1,(performance.now()-povAnim.t0)/povAnim.dur), e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
     phi=povAnim.from+(povAnim.to-povAnim.from)*e; az=povAnim.fromAz+(povAnim.toAz-povAnim.fromAz)*e; roll=povAnim.fromRoll+(povAnim.toRoll-povAnim.fromRoll)*e; if(u>=1){phi=povAnim.to;az=((povAnim.toAz+180)%360+360)%360-180;roll=((povAnim.toRoll+180)%360+360)%360-180;povAnim=null;}
@@ -1394,7 +1406,7 @@ function draw(P,rts,so0){
   }
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,px:jov?pxFinal:0,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
-  if((tween||povAnim||focus||cursorBusy)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
+  if((tween||povAnim||INTRO||focus||cursorBusy)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
   $('nts').textContent=lin&&useEcc?'':'NOT TO SCALE'+(lin?' (ECC OFF)':''); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the schematic; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':(au*AU_KM>=1e4?Math.round(au*AU_KM/1000)+'k km':au*AU_KM>=10?Math.round(au*AU_KM)+' km':(au*AU_KM*1000).toFixed(au*AU_KM>=0.01?0:1)+' m'));
@@ -1510,7 +1522,7 @@ function runTransition(next,opt){
   else{locCam={phi,az,roll};zS=(savedSolar&&savedSolar.sys===sys)?savedSolar.zoom:1;zL=zoom;solCam=(povIdx>2||Math.abs(wr(roll))>0.5)?povTargetFor(pi):{phi,az,roll:0};}
   const toE=B=>B.map(v=>toEcl(fq,v)), toP=B=>B.map(v=>toPl(fq,v));
   const qS=q4FromB(basisOf(solCam)), qL=q4FromB(toE(basisOf(locCam)));
-  tween=null;povAnim=null;focus=null; if(typeof stopFling==='function')stopFling();
+  tween=null;povAnim=null;INTRO=null;focus=null; if(typeof stopFling==='function')stopFling();
   // measure both ends: the planet's distance from the sun on the solar picture, and the far orbit's size, to work out how much bigger the local view is
   const l3=lens3d; lens3d=true; const m1=xtLayer('system',locCam,zL,{fz:1}); lens3d=l3; const m0=xtLayer('solar',solCam,zS,{});
   if(opt.atSwitch)zS=m1.zff*m1.ko/m0.pd*0.999; // (hand-over out of a local view: land just inside the solar zoom where the local view's size is reached)
@@ -1568,7 +1580,7 @@ const povTargetFor=idx=>{
   return {phi:ph,az:deg(a),roll:deg(Math.atan2(right,up))};
 };
 const goPreset=idx=>{
-  LOCK.on=false; povIdx=idx; custom=false; const T=povTargetFor(idx), wrap=(f,t)=>f+(((t-f+180)%360+360)%360-180); // shortest way round
+  LOCK.on=false; INTRO=null; povIdx=idx; custom=false; const T=povTargetFor(idx), wrap=(f,t)=>f+(((t-f+180)%360+360)%360-180); // shortest way round
   povTarget=T.phi; povAnim={from:phi,to:T.phi,fromAz:az,toAz:wrap(az,T.az),fromRoll:roll,toRoll:wrap(roll,T.roll),t0:performance.now(),dur:650};
   $('pov').textContent='ANGLE: '+POVS[idx][1]; tick();
 };
@@ -1600,6 +1612,7 @@ let suppressUntil=0;
   stopFling=()=>{if(fl){cancelAnimationFrame(fl);fl=0;}if(zf){cancelAnimationFrame(zf);zf=0;}};
   const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(lastArgs)draw(...lastArgs);});};
   m.addEventListener('pointerdown',e=>{
+    if(INTRO){INTRO=null;custom=true;$('pov').textContent='ANGLE: CUSTOM';} // interrupted part way: the angle is no longer a preset
     if(e.button>0||XT)return; stopFling(); if(e.isPrimary)ptrs.clear(); ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     try{m.setPointerCapture(e.pointerId);}catch(_){} // the schematic is redrawn while the sim runs, which removes the body under the finger; the browser would cancel the touch, so the touch is tied to the schematic itself
     if(ptrs.size===2){ // a second finger: pinch to zoom instead of rotating
@@ -1624,7 +1637,7 @@ let suppressUntil=0;
       if(Math.hypot(e.clientX-dr.x0,e.clientY-dr.y0)<10)return;
       dr.on=true; dr.x=e.clientX; dr.y=e.clientY; // start from here so the view doesn't jump
       try{m.setPointerCapture(e.pointerId);}catch(_){}
-      m.classList.add('grabbing'); LOCK.on=false; povAnim=null; custom=true; $('pov').textContent='ANGLE: CUSTOM';
+      m.classList.add('grabbing'); LOCK.on=false; povAnim=null; INTRO=null; custom=true; $('pov').textContent='ANGLE: CUSTOM';
       return;
     }
     // near surface of a sphere the width of the schematic: finger offset (u,v) from the centre, depth w; towards the rim the surface runs edge-on to the camera, so the same finger travel turns it further
@@ -1662,7 +1675,7 @@ let suppressUntil=0;
   // once a drag is under way, swallow the touch moves: otherwise the browser sees a fast swipe, starts its own fling and then eats the next tap on any other button
   m.addEventListener('touchmove',e=>{if(((dr&&dr.on)||pinch)&&e.cancelable)e.preventDefault();},{passive:false});
   // zoom with the wheel, or by pinching; the selected body slides to the centre as you zoom in (see draw)
-  m.addEventListener('wheel',e=>{e.preventDefault();if(XT)return;stopFling();const t=performance.now(); if(t-lastWheelT>300)++zGid; lastWheelT=t; applyZoom(zoom*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015)),zGid);redraw();},{passive:false});
+  m.addEventListener('wheel',e=>{e.preventDefault();if(XT)return;if(INTRO){INTRO=null;custom=true;$('pov').textContent='ANGLE: CUSTOM';}stopFling();const t=performance.now(); if(t-lastWheelT>300)++zGid; lastWheelT=t; applyZoom(zoom*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015)),zGid);redraw();},{passive:false});
   const endPinch=ok=>{ // aftertouch for the zoom: a quick pinch keeps going, easing to a stop
     const t1=performance.now(), sm=pinch.smp.filter(q=>t1-q[0]<=100), pg=pinch.gid; pinch=null; suppressUntil=t1+350;
     if(!ok||sm.length<2)return;
@@ -1702,13 +1715,14 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';const pd=new Date(b.dataset.d+':00Z'); /* (preset dates are UTC) */ $('dt').value=lclStr(pd);$('exp').textContent='Real: '+b.dataset.x;setFixed(pd); const sk=b.dataset.s; if(sk&&!shown(sk)){const g=Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(sk)); gIdx[g]=GROUPS[g].modes.indexOf('all'); updateVis(); gLabel(); tick();} }); // (a preset's own body is switched on if it is hidden: its group goes to ALL)
 // Play / pause: the date advances at a chosen speed (simulated time per real second), updated every animation frame that is due
-const DURS=[['x10',10e3],['x30',30e3],['x100',100e3],['5m/s',300e3],['15m/s',900e3],['1h/s',3600e3],['3h/s',3*3600e3],['12h/s',12*3600e3],['2d/s',2*86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3],['3mo/s',7889400e3],['1y/s',31557600e3]]; // play speeds: label and simulated milliseconds per real second; each step is about x3
+const DURS=[['x1',1e3],['x10',10e3],['x30',30e3],['x100',100e3],['5m/s',300e3],['15m/s',900e3],['1h/s',3600e3],['3h/s',3*3600e3],['12h/s',12*3600e3],['2d/s',2*86400e3],['7d/s',7*86400e3],['1mo/s',2629800e3],['3mo/s',7889400e3],['1y/s',31557600e3]]; // play speeds: label and simulated milliseconds per real second; each step is about x3
 // Update rate: AUTO adapts to how long updates take on this device; the others are fixed minimum intervals (ms)
 const RATES=[['AUTO',0],['1 S',1000],['0.5 S',500],['0.2 S',200],['30 Hz',33],['60 Hz',16]];
 const ICON_PLAY='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
 const ICON_BACK='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M10 1L1 6l9 5z" fill="currentColor"/></svg>';
 const ICON_PAUSE='<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg>';
-let playDir=1, hzNow=0, durIdx=0, rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
+let playDir=1, hzNow=0, durIdx=3, // (x100)
+   rateIdx=0, playing=false, playRaf=0, lastUpd=0, lastFull=0, lastPick=0, prevTs=0, cost=3, slow=1, updated=false;
 const PP=[$('pp'),$('pp2')], PB=[$('pb'),$('pb2')], PD=[$('pd'),$('pd2')]; // the page has two sets of play controls (time control section and schematic heading), kept in step
 PP.forEach(b=>b.innerHTML=ICON_PLAY); PB.forEach(b=>b.innerHTML=ICON_BACK);
 function playIcons(){ // the button for the direction that is running shows pause and is lit; the other offers to turn round
@@ -1768,7 +1782,9 @@ $('cGo').onclick=()=>{ // the big button: a message from where you are; now pick
 const composing=()=>COMM&&(COMM.status==='SELECT'||COMM.status==='PENDING');
 function composePick(k){ // while a message is being set up, picking a body (anywhere) chooses it as the target rather than moving there
   if(!composing()||!k||k===COMM.src)return;
+  const first=!COMM.tgt; // the first target picked: bring the section into view
   COMM.tgt=k; COMM.status='PENDING'; COMM.selMs=commNowMs(); COMM.pickT=performance.now(); tick(); CM.cache={}; CM.logN=0; renderComm();
+  if(first){const el=$('comm'); el.classList.remove('collapsed'); requestAnimationFrame(()=>{const r=el.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({behavior:'smooth',block:'nearest'});});}
 }
 function showComm(){
   const el=$('comm');
@@ -1959,12 +1975,32 @@ function setSpeed(i){durIdx=Math.max(0,Math.min(DURS.length-1,i)); PD.forEach(x=
 PD.forEach(b=>b.onclick=()=>setSpeed(durIdx+1<DURS.length?durIdx+1:0)); // tapping the speed steps up, and back to the slowest after the fastest
 PM.forEach(b=>b.onclick=()=>setSpeed(durIdx-1)); PU.forEach(b=>b.onclick=()=>setSpeed(durIdx+1));
 // the heading bar shows as much of the speed control as fits beside the title: - speed +, else the speed alone, else only the play button
+function pinGeom(){ /* the pinned bar's shapes, from where the section's border sits and the controls' present size */
+  const h=$('hctl'), hd=$('schHead'), pn=hd.parentNode, bar=$('pinbar'); if(!bar.classList.contains('on'))return;
+  const pr=pn.getBoundingClientRect(), ck=$('clock'), cr=ck.getBoundingClientRect(), PIN_TOP=6;
+  const LY=PIN_TOP+(pr.top-cr.top)+pn.clientTop, PL=pr.left+pn.clientLeft, PR=pr.right-pn.clientLeft, // (the border is drawn from the inside edge of the panel's own transparent 1px border)
+     d=h.offsetHeight+4, nw=h.offsetWidth+6, XA=PR-nw-d, vw=innerWidth, n=v=>+v.toFixed(2);
+  // the border, as the section's own is drawn: a 1px line under the shape above it, which is filled with the page colour
+  bar.style.height=(LY+d+2)+'px';
+  bar.querySelector('.pl').style.clipPath=`polygon(${n(PL)}px 0,${n(PR)}px 0,${n(PR)}px ${n(LY+d+1)}px,${n(XA+d-.414)}px ${n(LY+d+1)}px,${n(XA-.414)}px ${n(LY+1)}px,${n(PL)}px ${n(LY+1)}px)`;
+  bar.querySelector('.pb').style.clipPath=`polygon(0 0,${vw}px 0,${vw}px ${n(LY+d)}px,${n(XA+d)}px ${n(LY+d)}px,${n(XA)}px ${n(LY)}px,0 ${n(LY)}px)`;
+  const sp=$('clockPin'); sp.style.left=cr.left+'px'; sp.style.top=PIN_TOP+'px'; sp.style.fontSize=getComputedStyle(ck).fontSize;
+  h.style.top=LY+'px'; h.style.right=(innerWidth-PR)+'px';
+}
 function fitHctl(){ /* the speed controls only show in the heading bar while playing */
   const h=$('hctl'), t=$('schTitle'), hd=$('schHead'); if(!h||!t||!hd)return;
-  const room=(h.offsetParent||hd).clientWidth-(t.offsetLeft+t.offsetWidth)-14; // the buttons sit against the panel's right edge
-  for(const c of playing?['','hc1','hc2']:['hc2']){h.className='hctl '+c; if(h.offsetWidth<=room||c==='hc2')break;}
+  const pn=hd.parentNode, ck=$('clock'), bar=$('pinbar');
+  const pin=!matchMedia('(min-width:1000px)').matches&&ck.getBoundingClientRect().top<6; // the subtitle has scrolled up to the top of the screen
+  if(pin){ if(h.parentNode!==bar)bar.appendChild(h); }
+  else{ if(h.parentNode===bar)hd.appendChild(h); h.style.top=''; h.style.right=''; }
+  bar.classList.toggle('on',pin); h.classList.toggle('pin',pin);
+  const room=pn.clientWidth-(t.offsetLeft+t.offsetWidth)-14; // the buttons sit against the panel's right edge
+  for(const c of playing?['','hc1','hc2']:['hc2']){h.className='hctl '+c+(pin?' pin':''); if(h.offsetWidth<=room||c==='hc2')break;}
+  pinGeom(); // (after the buttons have settled on their size)
 }
 if(window.ResizeObserver)new ResizeObserver(fitHctl).observe($('schHead'));
+let pinS=false; const pinChk=()=>{const p=!matchMedia('(min-width:1000px)').matches&&$('clock').getBoundingClientRect().top<6; if(p!==pinS){pinS=p;fitHctl();}}; addEventListener('scroll',pinChk,{passive:true}); addEventListener('resize',()=>{pinS=null;pinChk();fitHctl();});
+if(window.MutationObserver)new MutationObserver(()=>{$('clockPin').innerHTML=$('clock').innerHTML;}).observe($('clock'),{childList:true,characterData:true,subtree:true}); $('clockPin').innerHTML=$('clock').innerHTML;
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHctl);
 setSpeed(durIdx);
 $('ln').onclick=()=>{showLines=!showLines;savePref('lines',showLines?1:0);$('ln').classList.toggle('on',showLines);tick();};
@@ -2014,7 +2050,7 @@ document.querySelectorAll('.spoiler').forEach(e=>{
 $('hctl').onclick=e=>e.stopPropagation();
 if(window.ResizeObserver)new ResizeObserver(()=>{$('live').closest('.ctl').style.setProperty('--bh',$('live').offsetHeight+'px');}).observe($('live')); // the time control row: every item at least as tall as the LIVE button
 // the schematic frame's notch follows the width of the buttons in it
-if(window.ResizeObserver)new ResizeObserver(()=>{const p=$('hctl').closest('.panel'); p.style.setProperty('--nw',($('hctl').offsetWidth+0+6)+'px'); p.style.setProperty('--d',($('hctl').offsetHeight+4)+'px');}).observe($('hctl'));
+if(window.ResizeObserver)new ResizeObserver(()=>{const p=$('schHead').parentNode; p.style.setProperty('--nw',($('hctl').offsetWidth+0+6)+'px'); p.style.setProperty('--d',($('hctl').offsetHeight+4)+'px'); $('hctl').style.setProperty('--pw',$('hctl').offsetWidth+'px');  pinGeom();}).observe($('hctl'));
 // Collapsible sections: wrap each panel's content so the heading can slide it open and shut
 document.querySelectorAll('.panel').forEach(p=>{
   const h=p.querySelector(':scope>h2'); if(!h)return;
@@ -2067,6 +2103,7 @@ document.querySelectorAll('.panel').forEach(p=>{
       const lag=c.sentMs-Date.now(); if(lag>0){c.sentMs-=lag; if(c.cancelMs)c.cancelMs-=lag;} // saved while the clock was running ahead of real time: carry on from now
       COMM=c; CM.saved=JSON.stringify(c); $('comm').classList.remove('idle','collapsed'); }
   }catch(e){} }
+if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){INTRO={t0:performance.now(),dur:2200,phi0:0,az0:90,z0:1.5};phi=0;az=90;zoom=1.5;}
 tick(); setInterval(()=>{if(!fixed)tick();},1000);
 
 // Turn any button text of the form 'LABEL: VALUE' into a small label on the outline plus the value (watches the buttons, so every place that sets their text keeps working)
