@@ -302,7 +302,7 @@ button.sw.on::before{background:var(--onT)}
 <div class="panel"><h2>Settings</h2>
 <div class="ctl ctl5"><button id="ecc" class="on sw lv">ECC CORRECTION</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="fs" class="sw lv">FULLSCREEN</button></div>
 <h3 class="sh">Display</h3>
-<div class="ctl ctl5"><button id="inf" class="on sw lv">INFO TEXT</button><button id="tsz">TEXT SIZE: SMALL</button><button id="thm">COLOUR THEME: DEFAULT</button><button id="bcl">BODY COLOUR: AS THEME</button><button id="ruler" class="on">RULER: AUTO</button><button id="lb" class="on">BODY LABEL: NAME &amp; TIME</button><button id="ln" class="on sw lv">COMMS LINES</button><button id="tzb">TIMEZONE: LOCAL</button></div>
+<div class="ctl ctl5"><button id="inf" class="on sw lv">INFO TEXT</button><button id="tsz">TEXT SIZE: SMALL</button><button id="thm">COLOUR THEME: DEFAULT</button><button id="bcl">BODY COLOUR: AS THEME</button><button id="ruler" class="on">RULER: AUTO</button><button id="lb" class="on">BODY LABEL: NAME &amp; TIME</button><button id="ln" class="on sw lv">COMMS LINES</button><button id="tzb">TIMEZONE: LOCAL</button><button id="cmm" class="on">COMM METHOD: BODY MOTION</button></div>
 <div class="note">Use the INFO TEXT button to show or hide the help text in each section.</div>
 <div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second.</div>
 <div class="note info">RULER controls the zoom ruler, a pair of crossing scales centred on your current location: AUTO shows it while you zoom or change location and then fades it out, ALWAYS keeps it on screen, and OFF hides it.</div>
@@ -618,6 +618,27 @@ function phyRow(k,sep){ // size and mass, from the same figures as the call-outs
 function applyEpochs(days){ // a body with a 'post' orbit (Apophis) swaps to it from the moment of its close encounter: the live element set is replaced, so tables and drawn orbits follow
   for(const k in BODIES){const b=BODIES[k]; if(!b.post)continue; if(!b.pre){b.pre={};for(const f in b.post)b.pre[f]=b[f];}
     Object.assign(b,days>=b.post.t?b.post:b.pre);}
+}
+let commMotion=true; // COMM METHOD: BODY MOTION (the message path follows where the bodies will be when it arrives) or SIMPLE (the bodies as they are now)
+function bodyState(k,days){ // where a body is at some moment: heliocentric position h (a moon: its parent's ph plus its offset, and q, the offset in the planet's own frame)
+  applyEpochs(days);
+  if(k==='sol')return {h:[0,0,0],ph:null,q:null};
+  const m=MOONS[k];
+  if(!m){const p=position(BODIES[k],days); return {h:[p.x,p.y,p.z],ph:null,q:null};}
+  const pp=position(BODIES[m.p],days), o=position(m,days), f=frame(m.p), v=[o.x,o.y,o.z], ecl=m.ref==='ecl'?v:toEcl(f,v), pl=m.ref==='ecl'?toPl(f,v):v;
+  return {h:[pp.x+ecl[0],pp.y+ecl[1],pp.z+ecl[2]],ph:[pp.x,pp.y,pp.z],q:pl};
+}
+let LKC=null;
+function commLock(){ // the message's path in space, locked in when it is sent: where the source was then (a), where the target will be when the message arrives (b), and where the source will be when the reply arrives (c). While still pending, the same worked out for now
+  if(!COMM||!COMM.tgt||!COMM.src)return null;
+  const pend=COMM.status==='PENDING'; if(!pend&&!(COMM.sentMs>0&&COMM.rtt>0))return null;
+  const rtt=pend?LASTPAIR:COMM.rtt; if(!(rtt>0))return null;
+  const ms=pend?commNowMs():COMM.sentMs, key=pend?null:COMM.src+'|'+COMM.tgt+'|'+ms+'|'+rtt;
+  if(key&&LKC&&LKC.key===key)return LKC.v;
+  const d0=(ms-J2000)/86400000, ow=rtt/2/86400, rt=rtt/86400;
+  const v={a:bodyState(COMM.src,d0),b:bodyState(COMM.tgt,d0+ow),c:bodyState(COMM.src,d0+rt),t:bodyState(COMM.tgt,d0)}; // (t: the target at the moment of sending, to show how far it moves meanwhile)
+  applyEpochs(curDays); // (back to the moment being shown)
+  if(key)LKC={key,v}; return v;
 }
 function distsAt(days){
   applyEpochs(days);
@@ -1290,23 +1311,34 @@ function draw(P,rts,so0){
   const dO=origin==='sol'?solDisc:(discs[origin]||0), coOn=dO>=((CO[origin]&&CO[origin].on)?CO_HIDE:CO_SHOW), lnC=coOn?0:1-(CO[origin]?CO[origin].cp:0); // and none at all while the stats call-out is wanted (they return as it fades away)
   if(!REP&&!CAP&&showLines&&lnF*lnC>0)for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);back+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity="${(.55*lnF*lnC).toFixed(3)}" opacity="${al(k)}"/>`;}
   CPL=null; // (SUNQ, set where the far sun is drawn: its place on screen, so a comms line to the sun can end on it)
-  const extPos=k=>{ // in a local view, a body outside the system (the sun, another planet or one of its moons): its direction from the planet in the local frame, put at its true distance in the 3D lens, or just past the edge of the view in the 2D one, so a comms line can run off towards it
+  const LK=commMotion&&COMM&&COMM.tgt?commLock():null; // the message's path, locked in (see commLock), or null when the bodies are used as they are now
+  const extPos=(k,st)=>{ // in a local view, a body outside the system (the sun, another planet or one of its moons): its direction from the planet in the local frame, put at its true distance in the 3D lens, or just past the edge of the view in the 2D one, so a comms line can run off towards it
     if(!jov||!sys||SETD[k]||(MOONS[k]&&MOONS[k].p===sys))return null;
-    const m=MOONS[k], b=m?P[m.p]:P[k], c=P[sys]; if(!b||!c)return null;
-    const e=m?[b.x+P[k].x-c.x,b.y+P[k].y-c.y,b.z+P[k].z-c.z]:[b.x-c.x,b.y-c.y,b.z-c.z], d=toPl(frame(sys),e), len=Math.hypot(...d); if(!(len>0))return null;
+    const m=MOONS[k], b=m?P[m.p]:P[k], c=P[sys]; if(!c||(!b&&!st))return null;
+    const e=st?[st.h[0]-c.x,st.h[1]-c.y,st.h[2]-c.z]:m?[b.x+P[k].x-c.x,b.y+P[k].y-c.y,b.z+P[k].z-c.z]:[b.x-c.x,b.y-c.y,b.z-c.z], d=toPl(frame(sys),e), len=Math.hypot(...d); if(!(len>0))return null;
     const [rx,ry]=azRot(d[0],d[1],az), f=lens3d?(lin&&sc>0?sc:pxFinal):260/len;
     return [f*rx,f*ry,f*d[2]]; }; // 3D lens: at its true place (the layout's px per AU); 2D: in its direction, just past the edge
   const sunOff=k=>{ if(k!=='sol'||!lens3d||!SUNQ)return [0,0]; const xp=extPos(k); if(!xp)return [0,0]; const q=pj(xp[0],xp[1],xp[2],sp,cp); return [SUNQ[0]-(cx+q[0]),SUNQ[1]-(cy+q[1])]; }; // the sun is drawn at its own far place (seen from the selected body), so a comms line's end is shifted from the generic 3D point onto it
+  const pos3V=(k,p0)=>{const [rx,ry]=azRot(p0.x,p0.y,az), f=lin&&(SETD[k].r||(jov&&k===sys))?sc:SETD[k].vr/(Math.hypot(rx,ry,p0.z||0)||1); return [f*rx,f*ry,f*(p0.z||0)];}; // (in the true scale the central planet's own drift shows too) pos3 for any position, not just the body's present one
+  const lkEnd=(st,k)=>{ // one end of the locked-in message path, as a point in the schematic's 3D space (plus any screen offset); x marks a body outside the local system
+    if(SETD[k]){ let v;
+      if(jov){ const c=P[sys], hp=k===sys?st.h:st.ph; if(!hp||!c)return null; const d=toPl(frame(sys),[hp[0]-c.x,hp[1]-c.y,hp[2]-c.z]), q=k===sys||!st.q?[0,0,0]:st.q; v={x:d[0]+q[0],y:d[1]+q[1],z:d[2]+q[2]}; }
+      else v={x:st.h[0],y:st.h[1],z:st.h[2]};
+      return {b:k,o:[0,0],p:pos3V(k,v)}; }
+    {const xp=extPos(k,st); if(xp)return {p:xp,o:sunOff(k),x:true};}
+    const m=MOONS[k]; if(!m||jov||!SETD[m.p]||!st.ph)return null; let o=[0,0];
+    if(nestR&&nestR.so===m.p&&nestR.pos[k])o=[nestR.w*nestR.g0*(nestR.pos[k][0]-nestR.pl[0]),nestR.w*nestR.g0*(nestR.pos[k][1]-nestR.pl[1])];
+    return {b:m.p,o,p:pos3V(m.p,{x:st.ph[0],y:st.ph[1],z:st.ph[2]})}; };
   const backAt=back.length; // (the chosen target's line goes in here, beneath the message in flight)
   if(!REP&&(!CAP||!jov)&&COMM&&COMM.status==='TRANSMITTED'){ // the message in flight (wherever you are looking from now: it runs between the body it was sent from and its target), drawn along its comms line whatever the comms lines setting and zoom (updated between redraws by commLine)
     // each end sits on its body; a moon seen in the shrunk moon system of the solar view sits at its place in that little system (otherwise on its planet)
     const ep=k=>{ if(SETD[k])return {b:k,o:[0,0]}; {const xp=extPos(k); if(xp)return {p:xp,o:sunOff(k)};} const m=MOONS[k]; if(!m||jov||!SETD[m.p])return null; let o=[0,0];
       if(nestR&&nestR.so===m.p&&nestR.pos[k])o=[nestR.w*nestR.g0*(nestR.pos[k][0]-nestR.pl[0]),nestR.w*nestR.g0*(nestR.pos[k][1]-nestR.pl[1])];
       return {b:m.p,o}; };
-    const a=ep(COMM.src), z=ep(COMM.tgt);
-    if(a&&z&&!(a.p&&z.p)&&(a.b!==z.b||a.o[0]!==z.o[0]||a.o[1]!==z.o[1])){
+    const a=LK?lkEnd(LK.a,COMM.src):ep(COMM.src), z=LK?lkEnd(LK.b,COMM.tgt):ep(COMM.tgt), c3=LK?lkEnd(LK.c,COMM.src):null;
+    if(a&&z&&(!LK||c3)&&(LK?!(a.x&&z.x&&c3.x):!(a.p&&z.p))&&(LK||a.b!==z.b||a.o[0]!==z.o[0]||a.o[1]!==z.o[1])){
       const sc=COL(COMM.src), tc=COL(COMM.tgt);
-      CPL={A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
+      CPL=LK?{A:a.p,B:z.p,C:c3.p,oa:a.o,ob:z.o,oc:c3.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}:{A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
       const q=cpGeom(), at=(l,d)=>`${q[l].on?'':' style="display:none"'} x1="${q[l].x1}" y1="${q[l].y1}" x2="${q[l].x2}" y2="${q[l].y2}"`, dt=d=>`${q[d].on&&q[d].d?'':' style="display:none"'} cx="${q[d].x2}" cy="${q[d].y2}"`; // drawn already at the right place, so a redraw during a gesture never shows them missing
       back+=`<g opacity="${al(z.b||a.b)}" pointer-events="none"><line id="cpF" stroke="${sc}" stroke-width="2.4" stroke-linecap="round"${at('F')}/><circle id="cpFd" r="3" fill="${sc}"${dt('F')}/><line id="cpB" stroke="${tc}" stroke-width="2.4" stroke-linecap="round"${at('B')}/><circle id="cpBd" r="3" fill="${tc}"${dt('B')}/></g>`;
     }
@@ -1321,7 +1353,13 @@ function draw(P,rts,so0){
   if(!CAP&&!XT){LOCK.co=0;LOCK.tk=null;}
   if(!REP&&(!CAP||!jov)&&COMM&&(COMM.status==='PENDING'||COMM.status==='TRANSMITTED')&&COMM.tgt){ // the chosen target's comms line, stronger than the usual (.55) lines, whatever the comms lines setting and zoom
     const A=ntp(COMM.src), Z=ntp(COMM.tgt), bothExt=jov&&!SETD[COMM.src]&&!SETD[COMM.tgt]; // (a line between two bodies outside this local system has no place here)
-    if(A&&Z&&!bothExt&&(A[0]!==Z[0]||A[1]!==Z[1])){const ln=`<line x1="${A[0]}" y1="${A[1]}" x2="${Z[0]}" y2="${Z[1]}" stroke="${COL(COMM.tgt)}" stroke-opacity=".8" opacity="${(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt)}" pointer-events="none"/>`; back=back.slice(0,backAt)+ln+back.slice(backAt);}
+    const lkS=e=>{const q=pj(e.p[0],e.p[1],e.p[2],sp,cp); return [cx+q[0]+e.o[0],cy+q[1]+e.o[1]];};
+    const la=LK&&!bothExt?lkEnd(LK.a,COMM.src):null, lb=la?lkEnd(LK.b,COMM.tgt):null, lc=lb?lkEnd(LK.c,COMM.src):null;
+    if(LK&&la&&lb&&lc){ // body motion: the way out runs from where the source was to where the target will be, the way back from there to where the source will be; drawn once if the two coincide on screen
+      const S0=lkS(la), S1=lkS(lb), S2=lkS(lc), op=(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt), col=COL(COMM.tgt), r=n=>+n.toFixed(2);
+      const one=Math.hypot(S2[0]-S0[0],S2[1]-S0[1])<.75, L=(u,v)=>(Math.hypot(v[0]-u[0],v[1]-u[1])<1e-6||!isFinite(u[0]+u[1]+v[0]+v[1]))?'':`<line x1="${r(u[0])}" y1="${r(u[1])}" x2="${r(v[0])}" y2="${r(v[1])}" stroke="${col}" stroke-opacity=".8" opacity="${op}" pointer-events="none"/>`;
+      const ln=L(S0,S1)+(one?'':L(S1,S2)); back=back.slice(0,backAt)+ln+back.slice(backAt);
+    } else if(!LK&&A&&Z&&!bothExt&&(A[0]!==Z[0]||A[1]!==Z[1])){const ln=`<line x1="${A[0]}" y1="${A[1]}" x2="${Z[0]}" y2="${Z[1]}" stroke="${COL(COMM.tgt)}" stroke-opacity=".8" opacity="${(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt)}" pointer-events="none"/>`; back=back.slice(0,backAt)+ln+back.slice(backAt);}
   }
   const F='font-family="Share Tech Mono,monospace" font-size="9"';
   const items=Object.keys(SETD).map(k=>{
@@ -1840,6 +1878,9 @@ $('cCancel').onclick=()=>{ // CLOSE once finished; before sending, one tap; whil
   }
   CM.armed=1; renderComm(); clearTimeout(CM.armT); CM.armT=setTimeout(()=>{CM.armed=0;renderComm();},4000);
 };
+for(const [id,f] of [['cSrc',()=>COMM.src],['cTgt',()=>COMM.tgt]])$(id).onclick=()=>{ // after the message is sent, the source or target name takes you to that body, as a row of the table does
+  if(!COMM||COMM.status==='SELECT'||COMM.status==='PENDING')return; const k=f(); if(!k||k===origin||!(BODIES[k]||MOONS[k]))return;
+  keepFull(k);startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); };
 $('cX').onclick=e=>{e.stopPropagation();$('cCancel').click();};
 $('cNew').onclick=()=>{ // REPEAT: the same message again, back to PENDING with the clocks cleared
   if(!COMM)return; const k=COMM.tgt, src=COMM.src; if(!k||k===src){clearComm();return;}
@@ -1857,12 +1898,12 @@ function commProg(){ // how far the message has got: fw = outward leg, bk = repl
   const f=Math.max(0,Math.min(1,(commNowMs()-COMM.sentMs)/1000/COMM.rtt)); return {fw:Math.min(1,f*2),bk:Math.max(0,f*2-1)};
 }
 function cpGeom(){ // where the two segments of the in-flight message go along the comms line: positions are worked out in 3D (the message moves at an even speed along the line in space), then projected with the camera of the last draw
-  const p=commProg()||{fw:0,bk:0}, {A,B,oa,ob,sp,cp,zm,piv,cx,cy}=CPL, f=n=>+n.toFixed(2);
-  // the line on screen runs from one end's spot (the planet's, shifted by the moon's offset in its little system) to the other's; how far along it the message is comes from the planets' 3D positions (perspective included)
-  const P0=pjz(A[0],A[1],A[2],sp,cp,zm,piv), P1=pjz(B[0],B[1],B[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
-  const S0=[cx+P0[0]+oa[0],cy+P0[1]+oa[1]], S1=[cx+P1[0]+ob[0],cy+P1[1]+ob[1]];
-  const at=u=>{ let t=u; if(!same){const q=pjz(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u,sp,cp,zm,piv); t=Math.abs(dx)>=Math.abs(dy)?(q[0]-P0[0])/dx:(q[1]-P0[1])/dy;} return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; };
-  const a=at(0), fe=at(p.fw), b=at(1), be=at(1-p.bk);
+  const p=commProg()||{fw:0,bk:0}, {A,B,oa,ob,sp,cp,zm,piv,cx,cy}=CPL, C=CPL.C||A, oc=CPL.oc||oa, f=n=>+n.toFixed(2);
+  // a leg on screen runs from one end's spot (the planet's, shifted by the moon's offset in its little system) to the other's; how far along it the message is comes from the 3D positions (perspective included). Out: source to target; back: target to the source's spot at the reply (the same spot unless body motion is on)
+  const leg=(U,V,ou,ov)=>{ const P0=pjz(U[0],U[1],U[2],sp,cp,zm,piv), P1=pjz(V[0],V[1],V[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
+    const S0=[cx+P0[0]+ou[0],cy+P0[1]+ou[1]], S1=[cx+P1[0]+ov[0],cy+P1[1]+ov[1]];
+    return u=>{ let t=u; if(!same){const q=pjz(U[0]+(V[0]-U[0])*u,U[1]+(V[1]-U[1])*u,U[2]+(V[2]-U[2])*u,sp,cp,zm,piv); t=Math.abs(dx)>=Math.abs(dy)?(q[0]-P0[0])/dx:(q[1]-P0[1])/dy;} return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; }; };
+  const out=leg(A,B,oa,ob), back=leg(B,C,ob,oc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
   return {F:{on:p.fw>0,d:p.fw<1,x1:a[0],y1:a[1],x2:fe[0],y2:fe[1]},B:{on:p.bk>0,d:p.bk<1,x1:b[0],y1:b[1],x2:be[0],y2:be[1]}}; // d: the dot at the moving end, gone once it has arrived (it would hide the body's own dot)
 }
 function commLine(){ // moves the message along its comms line in the schematic without redrawing the whole schematic
@@ -1943,7 +1984,7 @@ function renderComm(){
     cset('cX','display',fl?'none':''); cset('cRing','display',fl?'':'none');
     if(fl){const C=2*Math.PI*9, h=C/2, a=Math.min(1,f*2), b=Math.max(0,Math.min(1,f*2-1)), r=$('cRf'), q=$('cRb');
       r.setAttribute('stroke',sc); r.setAttribute('stroke-dasharray',(a*h).toFixed(2)+' '+C.toFixed(2)); q.setAttribute('stroke',tc); q.setAttribute('stroke-dasharray',(b*h).toFixed(2)+' '+C.toFixed(2));} }
-  cset('cSrc','text',S); cset('cSrc','color',sc); cset('cTgt','text',T); cset('cTgt','color',tc);
+  cset('cSrc','text',S); cset('cSrc','color',sc); cset('cTgt','text',T); cset('cTgt','color',tc); { const nav=COMM.status!=='SELECT'&&COMM.status!=='PENDING'; cset('cSrc','cursor',nav?'pointer':''); cset('cTgt','cursor',nav&&COMM.tgt?'pointer':''); } // (once sent, tapping a name goes to that body)
   el.style.setProperty('--sc',sc); el.style.setProperty('--tc',tc);
   const fw=Math.min(1,f*2), bk=Math.max(0,Math.min(1,f*2-1));
   cset('cFwd','width',(fw*100).toFixed(2)+'%'); cset('cFwd','display',fw>0?'block':'none');
@@ -1973,8 +2014,8 @@ function renderComm(){
   $('comm').querySelector('.cbtns').classList.toggle('one',['cBk','cTx','cNew','cNT','cCancel'].filter(i=>$(i).style.display!=='none').length===1);
   // log (from the times the events fall at)
   const ts=ms=>lclStr(new Date(ms),23).slice(11), L=[]; // (no zone suffix in the log, to save space)
-  const add=(ms,c,txt)=>L.push('<div><span class="t">'+ts(ms)+'</span><span'+(c?' style="color:'+c+'"':'')+'>'+txt+'</span></div>'); // (c: colour for the whole line, only for warnings and errors; otherwise the default colour with the names and statuses picked out)
-  const hi=x=>'<span style="color:var(--cyan)">'+x+'</span>'; // key parts of the log, in the theme's text colour
+  const add=(ms,c,txt)=>{ if(!c){const i=txt.indexOf('//'); txt='<span style="color:var(--cyan)">'+(i<0?txt:txt.slice(0,i))+'</span>'+(i<0?'':txt.slice(i));} /* the part before the first // in the text colour, the rest muted */ L.push('<div><span class="t">'+ts(ms)+'</span><span'+(c?' style="color:'+c+'"':'')+'>'+txt+'</span></div>'); }; // (c: colour for the whole line, only for warnings and errors; otherwise the default colour with the names and statuses picked out)
+  const hi=x=>x; // key parts of the log, in the theme's text colour
   const sS='<span style="color:'+sc+'">'+S+'</span>', tT='<span style="color:'+tc+'">'+T+'</span>', stw=w=>'<span style="color:'+CM_COL[w]+'">'+w+'</span>';
   if(!COMM.tgt)add(COMM.selMs,null,'SRC '+sS+' // AWAITING TARGET SELECTION');
   else add(COMM.selMs,null,'LINK SEL '+sS+'&gt;'+tT);
@@ -1982,8 +2023,9 @@ function renderComm(){
   if(lost&&COMM.tgt)add(COMM.selMs,'#e0b04a','WARNING FAILED TO CONFIRM TGT POS AT EXPECTED COORDS VIA OPTICAL SENSORS // MSG WILL BE SENT WIDEBEAM');
   if(COMM.status==='TRANSMITTED'||COMM.status==='CANCELLED'){
     const tc0=COMM.status==='CANCELLED'?COMM.cancelMs:Infinity, t0=COMM.sentMs, t1=t0+rtt/2*1000, t2=t0+rtt*1000;
-    if(now>=t0){add(t0,null,hi('TX START')+' '+sS+'&gt;'+tT+(lost?' // WIDEBEAM ENCRYPTED':' // TIGHTBEAM ENCRYPTED')); add(t0,null,'UPLINK ACTIVE // FWD LEG '+fmtT(rtt/2));}
-    if(now>=t1&&t1<=tc0){add(t1,null,hi('RX @')+' '+tT+hi(' (EST)')+' // FWD LEG COMPLETE'); add(t1,null,'TX REPLY '+tT+'&gt;'+sS+' // PROC DELAY 0.00 s (EST)');}
+    if(now>=t0){if(commMotion){const lk=commLock(); if(lk){const dk=Math.hypot(lk.b.h[0]-lk.t.h[0],lk.b.h[1]-lk.t.h[1],lk.b.h[2]-lk.t.h[2])*AU_KM; add(t0,null,'TGT MOTION COMP // AIM AT PREDICTED POS '+tT+hi(' @ RX')+' // OFFSET '+fmtDist(dk)+' FROM CURRENT');}}
+      add(t0,null,hi('TX START')+' '+sS+'&gt;'+tT+(lost?' // WIDEBEAM ENCRYPTED':' // TIGHTBEAM ENCRYPTED')); add(t0,null,'UPLINK ACTIVE // FWD LEG '+fmtT(rtt/2));}
+    if(now>=t1&&t1<=tc0){add(t1,null,hi('RX @')+' '+tT+hi(' (EST)')+' // FWD LEG COMPLETE'); add(t1,null,'TX REPLY '+tT+'&gt;'+sS+' (EST) // PROC DELAY 0.00 s');}
     if(tc0<Infinity)add(tc0,null,'<span style="color:var(--fixed)">TX ABORTED BY OPERATOR</span> // LINK CLOSED // STATUS '+stw('CANCELLED'));
     if(lost){
       if(now>=t2&&t2<=tc0)add(t2,'#e0b04a','RTLT EXCEEDED // NO RX ACK @ '+S+' // REPLY LATE // TIMEOUT IN '+fmtT(LATE_FAIL));
@@ -2042,6 +2084,7 @@ $('tsz').textContent='TEXT SIZE: '+TEXT_SIZES[TSI].name;
 const setTz=u=>{TZU=u; $('tzb').textContent='TIMEZONE: '+(u?'UTC':'LOCAL'); if(!fixed||playing||document.activeElement!==$('dt'))$('dt').value=lclStr(fixed||new Date()); CM.cache={}; renderComm(); tick();};
 $('tzb').onclick=()=>{setTz(!TZU); savePref('tz',TZU?'utc':'local');};
 const RULN=['OFF','AUTO','ALWAYS'];
+$('cmm').onclick=()=>{commMotion=!commMotion;savePref('commmeth',commMotion?'motion':'simple');$('cmm').textContent='COMM METHOD: '+(commMotion?'BODY MOTION':'SIMPLE');tick();};
 $('ruler').onclick=()=>{rulMode=rulMode===1?2:rulMode===2?0:1;savePref('ruler',rulMode);$('ruler').textContent='RULER: '+RULN[rulMode];$('ruler').classList.toggle('on',rulMode!==0);if(rulMode===1)RUL.last=performance.now();tick();};
 $('lb').onclick=()=>{lblMode=(lblMode+1)%3;savePref('labels',lblMode);$('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode];$('lb').classList.toggle('on',lblMode!==2);tick();};
 $('inf').onclick=()=>{const off=document.body.classList.toggle('noinfo');savePref('info',off?0:1);$('inf').classList.toggle('on',!off);}; // hides the notes under the tables and presets
@@ -2093,6 +2136,7 @@ document.querySelectorAll('.panel').forEach(p=>{
   if(g('lens3d')==='0'){lens3d=false; $('lens').textContent='LENS: 2D';}
   if(g('lines')==='0'){showLines=false; $('ln').classList.remove('on');}
   if(g('tz')==='utc')setTz(true);
+  if(g('commmeth')==='simple'){commMotion=false; $('cmm').textContent='COMM METHOD: SIMPLE';}
   { const rm=g('ruler'); if(rm==='0'||rm==='2'){rulMode=+rm; $('ruler').textContent='RULER: '+RULN[rulMode]; $('ruler').classList.toggle('on',rulMode!==0);} }
   const lb=+g('labels'); if(g('labels')!==null&&lb>=0&&lb<3){lblMode=lb; $('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode]; $('lb').classList.toggle('on',lblMode!==2);}
 }
