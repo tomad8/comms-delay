@@ -90,7 +90,19 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 #comm.idle{padding:0;border-color:transparent}
 #comm.idle::before,#comm.idle::after,#comm.idle>h2,#comm.idle>.pbody{display:none}
 #comm:not(.idle)>#cGo{display:none}
-#cGo{display:block;width:100%;font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px 8px;background:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));color:var(--onT)}
+#cGo{display:block;position:relative;width:calc(100% + 6px);margin-right:-6px;padding:0;border:0;background:none;--cw:calc(14px*var(--ts));--bw:300px;--sh:1.22px;--sl:.7px;--gp:3.67px;--gf:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;color:var(--onT)}
+#cGo:active{background:none;--gf:linear-gradient(135deg,rgb(from var(--on) calc(r*.75) calc(g*.75) calc(b*.75) / calc(alpha + .25)),rgb(from var(--on) calc(r*1.25) calc(g*1.25) calc(b*1.25) / calc(alpha + .25)))} /* tapped: a lighter fill on both parts */
+#cGo .gb{display:block;position:relative;padding:10px calc(var(--cw) + var(--gp)) 10px 8px}
+#cGo .gb>b{position:relative;z-index:1;font-weight:inherit}
+#cGo .gc{position:absolute;right:0;top:0;bottom:0;width:var(--cw)}
+#cGo .gb::before,#cGo .gb::after,#cGo .gc::before,#cGo .gc::after{content:"";position:absolute;inset:0}
+#cGo .gb::before,#cGo .gc::before{background:var(--btnline)}
+#cGo .gb::after,#cGo .gc::after{background:var(--gf) left top/var(--bw) 100% no-repeat,var(--panel)} /* (the panel colour underneath: the translucent fill must not pick up the outline layer beneath it) */
+#cGo .gc::after{background-position:right top}
+#cGo .gb::before{clip-path:polygon(0 0,calc(100% - var(--cw) - var(--gp)) 0,calc(100% - .4*var(--cw) - var(--gp)) 50%,calc(100% - var(--cw) - var(--gp)) 100%,0 100%)}
+#cGo .gb::after{clip-path:polygon(1px 1px,calc(100% - var(--cw) - var(--gp) - var(--sh) + var(--sl)) 1px,calc(100% - .4*var(--cw) - var(--gp) - var(--sh)) 50%,calc(100% - var(--cw) - var(--gp) - var(--sh) + var(--sl)) calc(100% - 1px),1px calc(100% - 1px))}
+#cGo .gc::before{clip-path:polygon(0 0,40% 0,100% 50%,40% 100%,0 100%,60% 50%)}
+#cGo .gc::after{clip-path:polygon(calc(var(--sh) + var(--sl)) 1px,calc(40% + var(--sl) - var(--sh)) 1px,calc(100% - var(--sh)) 50%,calc(40% + var(--sl) - var(--sh)) calc(100% - 1px),calc(var(--sh) + var(--sl)) calc(100% - 1px),calc(60% + var(--sh)) 50%)} /* the big button: a body whose right end is cut to the chevron's shape, a gap of equal width, then the chevron; one gradient runs across both */
 .chint.cwarn{color:var(--fixed);margin:10px 0 8px;font-size:calc(8.5px*var(--ts));letter-spacing:.05em;text-align:center;text-transform:uppercase}
 .chint{text-align:center;color:var(--dim);font-size:calc(10px*var(--ts));letter-spacing:.12em;margin:-4px 0 8px}
 .chead{margin-left:auto;font:700 calc(15px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;white-space:nowrap;display:none}
@@ -112,7 +124,14 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 @keyframes cbl{from{left:calc(50% - 4px)}to{left:0}}
 @keyframes cbr{from{right:calc(50% - 4px)}to{right:0}}
 @keyframes cbt{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
-.cnames{display:flex;justify-content:space-between;font:500 calc(16.5px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.cnames{align-items:center;display:flex;justify-content:space-between;font:500 calc(16.5px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+#cDist{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;margin:0 8px;color:var(--dim);opacity:.7;font:500 calc(11px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.08em;white-space:nowrap}
+#cDist.no{visibility:hidden}
+#cDist em{font-style:normal;flex:none}
+#cDist .ln{flex:1 1 0;height:1px;background:currentColor;opacity:.55;position:relative;min-width:8px}
+#cDist .ln::before{content:"";position:absolute;top:-2.5px;width:5px;height:5px;border:solid currentColor;border-width:0 0 1px 1px} /* a small chevron at the name end of each line */
+#cDist .ln.l::before{left:0;transform:rotate(45deg)}
+#cDist .ln.r::before{right:0;transform:rotate(-135deg)}
 .ctrack{position:relative;height:calc(14px*var(--ts) + 6px);border:1px solid var(--line);background:var(--bg);overflow:hidden}
 .ctrack>div{position:absolute;inset:3px} /* a little air between the border and the fill, so their colours do not clash */
 .ctrack i{position:absolute;top:0;bottom:0;width:0;box-sizing:border-box;display:none}
@@ -139,14 +158,38 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 .ctl.cbtns{align-items:stretch;flex-wrap:nowrap}
 .cbtns>button{height:auto;min-height:calc(20px + 20px*var(--ts))} /* every action button as tall as TRANSMIT */
 #cNT{order:1}#cNew{order:2}#cCancel{order:3} /* in the finished states REPEAT sits in the middle */
-@keyframes ctxp{from{border-color:var(--line)}to{border-color:color-mix(in srgb,var(--line) 30%,#fff)}}
-#cTx{animation:ctxp .9s ease-in-out infinite alternate;flex:2 1 0;font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px 8px;background:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));color:var(--onT)} /* darker at the top left, the normal fill at the bottom right */
+@keyframes ctxp{from{background:var(--line)}to{background:color-mix(in srgb,var(--line) 30%,#fff)}}
+#cTx{flex:2 1 0;font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px calc(var(--r) + 4px);color:var(--onT);--fl:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on))} /* darker at the top left, the normal fill at the bottom right */
 #cNew,#cNT,#cBk{flex:1 1 0;white-space:nowrap}
 #cBk{color:var(--dim);border-color:var(--row)}
 .cbtns.one{justify-content:center}
 .cbtns.one>button:not([style*="none"]){flex:0 0 60%!important}
 #cCancel.red{color:var(--fixed);border-color:color-mix(in srgb,var(--fixed) 50%,#000);background:color-mix(in srgb,var(--fixed) 20%,#000)}
-#cTx:active,#cGo:active{background:linear-gradient(135deg,rgb(from var(--on) calc(r*.75) calc(g*.75) calc(b*.75) / calc(alpha + .25)),rgb(from var(--on) calc(r*1.25) calc(g*1.25) calc(b*1.25) / calc(alpha + .25)))} /* tapped: a lighter fill */
+#cTx:active{--fl:linear-gradient(135deg,rgb(from var(--on) calc(r*.75) calc(g*.75) calc(b*.75) / calc(alpha + .25)),rgb(from var(--on) calc(r*1.25) calc(g*1.25) calc(b*1.25) / calc(alpha + .25)))} /* tapped: a lighter fill */
+/* the three buttons while composing: TRANSMIT has a point on each side, and BACK and CANCEL are cut to follow it, a gap of equal width between; each is an outline layer under a fill layer, both clipped to the shape (--r: how far the points run, --sh/--sl/--gp: set from the height, see the script) */
+.cbtns{--r:calc(8.4px*var(--ts));--sh:1.2px;--sl:.5px;--gp:6.4px}
+#cTx,.cbtns.tx>#cBk,.cbtns.tx>#cCancel{position:relative;isolation:isolate;border:0;background:none!important;--bd:var(--btnline);--fl:color-mix(in srgb,var(--on) 30%,var(--panel))}
+#cTx{--fl:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on))}
+.cbtns.tx>#cBk:active,.cbtns.tx>#cCancel:active{--fl:var(--on)}
+.cbtns.tx>#cBk{--bd:var(--row)}
+.cbtns.tx>#cCancel.dim{--bd:var(--row)}
+.cbtns.tx>#cCancel.red{--bd:color-mix(in srgb,var(--fixed) 50%,#000);--fl:color-mix(in srgb,var(--fixed) 20%,#000)}
+.cbtns.tx>#cCancel.red.armed,.cbtns.tx>#cCancel.red:active{--fl:color-mix(in srgb,var(--fixed) 40%,#000)}
+#cTx::before,#cTx::after,.cbtns.tx>#cBk::before,.cbtns.tx>#cBk::after,.cbtns.tx>#cCancel::before,.cbtns.tx>#cCancel::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#cTx::before,.cbtns.tx>#cBk::before,.cbtns.tx>#cCancel::before{background:var(--bd);z-index:-2}
+#cTx::before{background:var(--line);animation:ctxp .9s ease-in-out infinite alternate}
+#cTx::after,.cbtns.tx>#cBk::after,.cbtns.tx>#cCancel::after{background:var(--fl)}
+#cTx::after{background:var(--fl),color-mix(in srgb,var(--panel) 80%,transparent)} /* (the pulsing outline layer shows faintly through the translucent fill: a gentle pulse) */
+#cTx::before{clip-path:polygon(var(--r) 0,calc(100% - var(--r)) 0,100% 50%,calc(100% - var(--r)) 100%,var(--r) 100%,0 50%)}
+#cTx::after{clip-path:polygon(calc(var(--r) - var(--sl) + var(--sh)) 1px,calc(100% - var(--r) + var(--sl) - var(--sh)) 1px,calc(100% - var(--sh)) 50%,calc(100% - var(--r) + var(--sl) - var(--sh)) calc(100% - 1px),calc(var(--r) - var(--sl) + var(--sh)) calc(100% - 1px),var(--sh) 50%)}
+.cbtns.tx>#cBk::before{clip-path:polygon(0 0,100% 0,calc(100% - var(--r)) 50%,100% 100%,0 100%)}
+.cbtns.tx>#cBk::after{clip-path:polygon(1px 1px,calc(100% - var(--sh) - var(--sl)) 1px,calc(100% - var(--r) - var(--sh)) 50%,calc(100% - var(--sh) - var(--sl)) calc(100% - 1px),1px calc(100% - 1px))}
+.cbtns.tx>#cCancel::before{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,var(--r) 50%)}
+.cbtns.tx>#cCancel::after{clip-path:polygon(calc(var(--sh) + var(--sl)) 1px,calc(100% - 1px) 1px,calc(100% - 1px) calc(100% - 1px),calc(var(--sh) + var(--sl)) calc(100% - 1px),calc(var(--r) + var(--sh)) 50%)}
+.cbtns.tx{gap:0}
+.cbtns.tx>#cTx{margin:0 calc(var(--gp) - var(--r))}
+.cbtns.tx>#cBk{padding-right:calc(var(--r) + 4px)}
+.cbtns.tx>#cCancel{padding-left:calc(var(--r) + 4px)}
 #cCancel.red.armed{background:color-mix(in srgb,var(--fixed) 40%,#000)} /* waiting for the second tap: a lighter fill */
 #cCancel.red:active{background:color-mix(in srgb,var(--fixed) 40%,#000)}
 #cCancel{flex:1 1 0}
@@ -176,13 +219,17 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 #map g circle,#map g line{pointer-events:none} /* visible markers never swallow a tap meant for the hit circle beneath */
 #map{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #map.grabbing{cursor:grabbing}
-#targets .tr[data-row]:not(.h){cursor:pointer}
-@media (hover:hover){#targets .tr[data-row]:not(.h):hover,#targets .tr[data-row]:not(.h):hover>span{background:var(--hover)}}
+#targets .tr[data-row]:not(.h):not(.gh){cursor:pointer}
+@media (hover:hover){#targets .tr[data-row]:not(.h):not(.gh):hover,#targets .tr[data-row]:not(.h):not(.gh):hover>span{background:var(--hover)}}
 /* these two tables scroll sideways once the text is big enough to need it; the first column (and, in the targets table, the last: the round trip) stays in view */
+#targets{container-type:inline-size}
 #targets,#pos{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #targets .tr,#pos .tr{min-width:calc(330px*var(--ts))}
 #targets .tr>span:first-child,#pos .tr>span:first-child{position:sticky;left:0;z-index:1;background:color-mix(in srgb,var(--panel) 88%,#000);padding-right:6px}
 #targets .tr>span:last-child{white-space:nowrap;position:sticky;right:0;z-index:1;background:color-mix(in srgb,var(--panel) 94%,#000);padding-left:6px}
+#targets .tr.gh{display:block;margin-top:6px;border-bottom:0;padding:5px 0 1px}
+#targets .tr.gh>span{position:sticky!important;left:0;width:100cqw;box-sizing:border-box;display:flex;align-items:center;gap:8px;background:none!important;padding:0!important;font-size:calc(9.5px*var(--ts));letter-spacing:.25em;color:var(--dim)}
+#targets .tr.gh>span::before,#targets .tr.gh>span::after{content:"";flex:1;height:1px;background:var(--line)} /* (centred, held in place while the table scrolls sideways: as wide as the visible part) */
 .about .by{font-size:calc(13px*var(--ts));letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:2px 0 6px}
 .about a{color:var(--cyan);text-decoration:underline dotted;text-underline-offset:3px}
 .sh{font:400 calc(12px*var(--ts)) 'Share Tech Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--row)}
@@ -203,19 +250,42 @@ svg{width:100%;height:auto;display:block}
 .ctl5>button{flex:1 1 auto} /* settings buttons share out each line's spare width, and still wrap when a line is full */
 .ctl5 button:not(.lv){align-self:flex-end;padding-top:5px;padding-bottom:5px;display:flex;align-items:center;justify-content:center}
 .ctl4{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
-.ctl4 button{width:100%;white-space:nowrap}
+.ctl4 button{width:100%;white-space:nowrap;min-width:0}
+ #spdMenu{position:fixed;z-index:200;overflow-y:auto;background:var(--panel);border:1px solid var(--btnline);box-shadow:0 4px 14px rgba(0,0,0,.55);font:calc(12px*var(--ts)) 'Share Tech Mono',monospace;color:var(--cyan);min-width:calc(64px*var(--ts));scrollbar-width:thin}
+#spdMenu div{padding:calc(6px*var(--ts)) 14px;text-align:center;white-space:nowrap;cursor:pointer;border-bottom:1px solid var(--row)}
+#spdMenu div:last-child{border-bottom:0}
+#spdMenu div:active{background:var(--on);color:var(--onT)}
+#spdMenu div.cur{background:var(--on);color:var(--onT)}
+.ctl.tc>*{flex:1 1 auto} /* the time control's items share out each line's spare width, and wrap onto more lines when they don't fit */
+.ctl.tc .step{display:flex}
+.tcg{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end} /* hour, day and month wrap as one block, so they stay on one line whenever they fit; they only split if the block itself is wider than the screen */
+.tcg>.step{flex:1 1 auto}
+.ctl.tc .step i{flex:1 1 auto;justify-content:center}
+.ctl.tc #pd{flex:1 1 auto;font-size:calc(12px*var(--ts))} /* the speed reads at the same size as the other buttons' text */
+#presets .ctl>button{flex:1 1 auto;white-space:nowrap}
+.ctl4.st.w2{grid-template-columns:1fr 1fr!important;grid-auto-flow:row} /* the settings groups of four fill the width in one row; when a label would not fit (a narrow screen, a large text size) they go two to a line */
 .ctl3 button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
 /* the time control row: every item is as tall as the tallest, so the live button, steppers, date box and play controls line up */
-.ctl.tc{align-items:stretch}
+.ctl.tc{align-items:flex-end} /* (not stretch: the LIVE button's top margin would make every item taller) */
 .ctl.tc>*{box-sizing:border-box;min-height:var(--bh,0px)} /* --bh: the height of the LIVE button (set from script), so the second line is as tall as the first */
 .ctl.tc input{padding-top:0;padding-bottom:0}
 input:focus,input:focus-visible{outline:none}
 button,input{background:transparent;color:var(--cyan);border:1px solid var(--btnline);font:inherit;font-size:calc(12px*var(--ts));padding:6px 8px}
 button:disabled{opacity:.45;pointer-events:none}
-button{background:color-mix(in srgb,var(--on) 30%,transparent)} /* idle buttons: 30% of the tapped/active fill */
+button,#dt{background:color-mix(in srgb,var(--on) 30%,transparent)} /* idle buttons: 30% of the tapped/active fill */
 button:active,button.on{background:var(--on);color:var(--onT)}
 /* LABEL: VALUE buttons: the small label sits on the top edge of the outline, breaking it, with the value below */
 button.lv{position:relative;padding:5px 4px 5px;overflow:visible!important;white-space:nowrap}
+/* a little extra height above and below the text as the text size grows (none at SMALL); the header's live/play buttons keep their own padding */
+button{padding-top:calc(6px + 8px*(var(--ts) - 1));padding-bottom:calc(6px + 8px*(var(--ts) - 1))}
+button.lv{padding-top:calc(5px + 8px*(var(--ts) - 1));padding-bottom:calc(5px + 8px*(var(--ts) - 1))}
+.step button{padding-top:calc(6px + 8px*(var(--ts) - 1));padding-bottom:calc(6px + 8px*(var(--ts) - 1))}
+.ctl5 button:not(.lv){padding-top:calc(5px + 8px*(var(--ts) - 1));padding-bottom:calc(5px + 8px*(var(--ts) - 1))}
+/* one standard button height (30px at SMALL, growing with the text size) for every button except the comm section's larger ones and the header's smaller LIVE/play buttons */
+:root{--bs:calc(30px + 30px*(var(--ts) - 1))}
+.ctl:not(.cbtns)>button,.ctl3>button,.ctl4>button{min-height:var(--bs)}
+.step button{height:calc(var(--bs) - 2px);padding:0 calc(10px*var(--ts))} /* (the width grows with the text size too, like the height) */ /* (the stepper's own 1px borders make up the rest) */
+.hctl .step button{height:auto;padding-top:calc(3px*var(--ts));padding-bottom:calc(3px*var(--ts))}
 /* every button in a control row has a heavy top edge, as thick as the label text is tall; labels sit inside it */
 .ctl>button.lv,.ctl3>button.lv{border-top:5px solid var(--btnline);margin-top:calc(5px + 11px*(var(--ts) - 1));}
 button.lv>small{position:absolute;left:50%;transform:translateX(-50%);top:calc(-8px - 11px*(var(--ts) - 1));font-size:calc(9.5px*var(--ts));line-height:calc(11px*var(--ts));height:calc(11px*var(--ts));padding:0 3px;isolation:isolate;color:var(--line);letter-spacing:.06em;pointer-events:none}
@@ -246,10 +316,10 @@ button.sw.on::before{background:var(--onT)}
 <div style="overflow:hidden;position:relative"><svg viewBox="0 0 340 340" id="map"></svg><span id="nts" style="position:absolute;left:10px;top:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="scl" style="position:absolute;left:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none"></span><span id="zm" style="position:absolute;left:10px;bottom:20px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span><span id="toast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:calc(12px*var(--ts));letter-spacing:.14em;color:var(--cyan);pointer-events:none;white-space:nowrap;opacity:0"></span><span id="ang" style="position:absolute;right:10px;bottom:4px;font-size:calc(11px*var(--ts));color:var(--dim);pointer-events:none;white-space:nowrap"></span></div>
 <div class="ctl3"><button id="vw">SYSTEM: SOLAR</button><button id="sc">SCALE: EQUAL</button><button id="lens">LENS: 3D</button><button id="pov">ANGLE: PLAN</button></div></div>
 
-<div class="panel idle" id="comm"><button id="cGo">SEND MESSAGE</button><h2><span>Comm</span><span id="cHead" class="chead"></span><span id="cMode" class="chead cmode"></span><button id="cX" class="cx" aria-label="Close" style="display:none"><svg viewBox="0 0 16 16" width="100%" height="100%"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button><svg id="cRing" class="cring" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--row)" stroke-width="3"/><circle id="cRf" cx="12" cy="12" r="9" fill="none" stroke-width="3" transform="rotate(-90 12 12)"/><circle id="cRb" cx="12" cy="12" r="9" fill="none" stroke-width="3" transform="rotate(90 12 12)"/></svg></h2>
+<div class="panel idle" id="comm"><button id="cGo"><span class="gb"><b id="cGoT">SEND MESSAGE</b></span><span class="gc"></span></button><h2><span>Comm</span><span id="cHead" class="chead"></span><span id="cMode" class="chead cmode"></span><button id="cX" class="cx" aria-label="Close" style="display:none"><svg viewBox="0 0 16 16" width="100%" height="100%"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button><svg id="cRing" class="cring" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--row)" stroke-width="3"/><circle id="cRf" cx="12" cy="12" r="9" fill="none" stroke-width="3" transform="rotate(-90 12 12)"/><circle id="cRb" cx="12" cy="12" r="9" fill="none" stroke-width="3" transform="rotate(90 12 12)"/></svg></h2>
 <div id="cStw" class="cstw"><div id="cStat" class="cstat">PENDING</div></div>
 <div id="cHint" class="chint">TAP A BODY IN THE SCHEMATIC OR TABLE</div>
-<div class="cnames"><span id="cSrc"></span><span id="cTgt"></span></div>
+<div class="cnames"><span id="cSrc"></span><span id="cDist"><i class="ln l"></i><em id="cDv"></em><i class="ln r"></i></span><span id="cTgt"></span></div>
 <div class="ctrack"><div><i id="cFwd"></i><i id="cBack"></i><i id="cMk"></i></div></div>
 <div class="cgrid"><div><small>ELAPSED</small><b id="cEl">NOT SENT</b></div><div class="cchev" id="cChev"></div><div><small id="cExL">REPLY EXPECTED</small><b id="cEx"></b></div></div>
 <div class="ctl cbtns"><button id="cBk">BACK</button><button id="cTx">TRANSMIT</button><button id="cNew">REPEAT</button><button id="cNT">NEW TARGET</button><button id="cCancel">CANCEL</button></div>
@@ -264,11 +334,12 @@ button.sw.on::before{background:var(--onT)}
 
 <div class="panel"><h2>Time control</h2>
 <div class="ctl tc">
-<button id="live" class="on">LIVE</button>
+<button id="live" class="on sw lv">LIVE</button>
+<span class="step"><button id="pb" aria-label="Play backwards"></button><button id="pm" aria-label="Slower">−</button><button id="pd"></button><button id="pu" aria-label="Faster">+</button><button id="pp" aria-label="Play"></button></span>
+<span class="tcg"><span class="step"><button data-s="h" data-n="-1">−</button><i>HOUR</i><button data-s="h" data-n="1">+</button></span>
 <span class="step"><button data-s="d" data-n="-1">−</button><i>DAY</i><button data-s="d" data-n="1">+</button></span>
-<span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span>
+<span class="step"><button data-s="m" data-n="-1">−</button><i>MONTH</i><button data-s="m" data-n="1">+</button></span></span>
 <input type="datetime-local" id="dt">
-<span class="step"><button id="pb" aria-label="Play backwards"></button><button id="pm" aria-label="Slower">−</button><button id="pd" style="font-size:calc(11px*var(--ts))"></button><button id="pu" aria-label="Faster">+</button><button id="pp" aria-label="Play"></button></span>
 </div>
 <div id="presets" class="pre collapsed">
 <div class="psum">PRESETS (for model validation)</div>
@@ -292,26 +363,31 @@ button.sw.on::before{background:var(--onT)}
 </div>
 </div>
 
-<div class="panel"><h2>Orbital positions</h2><div id="pos"></div>
+<div class="panel collapsed"><h2>Orbital positions</h2><div id="pos"></div>
 <div class="note info">Δ = body angle minus your angle: ≈0° at opposition, ≈±180° at conjunction.</div></div>
 
-<div class="panel"><h2>Orbital data</h2><div class="hs"><div class="hs-in" id="orb"></div></div><div id="orbn"></div></div>
+<div class="panel collapsed"><h2>Orbital data</h2><div class="hs"><div class="hs-in" id="orb"></div></div><div id="orbn"></div></div>
 
-<div class="panel"><h2>Physical data</h2><div class="hs"><div class="hs-in w2" id="phy"></div></div><div id="phyn"></div></div>
+<div class="panel collapsed"><h2>Physical data</h2><div class="hs"><div class="hs-in w2" id="phy"></div></div><div id="phyn"></div></div>
 
 <div class="panel"><h2>Settings</h2>
-<div class="ctl ctl5"><button id="ecc" class="on sw lv">ECC CORRECTION</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="fs" class="sw lv">FULLSCREEN</button></div>
+<div class="ctl ctl4 st" style="grid-template-columns:1.4fr 1.3fr 1.2fr 1fr"><button id="ecc" class="on sw lv">ECC CORRECTION</button><button id="rt" class="on">UPDATE RATE: AUTO</button><button id="tzb">TIMEZONE: LOCAL</button><button id="fs" class="sw lv">FULLSCREEN</button></div>
 <h3 class="sh">Display</h3>
-<div class="ctl ctl5"><button id="inf" class="on sw lv">INFO TEXT</button><button id="tsz">TEXT SIZE: SMALL</button><button id="thm">COLOUR THEME: DEFAULT</button><button id="bcl">BODY COLOUR: AS THEME</button><button id="ruler" class="on">RULER: AUTO</button><button id="lb" class="on">BODY LABEL: NAME &amp; TIME</button><button id="ln" class="on sw lv">COMMS LINES</button><button id="tzb">TIMEZONE: LOCAL</button><button id="cmm" class="on">COMM METHOD: BODY MOTION</button></div>
+<div class="ctl ctl4 st" style="grid-template-columns:1fr 1fr 1.2fr 1.2fr"><button id="inf" class="on sw lv">INFO TEXT</button><button id="tsz">TEXT SIZE: SMALL</button><button id="thm">COLOUR THEME: DEFAULT</button><button id="bcl">BODY COLOUR: AS THEME</button></div>
+<h3 class="sh">Schematic</h3>
+<div class="ctl ctl4 st" style="grid-template-columns:1fr 1.3fr .9fr 1.3fr"><button id="ln" class="on sw lv">COMM LINES</button><button id="lb" class="on">BODY LABEL: NAME+TIME</button><button id="ruler" class="on">RULER: AUTO</button><button id="cmm" class="on">COMM METHOD: PREDICT</button></div>
+<h3 class="sh">Alerts</h3>
+<div class="ctl ctl4 st" style="grid-template-columns:1fr 1fr"><button id="vib" class="on sw lv">VIBRATION</button><button id="snd" class="sw lv">SOUND</button></div>
 <div class="note">Use the INFO TEXT button to show or hide the help text in each section.</div>
-<div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession, and Phobos and Deimos phases are only approximate, which changes their delays by well under a second.</div>
-<div class="note info">RULER controls the zoom ruler, a pair of crossing scales centred on your current location: AUTO shows it while you zoom or change location and then fades it out, ALWAYS keeps it on screen, and OFF hides it.</div>
-<div class="note info">UPDATE RATE sets how often the display refreshes while playing: AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
+<div class="note info">ECC correction ON models each orbit as a true ellipse, so a body moves faster and sits closer to the sun at perihelion and slower and further out at aphelion. OFF treats every orbit as a perfect circle at constant speed. Every body uses a 3D orbit with its real tilt. Moons use the same orbit model around their planet, tilted to the planet's equator (regular moons) or to the ecliptic (Luna and the distant irregular moons); Luna includes perigee precession.</div>
+<div class="note info">UPDATE RATE sets how often the body positions are recalculated and redrawn while the simulation is playing at an increased speed (rotating and zooming the schematic are not affected): AUTO adapts to the device, keeping the animation as smooth as it can without overloading slower devices, and the fixed options trade smoothness for lower load. While playing, the tables refresh at most four times a second.</div>
 <div class="note info">TIMEZONE chooses whether times are shown and typed in your device's local time or in UTC. The simulation itself always works in UTC.</div>
+<div class="note info">COMM METHOD sets how a message is drawn on the schematic. PREDICT calculates the future position of bodies as they move while the message is in flight: the message is aimed where the target will be when it arrives, and the reply returns to where the source will be, so the outward and return lines can differ and are fixed in space relative to the system. SIMPLE draws one line between the bodies wherever they are now. The delay times are unaffected.</div>
+<div class="note info">VIBRATION and SOUND mark a message being sent (two beeps), reaching its target (one beep) and the reply arriving (three beeps). They depend on your device and browser allowing them, and sound follows your media volume.</div>
 <div class="ctl" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--row);justify-content:center"><button id="rst">RESET ALL SETTINGS</button></div>
 </div>
 
-<div class="panel about"><h2>About</h2>
+<div class="panel about collapsed"><h2>About</h2>
 <div class="by">&copy; 2026 Tom Adey // Inspired by <a href="https://en.wikipedia.org/wiki/The_Expanse_(TV_series)" target="_blank" rel="noopener noreferrer">The Expanse</a></div>
 <h3>Background</h3>
 <p>This project came about as a fun way to explore our solar system and contemplate the vast distances involved by showing how much the speed of light affects communication between our planets, asteroids and moons. It was inspired by the fantastic TV show and book series by <a href="https://www.jamessacorey.com/" target="_blank" rel="noopener noreferrer">James S. A. Corey</a>, which is set a few hundred years from now when humans have colonised our local planetary system. As well as the dramatic political intrigue, explosive action sequences and compelling characters, <em>The Expanse</em> is grounded in science realism. One consequence is that, frustratingly for the characters but often to the plot's benefit, it can take a long time to find out what's happening elsewhere in the solar system, because communications can't travel faster than light.</p>
@@ -329,11 +405,23 @@ button.sw.on::before{background:var(--onT)}
 
 <script>
 // TEXT SIZE presets: add a line to make another size (name shown on the button; f = factor applied to all text). The button steps through them in order
+let vibOn=true, sndOn=false, AC=null; // alerts when a message is sent, reaches its target, and the reply arrives
+function alertTones(n){ // n beeps, rising when there are several: made with the browser's audio synthesis, so no sound files
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume();
+    const t0=AC.currentTime+.02; for(let i=0;i<n;i++){ const o=AC.createOscillator(), g=AC.createGain(), t=t0+i*.09;
+      o.type='sine'; o.frequency.value=n===1?770:660*Math.pow(1.25,i); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.14,t+.008); g.gain.setValueAtTime(.14,t+.032); g.gain.linearRampToValueAtTime(0,t+.045);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+.05); }
+  }catch(e){}
+}
+function alertFx(ph){ // ph: 1 sent, 2 reached the target, 3 reply arrived
+  if(vibOn)try{navigator.vibrate&&navigator.vibrate(ph===2?15:25);}catch(e){}
+  if(sndOn)alertTones(ph===1?2:ph===2?1:3);
+}
 const savePref=(k,v)=>{try{localStorage.setItem('commsDelay.'+k,v);}catch(e){}}; // remembered settings
 const TEXT_SIZES=[{name:'SMALL',f:1},{name:'MEDIUM',f:1.25},{name:'LARGE',f:1.5}];
-let TSI=0, TS=1; // index into TEXT_SIZES and its factor (the schematic's text is drawn with TS; the page's text follows the CSS variable --ts)
-try{const v=+localStorage.getItem('commsDelayTextSize'); if(v>=0&&v<TEXT_SIZES.length)TSI=v|0;}catch(e){}
-function applyTextSize(){TS=TEXT_SIZES[TSI].f; document.documentElement.style.setProperty('--ts',TS); try{fitStat();}catch(e){}} // (the first call runs before the page is built)
+let TSI=1, TS=1.25; // index into TEXT_SIZES and its factor (the schematic's text is drawn with TS; the page's text follows the CSS variable --ts)
+try{const sv=localStorage.getItem('commsDelayTextSize'); const v=sv===null?-1:+sv; if(v>=0&&v<TEXT_SIZES.length)TSI=v|0;}catch(e){}
+function applyTextSize(){TS=TEXT_SIZES[TSI].f; document.documentElement.style.setProperty('--ts',TS); try{fitStat();fitDist();}catch(e){} try{fitSet();}catch(e){}} // (the first call runs before the page is built)
 applyTextSize();
 // COLOUR THEMES. Each theme sets the page's colour variables (ui) and, for the reduced palettes, one colour per kind of body (kinds), used when BODY COLOUR is AS THEME.
 // DEFAULT is the original look (its bodies keep their own colours). To add a theme: add an entry here; the THEME button steps through them in order.
@@ -452,11 +540,12 @@ const toEcl=(f,v)=>[0,1,2].map(i=>v[0]*f.e1[i]+v[1]*f.e2[i]+v[2]*f.n[i]);
 const toPl=(f,v)=>[f.e1,f.e2,f.n].map(a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2]);
 const kids=s=>MOON_KEYS.filter(k=>MOONS[k].p===s);
 const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system (if any) a location belongs to
-// Moons filter: DEFAULT = major/inner moons (no distant outliers like Phoebe or Nereid); ALL; NONE. Your own moon is always shown.
-const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','iapetus','miranda','ariel','umbriel','titania','oberon','triton','proteus','charon','dysnomia','hiiaka','namaka','mk2']);
+// Moons filter: DEFAULT = the moons of the four giant planets over about 500 km in radius, plus the moons of Mars and the dwarf planets; ALL; NONE. Your own moon is always shown.
+const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','tethys','dione','iapetus','ariel','umbriel','titania','oberon','triton','charon','dysnomia','hiiaka','namaka','mk2']);
 let moonMode=0; const MM=['DEFAULT','ALL','NONE'];
 const moonShown=k=>k===origin||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
 const kidsV=s=>kids(s).filter(moonShown);
+const kidsT=s=>kidsV(s).slice().sort((a,b)=>MOONS[a].r-MOONS[b].r); // the moons in the tables: by semi-major axis, smallest first
 const sysSetV=s=>Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kidsV(s).map(k=>({[k]:MOONS[k]})));
 const SYS_NAME={earth:'EARTH–LUNA',mars:'MARTIAN',jupiter:'JOVIAN',saturn:'SATURNIAN',uranus:'URANIAN',neptune:'NEPTUNIAN',pluto:'PLUTO–CHARON',eris:'ERIS–DYSNOMIA',haumea:'HAUMEAN',makemake:'MAKEMAKE–MK2'};
 const SYS_SETS={};
@@ -568,6 +657,8 @@ function applyBodyColours(){
   for(const k in BODIES)set(BODIES[k],k); for(const k in MOONS)set(MOONS[k],k); set(SOLC,'sol');
 }
 applyBodyColours();
+const INN=['mercury','venus','earth','mars'], BLT=['apophis','eros','vesta','juno','ceres','pallas','psyche','hygiea']; // the groups of the target table (all asteroids count as the belt, matching the filter buttons)
+const gOrd=ks=>{const g=k=>k==='sol'?0:INN.includes(k)?1:BLT.includes(k)?2:3; return ks.map((k,n)=>[k,n]).sort((a,b)=>g(a[0])-g(b[0])||ORDER.indexOf(a[0])-ORDER.indexOf(b[0])||a[1]-b[1]).map(x=>x[0]);}; // the bodies in the order of the target table
 const ORDER=['sol','mercury','venus','apophis','earth','mars','eros','vesta','juno','ceres','pallas','psyche','hygiea','jupiter','saturn','uranus','neptune','pluto','haumea','makemake','eris'];
 // Show/hide groups. Modes cycle in order; Outer also has a 'jovian' mode.
 const GROUPS={
@@ -619,7 +710,7 @@ function applyEpochs(days){ // a body with a 'post' orbit (Apophis) swaps to it 
   for(const k in BODIES){const b=BODIES[k]; if(!b.post)continue; if(!b.pre){b.pre={};for(const f in b.post)b.pre[f]=b[f];}
     Object.assign(b,days>=b.post.t?b.post:b.pre);}
 }
-let commMotion=true; // COMM METHOD: BODY MOTION (the message path follows where the bodies will be when it arrives) or SIMPLE (the bodies as they are now)
+let commMotion=true; // COMM METHOD: PREDICT (the message path follows where the bodies will be when it arrives) or SIMPLE (the bodies as they are now)
 function bodyState(k,days){ // where a body is at some moment: heliocentric position h (a moon: its parent's ph plus its offset, and q, the offset in the planet's own frame)
   applyEpochs(days);
   if(k==='sol')return {h:[0,0,0],ph:null,q:null};
@@ -636,7 +727,7 @@ function commLock(){ // the message's path in space, locked in when it is sent: 
   const ms=pend?commNowMs():COMM.sentMs, key=pend?null:COMM.src+'|'+COMM.tgt+'|'+ms+'|'+rtt;
   if(key&&LKC&&LKC.key===key)return LKC.v;
   const d0=(ms-J2000)/86400000, ow=rtt/2/86400, rt=rtt/86400;
-  const v={a:bodyState(COMM.src,d0),b:bodyState(COMM.tgt,d0+ow),c:bodyState(COMM.src,d0+rt),t:bodyState(COMM.tgt,d0)}; // (t: the target at the moment of sending, to show how far it moves meanwhile)
+  const v={a:bodyState(COMM.src,d0),b:bodyState(COMM.tgt,d0+ow),c:bodyState(COMM.src,d0+rt),t:bodyState(COMM.tgt,d0),d:{a:d0,b:d0+ow,c:d0+rt}}; // (d: the three moments; t: the target at the moment of sending, to show how far it moves meanwhile)
   applyEpochs(curDays); // (back to the moment being shown)
   if(key)LKC={key,v}; return v;
 }
@@ -701,29 +792,32 @@ function compute(date,lite){
   $('ttl').textContent='Comms Delay // '+name; $('ttl').style.color=COL(origin);
   document.title='Comms Delay // '+name;
   $('hdr').innerHTML='<span>Light delay from <span style="color:'+COL(origin)+'">'+origin+'</span></span>'; // one flex item, so the heading wraps as a single line of text
-  $('clock').innerHTML=lclStr(date,19).replace('T',' ')+' '+tzName(date)+'  //  <span class="'+(playing?'st-sim':fixed?'st-fixed':'st-live')+'">'+(playing?'SIM'+(hzNow?' '+(hzNow<10?hzNow.toFixed(1):Math.round(hzNow))+' Hz':''):fixed?'FIXED':'LIVE')+'</span>';
+  $('clock').innerHTML=lclStr(date,19).replace('T',' ')+' '+tzName(date)+'  //  <span class="'+(playing?'st-sim':fixed?'st-fixed':'st-live')+'">'+(playing?'SIM'+(hzNow?' '+(hzNow<10?hzNow.toFixed(1):Math.round(hzNow))+' Hz':''):fixed?'PAUSED':'LIVE')+'</span>';
   const rts={};
   if(lite){for(const k in now.out)rts[k]=now.out[k]/C*2;} // labels on the schematic still need the round-trip times
   else{
   let t='<div class="tr h" data-row="_h"><span>TARGET</span><span>DIST</span><span>ONE-WAY</span><span>ROUND TRIP</span></div>';
   let p='<div class="tr pos h"><span>BODY</span><span>ANGLE</span><span>Δ YOU</span><span>X, Y, Z (AU)</span></div>';
   // Jovian bodies first (when you are at Jupiter or a moon), then everything else
-  const jl=!sys?[]:origin===sys?kidsV(sys):[sys,...kidsV(sys).filter(k=>k!==origin)];
+  const jl=!sys?[]:origin===sys?kidsT(sys):[sys,...kidsT(sys).filter(k=>k!==origin)];
   const rest=ORDER.filter(k=>k!==origin&&!jl.includes(k)&&shown(k));
-  [...jl,...rest].forEach((k,n)=>{
+  const addRow=k=>{
     const d=km(k), ow=d/C, up=later.out[k]>d; rts[k]=ow*2;
-    t+=`<div class="tr${jl.length&&n===jl.length?' sep':''}" data-row="${k}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} <small>${up?'▲':'▼'}</small><button class="msg" data-msg="${k}" aria-label="Send a message to ${k}"><svg width="14" height="10" viewBox="0 0 14 10"><path d="M.7.7h12.6v8.6H.7zM.7.9L7 5.6 13.3.9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button></span></div>`;
-});
-  if(sys)for(const k of kidsV(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
+    t+=`<div class="tr" data-row="${k}"><span class="nm" data-k="${k}" style="color:${COL(k)}">${k.toUpperCase()}</span><span>${fmtDist(d)}</span><span>${fmtT(ow)}</span><span class="rt" style="color:${COL(k)}">${fmtT(ow*2)} <small>${up?'▲':'▼'}</small><button class="msg" data-msg="${k}" aria-label="Send a message to ${k}"><svg width="14" height="10" viewBox="0 0 14 10"><path d="M.7.7h12.6v8.6H.7zM.7.9L7 5.6 13.3.9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button></span></div>`;
+  };
+  if(rest.includes('sol'))addRow('sol'); // the sun on its own at the top, then each group under a thin heading (a group with nothing visible has no heading)
+  [[SYS_NAME[sys]||'MOONS',jl],['INNER',rest.filter(k=>INN.includes(k))],['BELT',rest.filter(k=>BLT.includes(k))],['OUTER',rest.filter(k=>k!=='sol'&&!INN.includes(k)&&!BLT.includes(k))]].forEach(([nm,ks])=>{
+    if(!ks.length)return; t+=`<div class="tr gh" data-row="_g${nm}"><span>${nm}</span></div>`; ks.forEach(addRow); });
+  if(sys)for(const k of kidsT(sys))p+=mrow(k,P[k],MOONS[origin]&&k!==origin?sgn(wrap(P[k].th-P[origin].th)):'—');
   let first=true;
-  for(const k in BODIES){if(!shown(k))continue;p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
+  for(const k of gOrd(Object.keys(BODIES).filter(shown))){p+=row(k,P[k],k===so?'—':sgn(wrap(P[k].th-P[so].th)),!!sys&&first);first=false;}
   let o='<div class="tr orb h"><span>BODY</span><span>RADIUS</span><span>PERIOD</span><span>ECC</span><span>TILT</span><span>NODE Ω</span><span>PERI ϖ</span><span>MEAN L</span></div>';
-  if(sys)for(const k of kidsV(sys))o+=orbRow(k);
-  Object.keys(BODIES).filter(shown).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
+  if(sys)for(const k of kidsT(sys))o+=orbRow(k);
+  gOrd(Object.keys(BODIES).filter(shown)).forEach((k,i)=>{o+=orbRow(k,!!sys&&i===0);});
   o+='<!--N--><div class="note info">Radius = semi-major axis. NODE = longitude of the ascending node, PERI = longitude of perihelion and MEAN L = mean longitude at J2000 (all in degrees; the table scrolls sideways if it does not fit). R = retrograde (tilt over 90°). Tilt: planets and asteroids to the ecliptic, moons to their planet\'s equatorial plane (Luna and the distant irregular moons: to the ecliptic). All bodies use a full 3D orbit. Moon orbits are measured from their stable (Laplace) plane: the planet equator for close moons, close to the ecliptic for distant moons and Luna. Angles between moons in different groups, and the tilt of Iapetus, are approximate.</div>';
   let ph='<div class="tr phy h"><span>BODY</span><span>RADIUS / SIZE</span><span>MASS</span><span>MEAN TEMP</span></div>';
-  if(sys)for(const k of kidsV(sys))ph+=phyRow(k);
-  [...(shown('sol')?['sol']:[]),...Object.keys(BODIES).filter(shown)].forEach((k,i)=>{ph+=phyRow(k,!!sys&&i===0);});
+  if(sys)for(const k of kidsT(sys))ph+=phyRow(k);
+  [...(shown('sol')?['sol']:[]),...gOrd(Object.keys(BODIES).filter(shown))].forEach((k,i)=>{ph+=phyRow(k,!!sys&&i===0);});
   const phn='<div class="note info">Radius is the mean radius, except "eq." = equatorial radius (the gas and ice giants are flattened by their spin). Irregular bodies show their dimensions in km instead (they are drawn as spheres). Masses in kg; &lt; marks an upper limit and ~ an estimate. Mean temperature is NASA\'s whole-surface average, except * = at the 1 bar level (no solid surface), and the sun\'s is its photosphere. A dash means no figure was available from the sources used. Sources are listed under About.</div>';
   renderRows($('targets'),t); $('pos').innerHTML=p; {const [rows,note]=o.split('<!--N-->'); $('orb').innerHTML=rows; $('orbn').innerHTML=note||'';} $('phy').innerHTML=ph; $('phyn').innerHTML=phn; // only the rows are rebuilt on every update; the scrolling box stays put, so a sideways drag in progress isn't interrupted
   }
@@ -759,8 +853,8 @@ let lockRaf=0;
 let rulMode=1; // 0 hidden, 1 auto (while zooming or relocating, then fading), 2 always shown
 const RUL_F=5, RUL_BLOCKS=5, RUL={z:null,a:0,last:0,t:0,raf:0,off:0}; // off: keeps the ruler continuous when the zoom's meaning changes (a solar/local transition ends) // RUL_F: the zoom step per repeat (and the ticks per mid tick); RUL_BLOCKS: coarse blocks across the schematic
 function rulerSVG(zIn,cen){ // cen: the selected body's spot on the schematic: the two rulers cross there, with a major tick on it
-  if(rulMode===0)return '';
   const zz=(zIn===undefined?zoom:zIn)*Math.exp(RUL.off), now=performance.now(); if(RUL.z===null){RUL.z=zz;RUL.t=now;}
+  if(rulMode===0){RUL.z=zz;RUL.t=now;RUL.a=0;return '';} // (off: nothing drawn, but the ruler's zoom is still followed, so it carries on from the right place when it is turned back on)
   if(Math.abs(Math.log(zz/RUL.z))>1e-4)RUL.last=now; RUL.z=zz;
   const dt=Math.min(100,Math.max(0,now-RUL.t)); RUL.t=now;
   RUL.a=now-RUL.last<160?Math.min(1,RUL.a+dt/90):Math.max(0,RUL.a-dt/1500); // in quickly when zooming starts, out slowly once it stops
@@ -1295,13 +1389,13 @@ function draw(P,rts,so0){
     if(k===origin&&!XT&&R>0){sunCap=Math.min(sunCap,capOf(ZM,R)); if(zoom>sunCap*1.001){zoom=sunCap;setTimeout(tick,0);}} } // the selected planet, like the sun, can't be zoomed past the point where its disc is 40% of the schematic's width
   if(!CAP&&!XT)solCap=Infinity;
   const moonSel=!jov&&!!MOONS[origin]; // a moon selected while on the solar view: its cursor, label and dot take the moon's colour
-  let nestPos=null, nestR=null; // a moon selected on the solar view: where it is in the shrunk moon system; nestR: that little system's own layout (where each moon sits in it)
+  let nestPos=null, nestR=null, nestCam=null; // a moon selected on the solar view: where it is in the shrunk moon system; nestR: that little system's own layout (where each moon sits in it)
   if(!jov&&ZM>=9&&SETD[so]&&sysOf(origin)===so){ // zoomed right in on a body with a moon system: show that system, shrunk to where the local view will start, so entering it doesn't pop in
     const b0=BODIES[so], pl0=P[so], cL=camOf(basisOf({phi,az,roll}).map(v=>toPl(frame(so),v)),az), R=xtLayer('system',cL,1,{rep:true});
     if(R&&R.s&&R.zffg){
       const gRaw=Math.hypot(...pos3(so))*ZM*b0.r/(170*(Math.hypot(pl0.x,pl0.y,pl0.z||0)||1))/R.zffg, g0=Math.min(1,gRaw);
       if(!CAP&&!XT){solCap=ZM/gRaw*0.999; if(gRaw>=1&&!autoPending){autoPending=true;setTimeout(()=>{autoPending=false;if(viewMode==='solar'&&!XT&&zoom>solCap){zoom=solCap;zStop=zGid;tick();}},0);}} // the local view's own size is reached: zooming in stops here (a second gesture then enters it)
-      if(R.pos&&ZM>9)nestR={so,g0,pos:R.pos,pl:R.pl,w:Math.min(1,(ZM-9)/2)};
+      if(R.pos&&ZM>9){nestR={so,g0,pos:R.pos,pl:R.pl,w:Math.min(1,(ZM-9)/2)}; nestCam=cL;}
       if(MOONS[origin]&&R.pos&&R.pos[origin]&&ZM>9)nestPos={x:ox+g0*(R.pos[origin][0]-R.pl[0]),y:oy+g0*(R.pos[origin][1]-R.pl[1]),op:Math.min(1,(ZM-9)/2)};
       back+=`<g class="ns" opacity="${Math.min(1,(ZM-9)/2).toFixed(2)}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${g0.toFixed(5)}) translate(${(-R.pl[0]).toFixed(2)} ${(-R.pl[1]).toFixed(2)})">${R.s.replace(/DOTR/g,(1.6/g0).toFixed(1))}</g>`;
     }
@@ -1312,6 +1406,12 @@ function draw(P,rts,so0){
   if(!REP&&!CAP&&showLines&&lnF*lnC>0)for(const k in SETD){if(k===so)continue;const [x,y]=pt(k);back+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${SETD[k].col}" stroke-opacity="${(.55*lnF*lnC).toFixed(3)}" opacity="${al(k)}"/>`;}
   CPL=null; // (SUNQ, set where the far sun is drawn: its place on screen, so a comms line to the sun can end on it)
   const LK=commMotion&&COMM&&COMM.tgt?commLock():null; // the message's path, locked in (see commLock), or null when the bodies are used as they are now
+  let NL=null; // the little moon system as it was laid out at each locked moment (a moon's end of the message path sits where the moon was then, not where it is now): laid out again with the moons put back to those moments
+  if(LK&&LK.d&&nestR&&nestCam&&!CAP){ const need=[['a',COMM.src],['b',COMM.tgt],['c',COMM.src]].filter(([w,k])=>MOONS[k]&&MOONS[k].p===nestR.so);
+    if(need.length){ NL={}; const ms=Object.keys(MOONS).filter(m=>MOONS[m].p===nestR.so&&P[m]&&P[m].q), old={};
+      try{ ms.forEach(m=>old[m]=P[m].q);
+        for(const [w,k] of need){ ms.forEach(m=>{const q=bodyState(m,LK.d[w]).q; P[m].q={x:q[0],y:q[1],z:q[2]};}); const R2=xtLayer('system',nestCam,1,{rep:true}); if(R2&&R2.pos)NL[w]={pos:R2.pos,pl:R2.pl}; }
+      }catch(e){ NL=null; } finally{ for(const m in old)P[m].q=old[m]; applyEpochs(curDays); } } }
   const extPos=(k,st)=>{ // in a local view, a body outside the system (the sun, another planet or one of its moons): its direction from the planet in the local frame, put at its true distance in the 3D lens, or just past the edge of the view in the 2D one, so a comms line can run off towards it
     if(!jov||!sys||SETD[k]||(MOONS[k]&&MOONS[k].p===sys))return null;
     const m=MOONS[k], b=m?P[m.p]:P[k], c=P[sys]; if(!c||(!b&&!st))return null;
@@ -1327,7 +1427,7 @@ function draw(P,rts,so0){
       return {b:k,o:[0,0],p:pos3V(k,v)}; }
     {const xp=extPos(k,st); if(xp)return {p:xp,o:sunOff(k),x:true};}
     const m=MOONS[k]; if(!m||jov||!SETD[m.p]||!st.ph)return null; let o=[0,0];
-    if(nestR&&nestR.so===m.p&&nestR.pos[k])o=[nestR.w*nestR.g0*(nestR.pos[k][0]-nestR.pl[0]),nestR.w*nestR.g0*(nestR.pos[k][1]-nestR.pl[1])];
+    { const nl=(NL&&(st===LK.a?NL.a:st===LK.b?NL.b:st===LK.c?NL.c:null))||(nestR&&{pos:nestR.pos,pl:nestR.pl}); if(nestR&&nestR.so===m.p&&nl&&nl.pos[k])o=[nestR.w*nestR.g0*(nl.pos[k][0]-nl.pl[0]),nestR.w*nestR.g0*(nl.pos[k][1]-nl.pl[1])]; }
     return {b:m.p,o,p:pos3V(m.p,{x:st.ph[0],y:st.ph[1],z:st.ph[2]})}; };
   const backAt=back.length; // (the chosen target's line goes in here, beneath the message in flight)
   if(!REP&&(!CAP||!jov)&&COMM&&COMM.status==='TRANSMITTED'){ // the message in flight (wherever you are looking from now: it runs between the body it was sent from and its target), drawn along its comms line whatever the comms lines setting and zoom (updated between redraws by commLine)
@@ -1357,7 +1457,7 @@ function draw(P,rts,so0){
     const la=LK&&!bothExt?lkEnd(LK.a,COMM.src):null, lb=la?lkEnd(LK.b,COMM.tgt):null, lc=lb?lkEnd(LK.c,COMM.src):null;
     if(LK&&la&&lb&&lc){ // body motion: the way out runs from where the source was to where the target will be, the way back from there to where the source will be; drawn once if the two coincide on screen
       const S0=lkS(la), S1=lkS(lb), S2=lkS(lc), op=(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt), col=COL(COMM.tgt), r=n=>+n.toFixed(2);
-      const one=Math.hypot(S2[0]-S0[0],S2[1]-S0[1])<.75, L=(u,v)=>(Math.hypot(v[0]-u[0],v[1]-u[1])<1e-6||!isFinite(u[0]+u[1]+v[0]+v[1]))?'':`<line x1="${r(u[0])}" y1="${r(u[1])}" x2="${r(v[0])}" y2="${r(v[1])}" stroke="${col}" stroke-opacity=".8" opacity="${op}" pointer-events="none"/>`;
+      const one=Math.hypot(S2[0]-S0[0],S2[1]-S0[1])<.75, L=(u0,v0)=>{ const c=(Math.hypot(v0[0]-u0[0],v0[1]-u0[1])<1e-6||!isFinite(u0[0]+u0[1]+v0[0]+v0[1]))?null:clipSeg(u0[0],u0[1],v0[0],v0[1]); if(!c)return ''; return `<line x1="${r(c[0])}" y1="${r(c[1])}" x2="${r(c[2])}" y2="${r(c[3])}" stroke="${col}" stroke-opacity=".8" opacity="${op}" pointer-events="none"/>`; };
       const ln=L(S0,S1)+(one?'':L(S1,S2)); back=back.slice(0,backAt)+ln+back.slice(backAt);
     } else if(!LK&&A&&Z&&!bothExt&&(A[0]!==Z[0]||A[1]!==Z[1])){const ln=`<line x1="${A[0]}" y1="${A[1]}" x2="${Z[0]}" y2="${Z[1]}" stroke="${COL(COMM.tgt)}" stroke-opacity=".8" opacity="${(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt)}" pointer-events="none"/>`; back=back.slice(0,backAt)+ln+back.slice(backAt);}
   }
@@ -1373,6 +1473,7 @@ function draw(P,rts,so0){
     if(nestPos.op<1)items.push({k:so,x:px,y:py,dz,s:ps,ls:TS,ok:true,fx:px,fy:py,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*(1-nestPos.op),lab:nm,lo:1-nestPos.op});
     items.push({k:origin,x:nestPos.x.toFixed(1),y:nestPos.y.toFixed(1),dz,s:ps,ls:TS,ok:true,fx:nestPos.x,fy:nestPos.y,me:true,syn:true,c:lc,disc:0,r:12*ps,a:al(so)*nestPos.op,lab:nm});
   }
+  if(CAP&&!REP){const it=items.find(q=>q.k===sys); CAP.disc=it?+it.disc||0:0;} // (the transition leaves the planet's own marker to this picture when its disc is showing)
   if(!REP&&!CAP)DH=items.filter(i=>i.disc>0).map(i=>({k:i.k,x:+i.x,y:+i.y,r:i.disc})); // where the drawn discs are, so a tap anywhere on one counts as a tap on that body
   if(REP){ // stripped-down local system: just a small dot per moon (the radius is filled in by the solar view, which shrinks this picture)
     for(const i of items)if(i.k!==sys)s+=`<circle cx="${i.x}" cy="${i.y}" r="DOTR" fill="${i.c}" opacity="${i.a}"/>`;
@@ -1409,10 +1510,10 @@ function draw(P,rts,so0){
     let best=null,bestScore=Infinity;
     for(const c of cands){const sc=scoreOf(c); if(sc<bestScore){best=c;bestScore=sc;if(sc===0)break;}}
     if(!best)best=cands[0];
-    if(!CAP&&LD[i.k]){ // stickiness: a label at left/right centre, above or below stays put unless something now overlaps it; one shifted up or down prefers the centre of its own side
+    if(LD[i.k]){ // stickiness: a label at left/right centre, above or below stays put unless something now overlaps it; one shifted up or down prefers the centre of its own side (a transition picture just keeps the label where it is)
       const cur=cands.find(c=>c.key===LD[i.k].c);
       if(cur){
-        if(/^(R0|L0|A|B)$/.test(cur.key)){ if(scoreOf(cur)===0)best=cur; }
+        if(CAP)best=cur; else if(/^(R0|L0|A|B)$/.test(cur.key)){ if(scoreOf(cur)===0)best=cur; }
         else if(cur.anchor!=='middle'){ const ctr=cands.find(c=>c.key===(cur.anchor==='start'?'R0':'L0')); if(ctr&&scoreOf(ctr)===0)best=ctr; }
       }
     }
@@ -1601,7 +1702,7 @@ function runTransition(next,opt){
     let out='';
     out+=`<g transform="translate(${(Q[0]-S.pl[0]).toFixed(2)} ${(Q[1]-S.pl[1]).toFixed(2)})">${S.s}</g>`;
     const rr=12+(mk[0]-12)*ol;
-    out+=`<circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="4" fill="${col}"/><g opacity="${(1-ol).toFixed(3)}">${origin===sys?cursorSVG(Q[0],Q[1],rr,col,1):''}</g><circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="${rr.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1" opacity="${(.55*(origin===sys?ol:1)).toFixed(3)}"/>`;
+    if(!(S.disc>0))out+=`<circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="4" fill="${col}"/><g opacity="${(1-ol).toFixed(3)}">${origin===sys?cursorSVG(Q[0],Q[1],rr,col,1):''}</g><circle cx="${Q[0].toFixed(2)}" cy="${Q[1].toFixed(2)}" r="${rr.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1" opacity="${(.55*(origin===sys?ol:1)).toFixed(3)}"/>`; // (with the planet's disc showing, the solar picture already has its disc, cursor and label)
     if(window.__xtdebug)window.__xtdebug({lam,A,g,ol,Q,cS,cL,S,Lc});
     out+=rulerSVG(zm,Q); // the zoom ruler runs through the transition too
     $('map').innerHTML=out;
@@ -1761,7 +1862,7 @@ $('sc').onclick=()=>{scaleMode=scaleMode==='even'?'log':scaleMode==='log'?'linea
 $('targets').onclick=e=>{ // any part of a row picks that body (not just its name)
   const mb=e.target.closest&&e.target.closest('[data-msg]'); if(mb){openComm(mb.dataset.msg);return;} // the envelope: start a message to that target instead
   const r=e.target.closest&&e.target.closest('[data-row]'), k=r&&r.dataset.row;
-  if(!k||k==='_h'||r.dataset.leaving)return;
+  if(!k||k[0]==='_'||r.dataset.leaving)return;
   if(composing()&&!composePick(k))return; // setting up a message: the row picks its target
   keepFull(k);startTween();origin=k;tick();if(MOONS[k]&&viewMode==='solar')$('vw').onclick(); // picking a moon from the table also zooms into its local system
 };
@@ -1774,7 +1875,7 @@ $('dt').onchange=e=>{$('exp').textContent='';if(e.target.value)setFixed(parseDt(
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
   const n=+b.dataset.n, base=fixed||new Date();
   let d;
-  d=b.dataset.s==='d'?stepCal(base,n,0):stepCal(base,0,n);
+  d=b.dataset.s==='h'?new Date(base.getTime()+n*3600e3):b.dataset.s==='d'?stepCal(base,n,0):stepCal(base,0,n);
   $('exp').textContent=''; $('dt').value=lclStr(d); setFixed(d);
 });
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{origin='earth';const pd=new Date(b.dataset.d+':00Z'); /* (preset dates are UTC) */ $('dt').value=lclStr(pd);$('exp').textContent='Real: '+b.dataset.x;setFixed(pd); const sk=b.dataset.s; if(sk&&!shown(sk)){const g=Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(sk)); gIdx[g]=GROUPS[g].modes.indexOf('all'); updateVis(); gLabel(); tick();} }); // (a preset's own body is switched on if it is hidden: its group goes to ALL)
@@ -1839,6 +1940,7 @@ function openComm(k){ // the envelope beside a target: a message to it from wher
   COMM={src:origin,tgt:k,status:'PENDING',selMs:commNowMs(),sentMs:0,rtt:0,pickT:performance.now()};
   CM.armed=0; CM.cache={}; CM.logN=0; showComm();
 }
+if(window.ResizeObserver)new ResizeObserver(()=>{const g=$('cGo'), H=g.offsetHeight; if(!H)return; const W=g.querySelector('.gc').offsetWidth, sh=Math.hypot(.6*W,H/2)/(H/2); g.style.setProperty('--bw',g.offsetWidth+'px'); g.style.setProperty('--sh',sh.toFixed(3)+'px'); g.style.setProperty('--gp',(3*sh).toFixed(3)+'px'); g.style.setProperty('--sl',(1.2*W/H).toFixed(3)+'px');}).observe($('cGo')); // the chevron keeps its width while its height follows the button; its edges are offset by 1px (and the gap by 6px) measured at right angles, so the shifts along x depend on the slope; the gradient is sized to the whole button
 $('cGo').onclick=()=>{ // the big button: a message from where you are; now pick its target
   COMM={src:origin,tgt:null,status:'SELECT',selMs:commNowMs(),sentMs:0,rtt:0};
   CM.armed=0; CM.cache={}; CM.logN=0; showComm();
@@ -1897,6 +1999,14 @@ function commProg(){ // how far the message has got: fw = outward leg, bk = repl
   if(!COMM||COMM.status!=='TRANSMITTED'||!(COMM.rtt>0))return null;
   const f=Math.max(0,Math.min(1,(commNowMs()-COMM.sentMs)/1000/COMM.rtt)); return {fw:Math.min(1,f*2),bk:Math.max(0,f*2-1)};
 }
+function clipSeg(x1,y1,x2,y2){ // a line to a box well outside the schematic (a body outside a local system is drawn at its true distance: millions of pixels away, where the browser draws the line at the wrong angle); null when none of it is in the box
+  const R=1500, lo=170-R, hi=170+R, dx=x2-x1, dy=y2-y1; let t0=0, t1=1;
+  for(const [pp,qq] of [[-dx,x1-lo],[dx,hi-x1],[-dy,y1-lo],[dy,hi-y1]]){
+    if(pp===0){ if(qq<0)return null; continue; }
+    const r=qq/pp; if(pp<0){ if(r>t1)return null; if(r>t0)t0=r; } else { if(r<t0)return null; if(r<t1)t1=r; } }
+  return [x1+dx*t0,y1+dy*t0,x1+dx*t1,y1+dy*t1];
+}
+const inBox=(x,y)=>Math.abs(x-170)<=1500&&Math.abs(y-170)<=1500;
 function cpGeom(){ // where the two segments of the in-flight message go along the comms line: positions are worked out in 3D (the message moves at an even speed along the line in space), then projected with the camera of the last draw
   const p=commProg()||{fw:0,bk:0}, {A,B,oa,ob,sp,cp,zm,piv,cx,cy}=CPL, C=CPL.C||A, oc=CPL.oc||oa, f=n=>+n.toFixed(2);
   // a leg on screen runs from one end's spot (the planet's, shifted by the moon's offset in its little system) to the other's; how far along it the message is comes from the 3D positions (perspective included). Out: source to target; back: target to the source's spot at the reply (the same spot unless body motion is on)
@@ -1904,12 +2014,18 @@ function cpGeom(){ // where the two segments of the in-flight message go along t
     const S0=[cx+P0[0]+ou[0],cy+P0[1]+ou[1]], S1=[cx+P1[0]+ov[0],cy+P1[1]+ov[1]];
     return u=>{ let t=u; if(!same){const q=pjz(U[0]+(V[0]-U[0])*u,U[1]+(V[1]-U[1])*u,U[2]+(V[2]-U[2])*u,sp,cp,zm,piv); t=Math.abs(dx)>=Math.abs(dy)?(q[0]-P0[0])/dx:(q[1]-P0[1])/dy;} return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; }; };
   const out=leg(A,B,oa,ob), back=leg(B,C,ob,oc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
-  return {F:{on:p.fw>0,d:p.fw<1,x1:a[0],y1:a[1],x2:fe[0],y2:fe[1]},B:{on:p.bk>0,d:p.bk<1,x1:b[0],y1:b[1],x2:be[0],y2:be[1]}}; // d: the dot at the moving end, gone once it has arrived (it would hide the body's own dot)
+  const cl=(u,v,w)=>{ const c=w>0?clipSeg(u[0],u[1],v[0],v[1]):null; return c?{on:true,d:w<1&&inBox(v[0],v[1]),x1:f(c[0]),y1:f(c[1]),x2:f(c[2]),y2:f(c[3])}:{on:false,d:false,x1:u[0],y1:u[1],x2:v[0],y2:v[1]}; };
+  return {F:cl(a,fe,p.fw),B:cl(b,be,p.bk)}; // d: the dot at the moving end, gone once it has arrived (it would hide the body's own dot)
 }
 function commLine(){ // moves the message along its comms line in the schematic without redrawing the whole schematic
   const g=k=>document.getElementById(k); if(!CPL||!g('cpF')||!commProg())return; const q=cpGeom();
   for(const [l,d,k] of [['cpF','cpFd','F'],['cpB','cpBd','B']]){const L=g(l),D=g(d),o=q[k]; L.style.display=o.on?'':'none'; D.style.display=o.on&&o.d?'':'none'; L.setAttribute('x1',o.x1);L.setAttribute('y1',o.y1);L.setAttribute('x2',o.x2);L.setAttribute('y2',o.y2); D.setAttribute('cx',o.x2);D.setAttribute('cy',o.y2);}
 }
+function fitTx(){ // the points on the TRANSMIT button keep their size whatever the button's height: the slope of their edges, and so the sideways width of a 1px (or the gap's) border measured at right angles, follow the height
+  const b=document.querySelector('.cbtns'), t=$('cTx'), H=t&&t.offsetHeight; if(!H)return; const r=8.4*TS, sh=Math.hypot(r,H/2)/(H/2);
+  b.style.setProperty('--sh',sh.toFixed(3)+'px'); b.style.setProperty('--sl',(r/(H/2)).toFixed(3)+'px'); b.style.setProperty('--gp',(6*sh).toFixed(3)+'px');
+}
+if(window.ResizeObserver)new ResizeObserver(fitTx).observe($('cTx'));
 function commLoop(){CM.raf=0; renderComm();}
 function saveComm(){ // a message that has been sent is remembered across page loads (cleared when the section is closed)
   if(!COMM)return; // (closing the section clears it: see clearComm)
@@ -1917,12 +2033,16 @@ function saveComm(){ // a message that has been sent is remembered across page l
   if(CM.saved===v)return; CM.saved=v;
   try{if(v)localStorage.setItem('commsDelay.comm',v); else localStorage.removeItem('commsDelay.comm');}catch(e){}
 }
+function fitDist(){ // the distance between the names is shown only when there is room for it and a short line each side
+  const d=$('cDist'); if(!d||$('comm').classList.contains('idle'))return; d.classList.remove('no'); const v=$('cDv'); if(!v.textContent){d.classList.add('no');return;}
+  if(d.clientWidth<v.offsetWidth+2*(8+6)+12)d.classList.add('no');
+}
 function fitStat(){ // a long status shrinks to fit between the brackets rather than wrapping
   const t=$('cStat'), w=$('cStw'), box=$('comm'); if(!t||box.classList.contains('idle'))return;
   t.style.fontSize=''; const avail=w.parentElement.clientWidth; if(!(avail>0))return;
   const cs=getComputedStyle(w), need=t.scrollWidth+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight); if(need>avail)t.style.fontSize='calc(30px*var(--ts)*'+(avail/need*0.97).toFixed(3)+')';
 }
-addEventListener('resize',()=>fitStat());
+addEventListener('resize',()=>{fitStat();fitDist();}); if(window.ResizeObserver)new ResizeObserver(()=>fitDist()).observe($('cDist'));
 // COMM LOG: lines are typed in, very fast, and the log scrolls smoothly to a new line as soon as its first character appears
 function logSync(L){
   CM.Lcur=L; if(CM.typing)return; // (while a line is being typed, the latest lines are picked up when it finishes)
@@ -1957,7 +2077,7 @@ function renderComm(){
   const el=$('comm'); saveComm();
   { const pt=COMM&&COMM.status==='PENDING'?COMM.tgt:null; if(CM.curT!==pt){CM.curT=pt; if(typeof tick==='function')try{tick();}catch(e){}} } // the schematic's cursor on the pending target follows
   if(composing()&&!COMM.keep&&origin!==COMM.src)COMM=null; // you moved before sending: the message is dropped
-  if(!COMM){ CM.stp=null; document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=false;}); cset('cGo','text','SEND MESSAGE FROM '+origin.toUpperCase());
+  if(!COMM){ CM.stp=null; document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=false;}); cset('cGoT','text','SEND MESSAGE FROM '+origin.toUpperCase());
     if(!el.classList.contains('idle')&&!CM.hideT){ // closing: fold the section away first, then the big button takes its place
       if(el.classList.contains('collapsed'))el.classList.add('idle');
       else{ el.classList.add('collapsed'); CM.hideT=setTimeout(()=>{CM.hideT=0; if(!COMM)el.classList.add('idle'); el.classList.remove('collapsed');},300); } }
@@ -1967,6 +2087,11 @@ function renderComm(){
   const rtt=COMM.status==='PENDING'?(LASTPAIR||0):COMM.rtt;
   let st=COMM.status==='SELECT'?'SELECT TARGET':COMM.status, e=0;
   const lost=COMM.sentMs>0?!!COMM.lost:eggAt(COMM.tgt,now), LATE_FAIL=rtt*0.25+10; /* seconds a reply may be late before the attempt fails: a quarter of the round trip plus 10 s */ let late=0; // a lost message: the reply never comes, it goes late, then the attempt fails
+  { // a short vibration (where the device allows it) as the message is sent, as it reaches the target, and as the reply reaches the source: once for each, however many a fast simulation steps over in one go
+    const key=COMM.status==='TRANSMITTED'?COMM.sentMs:0;
+    if(CM.bzKey!==key){CM.bzKey=key; CM.bzPh=0;}
+    if(key&&now>=COMM.sentMs){ const ph=!COMM.lost&&now>=COMM.sentMs+rtt*1000?3:now>=COMM.sentMs+rtt*500?2:1;
+      if(ph>CM.bzPh){ CM.bzPh=ph; alertFx(ph); } } }
   if(st==='TRANSMITTED'&&now<COMM.sentMs){st='SIM ERROR';} // the simulation clock has been set to before the message was sent
   else if(st==='TRANSMITTED'){ e=Math.max(0,(now-COMM.sentMs)/1000);
     if(e>=rtt){ if(!lost){st='SUCCESS'; e=rtt;} else{ late=e-rtt; if(late>=LATE_FAIL){st='FAILED'; late=LATE_FAIL; e=rtt+LATE_FAIL;} } } }
@@ -1976,7 +2101,7 @@ function renderComm(){
   if(CM.armed&&!CM.armSt)CM.armSt=st; if(!CM.armed)CM.armSt=null;
   CM.st=st; const f=rtt>0?Math.min(1,e/rtt):0, rem=Math.max(0,rtt-e);
   // status, names, bar
-  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
+  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();fitDist();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS '+(()=>{ const d=Math.max(0,(COMM.sentMs-now)/1000), U=[['SECOND',1],['MINUTE',60],['HOUR',3600],['DAY',86400],['MONTH',2629800],['YEAR',31557600]], lim=[60,3600,86400,5184000,63115200,Infinity]; let i=lim.findIndex(l=>d<l); const n=Math.max(1,Math.round(d/U[i][1])); return n+' '+U[i][0]+(n===1?'':'S'); })()+' EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
     cset('cHint','text',h2); cset('cHint','color',isLate?'var(--fixed)':CM_COL[st]); cset('cHint','display',h2?'':'none'); }
   const md=playing?'SIM x'+(playDir<0?'-':'')+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
   cset('cHead','text',st==='TRANSMITTED'&&isLate?'REPLY OVERDUE':st); cset('cHead','color',CM_COL[st]);
@@ -1984,6 +2109,7 @@ function renderComm(){
     cset('cX','display',fl?'none':''); cset('cRing','display',fl?'':'none');
     if(fl){const C=2*Math.PI*9, h=C/2, a=Math.min(1,f*2), b=Math.max(0,Math.min(1,f*2-1)), r=$('cRf'), q=$('cRb');
       r.setAttribute('stroke',sc); r.setAttribute('stroke-dasharray',(a*h).toFixed(2)+' '+C.toFixed(2)); q.setAttribute('stroke',tc); q.setAttribute('stroke-dasharray',(b*h).toFixed(2)+' '+C.toFixed(2));} }
+  { const rt=COMM.status==='PENDING'?(LASTPAIR||0):(COMM.rtt||0), km=COMM.tgt&&rt>0?rt/2*C:0; $('cDv').textContent=km>0?fmtDist(km):''; CM.dKm=km; } // (the distance the message travels: the one-way light distance once sent, otherwise the current separation)
   cset('cSrc','text',S); cset('cSrc','color',sc); cset('cTgt','text',T); cset('cTgt','color',tc); { const nav=COMM.status!=='SELECT'&&COMM.status!=='PENDING'; cset('cSrc','cursor',nav?'pointer':''); cset('cTgt','cursor',nav&&COMM.tgt?'pointer':''); } // (once sent, tapping a name goes to that body)
   el.style.setProperty('--sc',sc); el.style.setProperty('--tc',tc);
   const fw=Math.min(1,f*2), bk=Math.max(0,Math.min(1,f*2-1));
@@ -2011,6 +2137,7 @@ function renderComm(){
   document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=st==='TRANSMITTED'||st==='SIM ERROR';}); // an envelope is always there; it is only disabled while a message is in flight
   // buttons
   cset('cTx','display',st==='PENDING'?'':'none'); cset('cBk','display',st==='PENDING'?'':'none'); const dn=DONE(st); cset('cNew','display',dn?'':'none'); cset('cNT','display',dn?'':'none'); cset('cCancel','text',CM.armed?'TAP AGAIN TO CONFIRM':dn?'CLOSE':'CANCEL'); $('cCancel').classList.toggle('red',st==='TRANSMITTED'||st==='SIM ERROR'); $('cCancel').classList.toggle('armed',!!CM.armed); $('cCancel').classList.toggle('dim',st==='PENDING');
+  $('comm').querySelector('.cbtns').classList.toggle('tx',$('cTx').style.display!=='none'); fitTx();
   $('comm').querySelector('.cbtns').classList.toggle('one',['cBk','cTx','cNew','cNT','cCancel'].filter(i=>$(i).style.display!=='none').length===1);
   // log (from the times the events fall at)
   const ts=ms=>lclStr(new Date(ms),23).slice(11), L=[]; // (no zone suffix in the log, to save space)
@@ -2041,7 +2168,19 @@ PP.forEach(b=>b.onclick=()=>playing&&playDir>0?stopPlay():startPlay(1));
 PB.forEach(b=>b.onclick=()=>playing&&playDir<0?stopPlay():startPlay(-1));
 const PM=[$('pm'),$('pm2')], PU=[$('pu'),$('pu2')];
 function setSpeed(i){durIdx=Math.max(0,Math.min(DURS.length-1,i)); PD.forEach(x=>x.textContent=DURS[durIdx][0]); renderComm(); PM.forEach(b=>b.disabled=durIdx===0); PU.forEach(b=>b.disabled=durIdx===DURS.length-1); fitHctl();}
-PD.forEach(b=>b.onclick=()=>setSpeed(durIdx+1<DURS.length?durIdx+1:0)); // tapping the speed steps up, and back to the slowest after the fastest
+// tapping the speed opens a list of every speed under it; tap one to use it
+let spdMenu=null; const closeSpd=()=>{ if(spdMenu){spdMenu.remove(); spdMenu=null;} };
+PD.forEach(b=>b.onclick=e=>{ e.stopPropagation(); const again=spdMenu&&spdMenu._b===b; closeSpd(); if(again)return;
+  const m=document.createElement('div'); m.id='spdMenu'; m._b=b;
+  DURS.forEach((d,i)=>{ const it=document.createElement('div'); it.textContent=d[0]; if(i===durIdx)it.className='cur'; it.onclick=ev=>{ev.stopPropagation(); setSpeed(i); closeSpd();}; m.append(it); });
+  document.body.append(m); spdMenu=m;
+  const r=b.getBoundingClientRect(), vh=innerHeight, mh=m.offsetHeight, below=vh-r.bottom-6, above=r.top-6;
+  const down=mh<=below||below>=above, room=down?below:above; m.style.maxHeight=Math.max(80,room)+'px';
+  const h=Math.min(mh,Math.max(80,room)); m.style.top=(down?r.bottom+3:r.top-3-h)+'px';
+  m.style.left=Math.max(6,Math.min(innerWidth-m.offsetWidth-6,r.left+r.width/2-m.offsetWidth/2))+'px';
+  const c=m.querySelector('.cur'); if(c)m.scrollTop=c.offsetTop-m.clientHeight/2+c.offsetHeight/2; });
+addEventListener('pointerdown',e=>{ if(spdMenu&&!spdMenu.contains(e.target)&&!PD.includes(e.target.closest&&e.target.closest('button')))closeSpd(); },true);
+addEventListener('keydown',e=>{ if(e.key==='Escape')closeSpd(); }); addEventListener('scroll',closeSpd,{passive:true}); addEventListener('resize',closeSpd);
 PM.forEach(b=>b.onclick=()=>setSpeed(durIdx-1)); PU.forEach(b=>b.onclick=()=>setSpeed(durIdx+1));
 // the heading bar shows as much of the speed control as fits beside the title: - speed +, else the speed alone, else only the play button
 function pinGeom(){ /* the pinned bar's shapes, from where the section's border sits and the controls' present size */
@@ -2072,6 +2211,8 @@ let pinS=false; const pinChk=()=>{const p=!matchMedia('(min-width:1000px)').matc
 if(window.MutationObserver)new MutationObserver(()=>{$('clockPin').innerHTML=$('clock').innerHTML;}).observe($('clock'),{childList:true,characterData:true,subtree:true}); $('clockPin').innerHTML=$('clock').innerHTML;
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHctl);
 setSpeed(durIdx);
+$('vib').onclick=()=>{vibOn=!vibOn;savePref('vib',vibOn?1:0);$('vib').classList.toggle('on',vibOn);if(vibOn)try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}};
+$('snd').onclick=()=>{sndOn=!sndOn;savePref('snd',sndOn?1:0);$('snd').classList.toggle('on',sndOn);if(sndOn)alertTones(1);}; // (turning it on is a tap, which is what lets the browser start audio; it beeps once to show it works)
 $('ln').onclick=()=>{showLines=!showLines;savePref('lines',showLines?1:0);$('ln').classList.toggle('on',showLines);tick();};
 const setThemeLabels=()=>{$('thm').textContent='COLOUR THEME: '+THEME_NAMES[THI]; $('thm').classList.toggle('on',THI>0); $('bcl').textContent='BODY COLOUR: '+BODY_COLOUR_MODES[BCI]; };
 const themeChanged=()=>{applyThemeUI(); applyBodyColours(); setThemeLabels(); document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;}); tick(); setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
@@ -2084,9 +2225,9 @@ $('tsz').textContent='TEXT SIZE: '+TEXT_SIZES[TSI].name;
 const setTz=u=>{TZU=u; $('tzb').textContent='TIMEZONE: '+(u?'UTC':'LOCAL'); if(!fixed||playing||document.activeElement!==$('dt'))$('dt').value=lclStr(fixed||new Date()); CM.cache={}; renderComm(); tick();};
 $('tzb').onclick=()=>{setTz(!TZU); savePref('tz',TZU?'utc':'local');};
 const RULN=['OFF','AUTO','ALWAYS'];
-$('cmm').onclick=()=>{commMotion=!commMotion;savePref('commmeth',commMotion?'motion':'simple');$('cmm').textContent='COMM METHOD: '+(commMotion?'BODY MOTION':'SIMPLE');tick();};
+$('cmm').onclick=()=>{commMotion=!commMotion;savePref('commmeth',commMotion?'motion':'simple');$('cmm').textContent='COMM METHOD: '+(commMotion?'PREDICT':'SIMPLE');$('cmm').classList.toggle('on',commMotion);tick();};
 $('ruler').onclick=()=>{rulMode=rulMode===1?2:rulMode===2?0:1;savePref('ruler',rulMode);$('ruler').textContent='RULER: '+RULN[rulMode];$('ruler').classList.toggle('on',rulMode!==0);if(rulMode===1)RUL.last=performance.now();tick();};
-$('lb').onclick=()=>{lblMode=(lblMode+1)%3;savePref('labels',lblMode);$('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode];$('lb').classList.toggle('on',lblMode!==2);tick();};
+$('lb').onclick=()=>{lblMode=(lblMode+1)%3;savePref('labels',lblMode);$('lb').textContent='BODY LABEL: '+['NAME+TIME','NAME ONLY','NONE'][lblMode];$('lb').classList.toggle('on',lblMode!==2);tick();};
 $('inf').onclick=()=>{const off=document.body.classList.toggle('noinfo');savePref('info',off?0:1);$('inf').classList.toggle('on',!off);}; // hides the notes under the tables and presets
 $('rt').onclick=()=>{rateIdx=(rateIdx+1)%RATES.length;$('rt').textContent='UPDATE RATE: '+RATES[rateIdx][0];$('rt').classList.toggle('on',rateIdx===0);};
 
@@ -2098,7 +2239,7 @@ const inFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 if(!reqFS)fsBtn.style.display='none';
 fsBtn.onclick=async()=>{
   try{ if(inFS())await exitFS.call(document); else await reqFS.call(fsEl); }
-  catch(e){fsBtn.textContent='FULLSCREEN BLOCKED';setTimeout(fsSync,2500);}
+  catch(e){fsBtn.textContent='BLOCKED';setTimeout(fsSync,2500);}
 };
 const fsSync=()=>{fsBtn.textContent='FULLSCREEN';fsBtn.classList.toggle('on',inFS());};
 document.addEventListener('fullscreenchange',fsSync);
@@ -2135,10 +2276,12 @@ document.querySelectorAll('.panel').forEach(p=>{
   const sc=g('scale'); if(sc==='even'||sc==='log'||sc==='linear'){scaleMode=sc; $('sc').textContent='SCALE: '+({even:'EQUAL',log:'LOG',linear:'TRUE'})[scaleMode];}
   if(g('lens3d')==='0'){lens3d=false; $('lens').textContent='LENS: 2D';}
   if(g('lines')==='0'){showLines=false; $('ln').classList.remove('on');}
+  if(g('vib')==='0'){vibOn=false; $('vib').classList.remove('on');}
+  if(g('snd')==='1'){sndOn=true; $('snd').classList.add('on');}
   if(g('tz')==='utc')setTz(true);
-  if(g('commmeth')==='simple'){commMotion=false; $('cmm').textContent='COMM METHOD: SIMPLE';}
+  if(g('commmeth')==='simple'){commMotion=false; $('cmm').textContent='COMM METHOD: SIMPLE'; $('cmm').classList.remove('on');}
   { const rm=g('ruler'); if(rm==='0'||rm==='2'){rulMode=+rm; $('ruler').textContent='RULER: '+RULN[rulMode]; $('ruler').classList.toggle('on',rulMode!==0);} }
-  const lb=+g('labels'); if(g('labels')!==null&&lb>=0&&lb<3){lblMode=lb; $('lb').textContent='BODY LABEL: '+['NAME & TIME','NAME ONLY','NONE'][lblMode]; $('lb').classList.toggle('on',lblMode!==2);}
+  const lb=+g('labels'); if(g('labels')!==null&&lb>=0&&lb<3){lblMode=lb; $('lb').textContent='BODY LABEL: '+['NAME+TIME','NAME ONLY','NONE'][lblMode]; $('lb').classList.toggle('on',lblMode!==2);}
 }
 { const g=k=>{try{return localStorage.getItem('commsDelay.'+k);}catch(e){return null;}};
   if(g('clog')==='1')$('lgw').classList.remove('collapsed'); // (collapsed unless the user opened it)
@@ -2181,13 +2324,20 @@ tick(); setInterval(()=>{if(!fixed)tick();},1000);
 (()=>{
   const re=/^([A-Z][A-Z ]*): (.+)$/;
   // schematic buttons and body filters only (settings buttons have labels longer than their values)
-  const fit=b=>{ const sm=b.firstElementChild; if(sm)b.style.minWidth=Math.ceil(sm.getBoundingClientRect().width+12)+'px'; /* never narrower than its label */ const t=b.textContent; if(b._ft&&b._ft.t===t&&b._ft.w===b.clientWidth){b.style.fontSize=b._ft.f+'px';return;} b.style.fontSize=''; let f=12*TS; if(b.clientWidth>0){ while(b.scrollWidth>b.clientWidth&&f>6.5*TS){f-=.5;b.style.fontSize=f+'px';} b._ft={t,f,w:b.clientWidth}; } }; // long values shrink to fit their button
-  const fix=b=>{ if(b.tagName!=='BUTTON'||b.children.length||!b.matches('.ctl3 button,.ctl5 button,[data-g],#mb'))return; const m=re.exec(b.textContent); if(!m)return;
+  const fit=b=>{ const sm=b.firstElementChild; if(sm)b.style.minWidth=Math.ceil(sm.getBoundingClientRect().width+(b.closest('.st')?7:12))+'px'; /* never narrower than its label */ const t=b.textContent; if(b._ft&&b._ft.t===t&&b._ft.w===b.clientWidth){b.style.fontSize=b._ft.f+'px';return;} b.style.fontSize=''; let f=12*TS; if(b.clientWidth>0){ while(b.scrollWidth>b.clientWidth&&f>6.5*TS){f-=.5;b.style.fontSize=f+'px';} b._ft={t,f,w:b.clientWidth}; } }; // long values shrink to fit their button
+  const fix=b=>{ if(b.tagName!=='BUTTON'||b.children.length||!b.matches('.ctl3 button,.ctl4 button,.ctl5 button,[data-g],#mb'))return; const m=re.exec(b.textContent); if(!m)return;
     b.classList.add('lv'); b.textContent=''; const l=document.createElement('small'); l.textContent=m[1]; b.append(l,m[2]); fit(b); };
   const all=()=>document.querySelectorAll('button').forEach(fix);
   const refit=()=>document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;fit(b);}); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-  all(); addEventListener('resize',()=>document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;fit(b);}));
-  new MutationObserver(ms=>{ const seen=new Set(); for(const m of ms){ const t=m.target.nodeType===1?m.target:m.target.parentElement; if(t&&t.tagName==='BUTTON'&&!seen.has(t)){seen.add(t);fix(t);} } }).observe(document.body,{childList:true,characterData:true,subtree:true});
+  // the settings' groups of four: one row if every button's text fits, otherwise two to a line
+  let fsq=0; window.fitSet=()=>{ if(fsq)return; fsq=requestAnimationFrame(()=>{ fsq=0;
+    document.querySelectorAll('.ctl4.st').forEach(g=>{ if(!g.clientWidth)return; g.classList.remove('w2');
+      const bs=[...g.children];
+      bs.forEach(b=>{ if(b.classList.contains('lv')){b._ft=null;fit(b);} });
+      const bad=bs.some(b=>{ const sm=b.firstElementChild&&b.firstElementChild.tagName==='SMALL'?b.firstElementChild:null; return b.scrollWidth>b.clientWidth+1||(sm&&sm.getBoundingClientRect().width>b.clientWidth-2)||(b.clientWidth<56*TS)||(sm&&parseFloat(b.style.fontSize||12*TS)<9*TS); });
+      if(bad){g.classList.add('w2'); bs.forEach(b=>{ if(b.classList.contains('lv')){b._ft=null;fit(b);} }); } }); }); };
+  all(); fitSet(); addEventListener('resize',()=>{document.querySelectorAll('button.lv').forEach(b=>{b._ft=null;fit(b);}); fitSet();}); if(window.ResizeObserver)document.querySelectorAll('.ctl4.st').forEach(g=>new ResizeObserver(()=>fitSet()).observe(g));
+  new MutationObserver(ms=>{ const seen=new Set(); for(const m of ms){ const t=m.target.nodeType===1?m.target:m.target.parentElement; if(t&&t.tagName==='BUTTON'&&!seen.has(t)){seen.add(t);fix(t);if(t.closest('.st'))fitSet();} } }).observe(document.body,{childList:true,characterData:true,subtree:true});
 })();
 
 // Two-column layout on wide screens: left = schematic, orbital positions, orbital data; right = targets, time control, settings, about
