@@ -90,6 +90,15 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 #comm.idle{padding:0;border-color:transparent}
 #comm.idle::before,#comm.idle::after,#comm.idle>h2,#comm.idle>.pbody{display:none}
 #comm:not(.idle)>#cGo{display:none}
+/* closing: the section speeds up as it folds (ease-in, so it ends at speed, not creeping to a stop) while its frame and heading fade, then the big button fades up out of the dark instead of popping in */
+#comm.closing>.pbody{transition-timing-function:ease-in}
+#comm.closing::before,#comm.closing::after,#comm.closing>h2,#comm.closing>.pbody{opacity:0;transition:opacity .3s ease-in,grid-template-rows .28s ease-in}
+#comm.closing>h2{transition:opacity .3s ease-in,margin .28s ease} /* (keeps the heading's own easing of its margin, so the content below still glides up as in a normal fold) */
+#comm.closing.collapsed .chead{display:none} /* no status in the heading while it closes */
+@keyframes goIn{from{opacity:0;filter:brightness(.5)}to{opacity:1;filter:none}}
+#comm.entering>#cGo{animation:goIn .34s ease-out}
+#comm.closing{transition:height .28s ease-in} /* (the section shrinks to the button's height, and the button fades in over it part-way through, in the very same place, so the swap at the end changes nothing) */
+#comm.closing>#cGo{display:block;position:absolute;top:0;left:0;margin:0;animation:goIn .2s ease-out .08s both}
 #cGo{display:block;position:relative;width:calc(100% + 6px);margin-right:-6px;padding:0;border:0;background:none;--cw:calc(14px*var(--ts));--bw:300px;--sh:1.22px;--sl:.7px;--gp:3.67px;--gf:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;color:var(--onT)}
 #cGo:active{background:none;--gf:linear-gradient(135deg,rgb(from var(--on) calc(r*.75) calc(g*.75) calc(b*.75) / calc(alpha + .25)),rgb(from var(--on) calc(r*1.25) calc(g*1.25) calc(b*1.25) / calc(alpha + .25)))} /* tapped: a lighter fill on both parts */
 #cGo .gb{display:block;position:relative;padding:10px calc(var(--cw) + var(--gp)) 10px 8px}
@@ -1100,6 +1109,17 @@ function extrapVr(S,k){
   const rs=ks.map(x=>S[x].r), amin=Math.min(...rs), amax=Math.max(...rs);
   return amax===amin?(R0+R1)/2:Math.max(0,R0+(R1-R0)*Math.log(def(k).r/amin)/Math.log(amax/amin));
 }
+// Direction of travel of body k along its real orbit (unit vector, ecliptic axes): the tangent of the ellipse where the body is, which is not the circle's tangent once eccentricity tilts it (TRUE scale draws the real ellipse)
+function orbTan(k,pl){
+  const b0=BODIES[k], e=useEcc?b0.e:0, i0=rad(b0.i||0), O=rad(b0.om||0), w=useEcc?b0.w+(b0.wd||0)*curDays:0;
+  const at=nu=>{const r=b0.r*(1-e*e)/(1+e*Math.cos(nu)), u=rad(w)+nu-O;
+    return [r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(i0)), r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(i0)), r*Math.sin(u)*Math.sin(i0)];};
+  const dist=d=>{const o=at(rad(d));return Math.hypot(o[0]-pl.x,o[1]-pl.y,o[2]-(pl.z||0));};
+  let nuP=0,bd=1e9; for(let d=0;d<360;d++){const v=dist(d); if(v<bd){bd=v;nuP=d;}}
+  for(let st=0.5;st>0.0005;st/=4){let best=nuP,bv=dist(nuP); for(let q=-4;q<=4;q++){const v=dist(nuP+q*st); if(v<bv){bv=v;best=nuP+q*st;}} nuP=best;}
+  const A=at(rad(nuP-0.01)), B=at(rad(nuP+0.01)), t=[B[0]-A[0],B[1]-A[1],B[2]-A[2]], n=Math.hypot(t[0],t[1],t[2])||1;
+  return [t[0]/n,t[1]/n,t[2]/n];
+}
 let curDays=0; // days since J2000 of the moment being drawn (the outline needs it for precessing orbits)
 function orbitPts(b,sc,cx,cy,sp,cp,vr,fr,azd,flat,ctr){ // ctr: the body's own position, if given the outline is sampled densely close to it (for the selected body, which can be zoomed right in on) // flat: drop every point onto the reference plane (z=0) // sc>0: true scale (px per AU); otherwise every point is pushed onto a ring of radius vr
   const e=useEcc?b.e:0, i=rad(b.i||0), O=rad(b.om||0), w=useEcc?b.w+(b.wd||0)*curDays:0; const pts=[]; // perigee precession (Luna) must match the body's own position calculation
@@ -1150,7 +1170,7 @@ function strokeEls(pts,attr){
   const dashed=attr.includes('stroke-dasharray');
   const pd=(a,closed)=>{
     if(isHuge(a)){ // clipped to the visible area (float32 path coordinates lose pixels out at these sizes)
-      let d='',lx=NaN,ly=NaN; const seg=(p,q)=>{const c=clipSeg(p[0],p[1],q[0],q[1]); if(!c)return; if(Math.abs(c[0]-lx)>0.05||Math.abs(c[1]-ly)>0.05)d+='M'+c[0].toFixed(1)+' '+c[1].toFixed(1); d+='L'+c[2].toFixed(1)+' '+c[3].toFixed(1); lx=c[2];ly=c[3];};
+      let d='',lx=NaN,ly=NaN; const seg=(p,q)=>{const c=clipSeg(p[0],p[1],q[0],q[1]); if(!c)return; if(!(Math.abs(c[0]-lx)<=0.05&&Math.abs(c[1]-ly)<=0.05))d+='M'+c[0].toFixed(1)+' '+c[1].toFixed(1); d+='L'+c[2].toFixed(1)+' '+c[3].toFixed(1); lx=c[2];ly=c[3];};
       for(let i=1;i<a.length;i++)if(a[i][3]&&a[i-1][3])seg(a[i-1],a[i]);
       if(closed&&a.length>1&&a.every(q=>q[3]))seg(a[a.length-1],a[0]);
       return d;
@@ -1292,12 +1312,13 @@ function draw(P,rts,so0){
     const Rq=pj(RD,0,0,sp,cp), [cr,sr]=ROLLR();
     if(Rq[3])s+=`<text transform="translate(${(cx+Rq[0]-7*cr).toFixed(1)} ${(cy+Rq[1]+7*sr).toFixed(1)}) rotate(${(-roll).toFixed(1)})" y="${(-4/UK).toFixed(2)}" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="${(8*TS/UK).toFixed(2)}" fill="${TH.dim}" opacity="${(0.8*(1-Math.abs(sp)/0.3)).toFixed(2)}">${jov?'EQUATOR':'ECLIPTIC'}</text>`;
   }
+  let FAR=null; const soLay=()=>{const o=Object.fromEntries(Object.keys(SOLb).map(k=>[k,Object.assign({},SOLb[k])])); setVr(o); return o;}; // FAR: the far orbit's mapping (3D local view, EQUAL/LOG), which a comms line to a body outside the system must go through too
   if(REP){ /* no planet orbit or sun in the stripped-down picture */ } else if(jov&&lens3d){ // 3D: the planet's real orbit round the sun, drawn solid like any other orbit but at a vastly different scale, under a camera as close as at 2000% zoom, so it
     // reads as a huge orbit that curves away into the distance; the sun is shown with it, other bodies are not
     SUNQ=null; const b0=BODIES[sys], fq=frame(sys), pl=P[sys], Q0=pj(0,0,0,sp,cp);
     // EQUAL/LOG: the solar view pushes every point of the orbit onto a sphere of the planet's ring radius (vrP, in solar px), so the far orbit is built the same way, or the two pictures would not meet at the end of a transition
     const MO=[-Q0[0],-Q0[1]]; // the sun is parallel light: its marker is placed as seen from the centre of the view (the planet when zoomed out, the selected body when zoomed in, gliding between), not the planet's centre, so the shading and the marker agree
-    const vrP=lin?0:(()=>{const o=Object.fromEntries(Object.keys(SOLb).map(k=>[k,Object.assign({},SOLb[k])])); setVr(o); return o[sys]?o[sys].vr:0;})(),
+    const lo=lin?null:soLay(), vrP=lin?0:(lo[sys]?lo[sys].vr:0),
           K=vrP>0?170/vrP:170/b0.r, mp=v=>{if(!(vrP>0))return v; const r=Math.hypot(v[0],v[1],v[2])||1; return [v[0]*vrP/r,v[1]*vrP/r,v[2]*vrP/r];};
     // true size: the orbit is drawn at radius 170 px and magnified by (its real radius in local-view px)/170, times the local zoom, so its curvature is what it would really be
     const kmax=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=(tfrom>0&&pxFinal>0&&te<1)?Math.exp(Math.log(tfrom)+(Math.log(pxFinal)-Math.log(tfrom))*te):pxFinal, ZF=Math.max(1,b0.r*pxAU/170)*ZM*(CAP&&CAP.fz||1),
@@ -1312,6 +1333,7 @@ function draw(P,rts,so0){
     const O0=mp(at(rad(nuP))); // the orbit is anchored on its point nearest the planet, so at this scale it passes exactly through it
     const co=((CAP&&CAP.coff)||[0,0,0]).map(c=>vrP>0?c*vrP/(Math.hypot(pl.x,pl.y,pl.z||0)||1):c); // (transition: the solar camera is not yet looking straight at the planet)
     for(let n=-100;n<=100;n++){const t=n/100, o=mp(at(rad(nuP+180*t*t*t))); pts.push(fpj([o[0]-O0[0]+co[0],o[1]-O0[1]+co[1],o[2]-O0[2]+co[2]]));}
+    FAR={fpj,mp,O0,co,lo};
     if(CAP){const fp=fpj(co); CAP.farPl=[fp[0],fp[1]];}
     if(CAP){CAP.zff=ZF/(CAP.fz||1); CAP.ko=K*Math.hypot(O0[0],O0[1],O0[2]); } // the transition needs the orbit's final magnification and its size at unit magnification
     sF+=strokeEls(pts,`fill="none" stroke="${origin===sys?SET[sys].col:TH.line}" stroke-opacity=".5"`);
@@ -1319,7 +1341,7 @@ function draw(P,rts,so0){
     if(sq[3]){const sr=Math.max(0.3,Math.min(3,sq[2])), sunR=lin?SUN_AU*K*ZF*sq[2]:7*sr/UK; // TRUE scale: the sun's real size at the far orbit's magnification
       sF+=sunTrue(sq[0].toFixed(1),sq[1].toFixed(1),sunR); if(!CAP)SUNQ=[sq[0],sq[1]];}
   } else if(jov){ // 2D: the planet's own path round the sun, a solid straight line through the planet along its direction of travel, 4 disc radii each way
-    const th0=rad(P[sys].th), V0=toPl(frame(sys),[-Math.sin(th0),Math.cos(th0),0]), [Vx,Vy]=azRot(V0[0],V0[1],az), L=4*169, // 169 = the discs' radius
+    const th0=rad(P[sys].th), V0=toPl(frame(sys),lin?orbTan(sys,P[sys]):[-Math.sin(th0),Math.cos(th0),0]), [Vx,Vy]=azRot(V0[0],V0[1],az), L=4*169, // 169 = the discs' radius
           a1=pj(-L*Vx,-L*Vy,-L*V0[2],sp,cp), a2=pj(L*Vx,L*Vy,L*V0[2],sp,cp);
     const gid='ol'+(CAP?'c':'n'), gc=`${origin===sys?SET[sys].col:TH.line}`; // full strength within one disc radius of the planet, fading to nothing at the ends
     sF+=`<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${(cx+a1[0]).toFixed(1)}" y1="${(cy+a1[1]).toFixed(1)}" x2="${(cx+a2[0]).toFixed(1)}" y2="${(cy+a2[1]).toFixed(1)}"><stop offset="0" stop-color="${gc}" stop-opacity="0"/><stop offset="0.375" stop-color="${gc}" stop-opacity=".5"/><stop offset="0.625" stop-color="${gc}" stop-opacity=".5"/><stop offset="1" stop-color="${gc}" stop-opacity="0"/></linearGradient></defs>`+
@@ -1420,17 +1442,53 @@ function draw(P,rts,so0){
     return [f*rx,f*ry,f*d[2]]; }; // 3D lens: at its true place (the layout's px per AU); 2D: in its direction, just past the edge
   const sunOff=k=>{ if(k!=='sol'||!lens3d||!SUNQ)return [0,0]; const xp=extPos(k); if(!xp)return [0,0]; const q=pj(xp[0],xp[1],xp[2],sp,cp); return [SUNQ[0]-(cx+q[0]),SUNQ[1]-(cy+q[1])]; }; // the sun is drawn at its own far place (seen from the selected body), so a comms line's end is shifted from the generic 3D point onto it
   const pos3V=(k,p0)=>{const [rx,ry]=azRot(p0.x,p0.y,az), f=lin&&(SETD[k].r||(jov&&k===sys))?sc:SETD[k].vr/(Math.hypot(rx,ry,p0.z||0)||1); return [f*rx,f*ry,f*(p0.z||0)];}; // (in the true scale the central planet's own drift shows too) pos3 for any position, not just the body's present one
+  let RYC=false; // (true while the 2D far-body rays work out where their near ends start)
+  const lay=lin||!jov?null:(FAR?FAR.lo:soLay()), far3=jov&&lens3d&&!lin&&FAR;
+  const solV=(k,st)=>{ // where body k (a moon: its planet) is, at the moment of state st, in the solar schematic's own layout: on its ring's sphere in EQUAL/LOG, at its true place (AU) in TRUE
+    if(k==='sol')return [0,0,0]; const m=MOONS[k], kk=m?m.p:k, hp=m?st.ph:st.h; if(!hp)return null; if(lin)return [hp[0],hp[1],hp[2]];
+    const r=Math.hypot(hp[0],hp[1],hp[2])||1, v=(lay[kk]&&lay[kk].vr)||extrapVr(lay,kk); return [hp[0]*v/r,hp[1]*v/r,hp[2]*v/r]; };
+  const farD=v=>{const a=FAR.fpj(v), b=FAR.fpj([0,0,0]); return [a[0]-b[0],a[1]-b[1]];}; // a far-orbit vector as a screen offset
+  const ext2=k=>jov&&!!sys&&!SETD[k]&&!(MOONS[k]&&MOONS[k].p===sys); // a body outside this local system
   const lkEnd=(st,k)=>{ // one end of the locked-in message path, as a point in the schematic's 3D space (plus any screen offset); x marks a body outside the local system
-    if(SETD[k]){ let v;
-      if(jov){ const c=P[sys], hp=k===sys?st.h:st.ph; if(!hp||!c)return null; const d=toPl(frame(sys),[hp[0]-c.x,hp[1]-c.y,hp[2]-c.z]), q=k===sys||!st.q?[0,0,0]:st.q; v={x:d[0]+q[0],y:d[1]+q[1],z:d[2]+q[2]}; }
+    if(SETD[k]){ let v, fo=[0,0], dr2=null, q2=[0,0,0];
+      if(jov){ const c=P[sys], hp=k===sys?st.h:st.ph; if(!hp||!c)return null; const d=toPl(frame(sys),[hp[0]-c.x,hp[1]-c.y,hp[2]-c.z]), q=k===sys||!st.q?[0,0,0]:st.q; v={x:d[0]+q[0],y:d[1]+q[1],z:d[2]+q[2]};
+        dr2=d; q2=q;
+        if(far3){ const vA=FAR.mp(hp), vN=FAR.mp([c.x,c.y,c.z]); fo=farD([vA[0]-vN[0],vA[1]-vN[1],vA[2]-vN[2]]); } } // (EQUAL/LOG 3D: the planet's own drift while the message is out, at the far orbit's scale, as the solar view shows it)
       else v={x:st.h[0],y:st.h[1],z:st.h[2]};
-      return {b:k,o:[0,0],p:pos3V(k,v)}; }
+      let pp=pos3V(k,v);
+      if(RYC&&dr2){ pp=pos3V(k,{x:q2[0],y:q2[1],z:q2[2]}); const [ax,ay]=azRot(dr2[0],dr2[1],az); pp=[pp[0]+ax*pxFinal,pp[1]+ay*pxFinal,pp[2]+dr2[2]*pxFinal]; } // 2D EQUAL/LOG: the moon sits on its ring where it was, and the planet's own drift while the message is out shows at the true px per AU (as in TRUE), so the rays start at fixed places, not on the bodies as they are now
+      return {b:k,o:fo,p:pp}; }
+    if(far3){ const vT=solV(k,st); if(vT){ const q=FAR.fpj([vT[0]-FAR.O0[0]+FAR.co[0],vT[1]-FAR.O0[1]+FAR.co[1],vT[2]-FAR.O0[2]+FAR.co[2]]); return {p:[0,0,0],o:[0,0],s:[q[0],q[1]],x:true}; } } // EQUAL/LOG 3D: a body outside the system goes through the far orbit's own mapping, so it lands where the solar view puts it
     {const xp=extPos(k,st); if(xp)return {p:xp,o:sunOff(k),x:true};}
     const m=MOONS[k]; if(!m||jov||!SETD[m.p]||!st.ph)return null; let o=[0,0];
     { const nl=(NL&&(st===LK.a?NL.a:st===LK.b?NL.b:st===LK.c?NL.c:null))||(nestR&&{pos:nestR.pos,pl:nestR.pl}); if(nestR&&nestR.so===m.p&&nl&&nl.pos[k])o=[nestR.w*nestR.g0*(nl.pos[k][0]-nl.pl[0]),nestR.w*nestR.g0*(nl.pos[k][1]-nl.pl[1])]; }
     return {b:m.p,o,p:pos3V(m.p,{x:st.ph[0],y:st.ph[1],z:st.ph[2]})}; };
+  const lkS=e=>{ if(e.s)return e.s; const q=pj(e.p[0],e.p[1],e.p[2],sp,cp); return [cx+q[0]+e.o[0],cy+q[1]+e.o[1]]; }; // a comms line end on screen (far ends carry their screen spot)
+  // 2D local view, a message between a body in this system and one outside it: the far body is "at infinity", so the comms lines are parallel rays out from the near body's spots (the way the planet's own orbit is a straight line here), fading away like it does
+  let RY=null, rayN=0; RYC=true;
+  if(!REP&&jov&&!lens3d&&COMM&&COMM.tgt&&(COMM.status==='PENDING'||COMM.status==='TRANSMITTED')&&ext2(COMM.src)!==ext2(COMM.tgt)){
+    const srcIn=!ext2(COMM.src), kIn=srcIn?COMM.src:COMM.tgt, kEx=srcIn?COMM.tgt:COMM.src;
+    if(SETD[kIn]&&(kEx==='sol'||BODIES[kEx]||MOONS[kEx])){
+      const sN=k=>bodyState(k,curDays), A=LK?LK.a:sN(COMM.src), B=LK?LK.b:sN(COMM.tgt), xa=solV(COMM.src,A), xb=solV(COMM.tgt,B);
+      let S0=null,S1=null,S2=null;
+      if(srcIn){ if(LK){const e0=lkEnd(LK.a,COMM.src), e2=lkEnd(LK.c,COMM.src); S0=e0&&lkS(e0); S2=e2&&lkS(e2);} else {const q=pt(COMM.src); S0=S2=[+q[0],+q[1]];} }
+      else { if(LK){const e1=lkEnd(LK.b,COMM.tgt); S1=e1&&lkS(e1);} else {const q=pt(COMM.tgt); S1=[+q[0],+q[1]];} }
+      if(xa&&xb&&(srcIn?(S0&&S2):S1)){
+        let v=[xb[0]-xa[0],xb[1]-xa[1],xb[2]-xa[2]]; const n=Math.hypot(v[0],v[1],v[2]);
+        if(n>0){ v=v.map(x=>(srcIn?x:-x)/n); const d=toPl(frame(sys),v), [rx,ry]=azRot(d[0],d[1],az), q=pj(rx,ry,d[2],sp,cp), q0=pj(0,0,0,sp,cp), dx=q[0]-q0[0], dy=q[1]-q0[1], dl=Math.hypot(dx,dy);
+          if(dl>1e-6)RY={srcIn,kIn,S0,S1,S2,dir:[dx/dl,dy/dl]}; }
+      }
+    }
+  }
+  RYC=false;
+  const rayLine=(S,col,so,sw)=>{ const id='cr'+(rayN++)+(CAP?'c':'n'), RL=Math.min(40000,4*169*ZM), x2=S[0]+RY.dir[0]*RL, y2=S[1]+RY.dir[1]*RL, r=n=>n.toFixed(1); // full strength within a disc radius, fading to nothing at four, as the planet's orbit line does
+    return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${r(S[0])}" y1="${r(S[1])}" x2="${r(x2)}" y2="${r(y2)}"><stop offset="0" stop-color="${col}" stop-opacity="${so}"/><stop offset=".25" stop-color="${col}" stop-opacity="${so}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><line x1="${r(S[0])}" y1="${r(S[1])}" x2="${r(x2)}" y2="${r(y2)}" stroke="url(#${id})" stroke-width="${sw}" stroke-linecap="round" pointer-events="none"/>`; };
   const backAt=back.length; // (the chosen target's line goes in here, beneath the message in flight)
-  if(!REP&&(!CAP||!jov)&&COMM&&COMM.status==='TRANSMITTED'){ // the message in flight (wherever you are looking from now: it runs between the body it was sent from and its target), drawn along its comms line whatever the comms lines setting and zoom (updated between redraws by commLine)
+  if(RY&&(!CAP||!jov)&&COMM.status==='TRANSMITTED'){ // 2D, one end outside the system: no dot, each leg's ray is simply there once the leg has begun
+    CPL={ray:true,srcIn:RY.srcIn}; const pr=commProg()||{fw:0,bk:0}, rv=rayVis(pr,RY.srcIn), SF=RY.srcIn?RY.S0:RY.S1, SB=RY.srcIn?RY.S2:RY.S1;
+    back+=`<g opacity="${al(RY.kIn)}" pointer-events="none"><g id="cpRf"${rv[0]?'':' style="display:none"'}>${rayLine(SF,COL(COMM.src),1,2.4)}</g><g id="cpRb"${rv[1]?'':' style="display:none"'}>${rayLine(SB,COL(COMM.tgt),1,2.4)}</g></g>`;
+  }
+  if(!RY&&!REP&&(!CAP||!jov)&&COMM&&COMM.status==='TRANSMITTED'){ // the message in flight (wherever you are looking from now: it runs between the body it was sent from and its target), drawn along its comms line whatever the comms lines setting and zoom (updated between redraws by commLine)
     // each end sits on its body; a moon seen in the shrunk moon system of the solar view sits at its place in that little system (otherwise on its planet)
     const ep=k=>{ if(SETD[k])return {b:k,o:[0,0]}; {const xp=extPos(k); if(xp)return {p:xp,o:sunOff(k)};} const m=MOONS[k]; if(!m||jov||!SETD[m.p])return null; let o=[0,0];
       if(nestR&&nestR.so===m.p&&nestR.pos[k])o=[nestR.w*nestR.g0*(nestR.pos[k][0]-nestR.pl[0]),nestR.w*nestR.g0*(nestR.pos[k][1]-nestR.pl[1])];
@@ -1438,7 +1496,7 @@ function draw(P,rts,so0){
     const a=LK?lkEnd(LK.a,COMM.src):ep(COMM.src), z=LK?lkEnd(LK.b,COMM.tgt):ep(COMM.tgt), c3=LK?lkEnd(LK.c,COMM.src):null;
     if(a&&z&&(!LK||c3)&&(LK?!(a.x&&z.x&&c3.x):!(a.p&&z.p))&&(LK||a.b!==z.b||a.o[0]!==z.o[0]||a.o[1]!==z.o[1])){
       const sc=COL(COMM.src), tc=COL(COMM.tgt);
-      CPL=LK?{A:a.p,B:z.p,C:c3.p,oa:a.o,ob:z.o,oc:c3.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}:{A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
+      CPL=LK?{A:a.p,B:z.p,C:c3.p,oa:a.o,ob:z.o,oc:c3.o,sa:a.s,sb:z.s,sc:c3.s,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}:{A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
       const q=cpGeom(), at=(l,d)=>`${q[l].on?'':' style="display:none"'} x1="${q[l].x1}" y1="${q[l].y1}" x2="${q[l].x2}" y2="${q[l].y2}"`, dt=d=>`${q[d].on&&q[d].d?'':' style="display:none"'} cx="${q[d].x2}" cy="${q[d].y2}"`; // drawn already at the right place, so a redraw during a gesture never shows them missing
       back+=`<g opacity="${al(z.b||a.b)}" pointer-events="none"><line id="cpF" stroke="${sc}" stroke-width="2.4" stroke-linecap="round"${at('F')}/><circle id="cpFd" r="3" fill="${sc}"${dt('F')}/><line id="cpB" stroke="${tc}" stroke-width="2.4" stroke-linecap="round"${at('B')}/><circle id="cpBd" r="3" fill="${tc}"${dt('B')}/></g>`;
     }
@@ -1451,9 +1509,9 @@ function draw(P,rts,so0){
     if(SETD[m.p]){const q=pt(m.p); return [+q[0],+q[1],6+(discs[m.p]||0)*UK];}
     return null; };
   if(!CAP&&!XT){LOCK.co=0;LOCK.tk=null;}
-  if(!REP&&(!CAP||!jov)&&COMM&&(COMM.status==='PENDING'||COMM.status==='TRANSMITTED')&&COMM.tgt){ // the chosen target's comms line, stronger than the usual (.55) lines, whatever the comms lines setting and zoom
+  if(RY&&(!CAP||!jov)){ const ls=RY.srcIn?(Math.hypot(RY.S2[0]-RY.S0[0],RY.S2[1]-RY.S0[1])<.75?[RY.S0]:[RY.S0,RY.S2]):[RY.S1]; back=back.slice(0,backAt)+`<g opacity="${al(RY.kIn)}" pointer-events="none">${ls.map(S=>rayLine(S,COL(COMM.tgt),.8,1)).join('')}</g>`+back.slice(backAt); }
+  if(!RY&&!REP&&(!CAP||!jov)&&COMM&&(COMM.status==='PENDING'||COMM.status==='TRANSMITTED')&&COMM.tgt){ // the chosen target's comms line, stronger than the usual (.55) lines, whatever the comms lines setting and zoom
     const A=ntp(COMM.src), Z=ntp(COMM.tgt), bothExt=jov&&!SETD[COMM.src]&&!SETD[COMM.tgt]; // (a line between two bodies outside this local system has no place here)
-    const lkS=e=>{const q=pj(e.p[0],e.p[1],e.p[2],sp,cp); return [cx+q[0]+e.o[0],cy+q[1]+e.o[1]];};
     const la=LK&&!bothExt?lkEnd(LK.a,COMM.src):null, lb=la?lkEnd(LK.b,COMM.tgt):null, lc=lb?lkEnd(LK.c,COMM.src):null;
     if(LK&&la&&lb&&lc){ // body motion: the way out runs from where the source was to where the target will be, the way back from there to where the source will be; drawn once if the two coincide on screen
       const S0=lkS(la), S1=lkS(lb), S2=lkS(lc), op=(kk=>SETD[kk]?al(kk):1)(MOONS[COMM.tgt]&&!SETD[COMM.tgt]?MOONS[COMM.tgt].p:COMM.tgt), col=COL(COMM.tgt), r=n=>+n.toFixed(2);
@@ -1743,7 +1801,7 @@ $('pov').onclick=()=>{
   const n=viewMode==='system'?POVS.length:3;
   goPreset(!custom?(povIdx+1)%n:[0,1,2].reduce((b,i)=>Math.abs(POVS[i][0]-phi)<Math.abs(POVS[b][0]-phi)?i:b,0)); // from a preset: the next; from a custom angle: the standard preset nearest the current ALT
 };
-// Holding SYSTEM for 1 second zooms back out to 100%; holding ANGLE for 1 second goes to the plan angle (the press then does not count as a tap)
+// Holding SYSTEM for 1 second zooms back out to 100% and to the plan angle; holding ANGLE for 1 second goes to the plan angle (the press then does not count as a tap)
 { let t=0, fired=0;
   const hold=(id,fn)=>{ const b=$(id), stop=()=>{clearTimeout(t);t=0;};
     b.addEventListener('pointerdown',()=>{stop();t=setTimeout(()=>{t=0;fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(20)}catch(_){}fn();},1000);});
@@ -1751,7 +1809,7 @@ $('pov').onclick=()=>{
     b.addEventListener('click',e=>{if(Date.now()-fired<800){e.stopImmediatePropagation();e.preventDefault();fired=0;}},true);
     b.addEventListener('contextmenu',e=>e.preventDefault());
     b.style.webkitTouchCallout='none'; b.style.userSelect='none'; b.style.webkitUserSelect='none'; };
-  hold('vw',()=>{ if(XT)return; stopFling(); zoomTo(false); });
+  hold('vw',()=>{ if(XT)return; stopFling(); zoomTo(false); goPreset(0); });
   hold('pov',()=>{ if(XT)return; stopFling(); goPreset(0); });
 }
 // Freeform rotation: drag up/down to tilt (PLAN at the top of the range, EDGE at the bottom), left/right to turn. A small wobble is still a tap.
@@ -1955,7 +2013,7 @@ function composePick(k){ // while a message is being set up, picking a body (any
 }
 function showComm(){
   const el=$('comm');
-  if(CM.hideT){clearTimeout(CM.hideT); CM.hideT=0; el.classList.remove('collapsed');}
+  if(CM.hideT){clearTimeout(CM.hideT); CM.hideT=0; el.style.height=''; el.classList.remove('collapsed','closing');}
   if(el.classList.contains('idle')||el.classList.contains('collapsed')){ // opening: unfold from the heading, as when it is tapped open
     el.classList.add('collapsed'); el.classList.remove('idle'); renderComm(); void el.offsetWidth; el.classList.remove('collapsed'); }
   else renderComm();
@@ -2010,15 +2068,19 @@ const inBox=(x,y)=>Math.abs(x-170)<=1500&&Math.abs(y-170)<=1500;
 function cpGeom(){ // where the two segments of the in-flight message go along the comms line: positions are worked out in 3D (the message moves at an even speed along the line in space), then projected with the camera of the last draw
   const p=commProg()||{fw:0,bk:0}, {A,B,oa,ob,sp,cp,zm,piv,cx,cy}=CPL, C=CPL.C||A, oc=CPL.oc||oa, f=n=>+n.toFixed(2);
   // a leg on screen runs from one end's spot (the planet's, shifted by the moon's offset in its little system) to the other's; how far along it the message is comes from the 3D positions (perspective included). Out: source to target; back: target to the source's spot at the reply (the same spot unless body motion is on)
-  const leg=(U,V,ou,ov)=>{ const P0=pjz(U[0],U[1],U[2],sp,cp,zm,piv), P1=pjz(V[0],V[1],V[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
-    const S0=[cx+P0[0]+ou[0],cy+P0[1]+ou[1]], S1=[cx+P1[0]+ov[0],cy+P1[1]+ov[1]];
+  const leg=(U,V,ou,ov,su,sv)=>{ const P0=pjz(U[0],U[1],U[2],sp,cp,zm,piv), P1=pjz(V[0],V[1],V[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
+    const S0=su||[cx+P0[0]+ou[0],cy+P0[1]+ou[1]], S1=sv||[cx+P1[0]+ov[0],cy+P1[1]+ov[1]];
+    if(su||sv)return u=>[f(S0[0]+(S1[0]-S0[0])*u),f(S0[1]+(S1[1]-S0[1])*u)]; // (an end far away on the far orbit's own mapping: the message goes evenly along the screen line)
     return u=>{ let t=u; if(!same){const q=pjz(U[0]+(V[0]-U[0])*u,U[1]+(V[1]-U[1])*u,U[2]+(V[2]-U[2])*u,sp,cp,zm,piv); t=Math.abs(dx)>=Math.abs(dy)?(q[0]-P0[0])/dx:(q[1]-P0[1])/dy;} return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; }; };
-  const out=leg(A,B,oa,ob), back=leg(B,C,ob,oc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
+  const out=leg(A,B,oa,ob,CPL.sa,CPL.sb), back=leg(B,C,ob,oc,CPL.sb,CPL.sc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
   const cl=(u,v,w)=>{ const c=w>0?clipSeg(u[0],u[1],v[0],v[1]):null; return c?{on:true,d:w<1&&inBox(v[0],v[1]),x1:f(c[0]),y1:f(c[1]),x2:f(c[2]),y2:f(c[3])}:{on:false,d:false,x1:u[0],y1:u[1],x2:v[0],y2:v[1]}; };
   return {F:cl(a,fe,p.fw),B:cl(b,be,p.bk)}; // d: the dot at the moving end, gone once it has arrived (it would hide the body's own dot)
 }
+const rayVis=(pr,srcIn)=>srcIn?[pr.fw>0,pr.bk>=1]:[pr.fw>=1,pr.bk>0]; // 2D, far body: in the source's system the outbound ray shows once the message has left and the return once the reply is in; in the target's, the outbound once it has arrived and the return once it has left
 function commLine(){ // moves the message along its comms line in the schematic without redrawing the whole schematic
-  const g=k=>document.getElementById(k); if(!CPL||!g('cpF')||!commProg())return; const q=cpGeom();
+  const g=k=>document.getElementById(k); if(!CPL||!commProg())return;
+  if(CPL.ray){ const pr=commProg(); const rv=rayVis(pr,CPL.srcIn); for(const [id,on] of [['cpRf',rv[0]],['cpRb',rv[1]]]){const e=g(id); if(e)e.style.display=on?'':'none';} return; } // (2D, far body: whole rays, shown leg by leg)
+  if(!g('cpF'))return; const q=cpGeom();
   for(const [l,d,k] of [['cpF','cpFd','F'],['cpB','cpBd','B']]){const L=g(l),D=g(d),o=q[k]; L.style.display=o.on?'':'none'; D.style.display=o.on&&o.d?'':'none'; L.setAttribute('x1',o.x1);L.setAttribute('y1',o.y1);L.setAttribute('x2',o.x2);L.setAttribute('y2',o.y2); D.setAttribute('cx',o.x2);D.setAttribute('cy',o.y2);}
 }
 function fitTx(){ // the points on the TRANSMIT button keep their size whatever the button's height: the slope of their edges, and so the sideways width of a 1px (or the gap's) border measured at right angles, follow the height
@@ -2079,8 +2141,10 @@ function renderComm(){
   if(composing()&&!COMM.keep&&origin!==COMM.src)COMM=null; // you moved before sending: the message is dropped
   if(!COMM){ CM.stp=null; document.querySelectorAll('#targets .msg').forEach(m=>{m.disabled=false;}); cset('cGoT','text','SEND MESSAGE FROM '+origin.toUpperCase());
     if(!el.classList.contains('idle')&&!CM.hideT){ // closing: fold the section away first, then the big button takes its place
-      if(el.classList.contains('collapsed'))el.classList.add('idle');
-      else{ el.classList.add('collapsed'); CM.hideT=setTimeout(()=>{CM.hideT=0; if(!COMM)el.classList.add('idle'); el.classList.remove('collapsed');},300); } }
+      const enter=()=>{el.classList.add('entering'); setTimeout(()=>el.classList.remove('entering'),400);};
+      if(el.classList.contains('collapsed')){el.classList.add('idle'); enter();}
+      else{ const H0=el.getBoundingClientRect().height; el.classList.add('collapsed','closing'); const Hb=$('cGo').offsetHeight; el.style.height=H0+'px'; void el.offsetHeight; el.style.height=Hb+'px';
+        CM.hideT=setTimeout(()=>{CM.hideT=0; el.style.height=''; if(!COMM)el.classList.add('idle'); el.classList.remove('collapsed','closing');},300); } }
     return; }
   if(el.classList.contains('idle'))return; // (shown by the big button or the envelope)
   const now=commNowMs(), S=COMM.src.toUpperCase(), T=COMM.tgt?COMM.tgt.toUpperCase():'—', sc=COL(COMM.src), tc=COMM.tgt?COL(COMM.tgt):'var(--dim)';
