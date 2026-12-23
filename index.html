@@ -97,6 +97,9 @@ h1{font:700 calc(20px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;margi
 #comm.closing.collapsed .chead{display:none} /* no status in the heading while it closes */
 @keyframes goIn{from{opacity:0;filter:brightness(.5)}to{opacity:1;filter:none}}
 #comm.entering>#cGo{animation:goIn .34s ease-out}
+@keyframes sclHint{0%,100%{filter:none}50%{filter:brightness(1.9)}}
+#nts.pulse,#sc.pulse{animation:sclHint 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#nts.pulse,#sc.pulse{animation:none}}
 #comm.closing{transition:height .28s ease-in} /* (the section shrinks to the button's height, and the button fades in over it part-way through, in the very same place, so the swap at the end changes nothing) */
 #comm.closing>#cGo{display:block;position:absolute;top:0;left:0;margin:0;animation:goIn .2s ease-out .08s both}
 #cGo{display:block;position:relative;width:calc(100% + 6px);margin-right:-6px;padding:0;border:0;background:none;--cw:calc(14px*var(--ts));--bw:300px;--sh:1.22px;--sl:.7px;--gp:3.67px;--gf:linear-gradient(135deg,rgb(from var(--on) calc(r*.6) calc(g*.6) calc(b*.6) / alpha),var(--on));font:700 calc(16px*var(--ts)) 'Rajdhani',sans-serif;letter-spacing:.2em;color:var(--onT)}
@@ -552,7 +555,8 @@ const sysOf=o=>MOONS[o]?MOONS[o].p:(kids(o).length?o:null); // which moon system
 // Moons filter: DEFAULT = the moons of the four giant planets over about 500 km in radius, plus the moons of Mars and the dwarf planets; ALL; NONE. Your own moon is always shown.
 const DEFAULT_MOONS=new Set(['luna','phobos','deimos','io','europa','ganymede','callisto','titan','rhea','tethys','dione','iapetus','ariel','umbriel','titania','oberon','triton','charon','dysnomia','hiiaka','namaka','mk2']);
 let moonMode=0; const MM=['DEFAULT','ALL','NONE'];
-const moonShown=k=>k===origin||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
+const moonShown=k=>k===origin||commKeep(k)||moonMode===1||(moonMode===0&&DEFAULT_MOONS.has(k));
+const commKeep=k=>{ try{ return !!COMM&&(k===COMM.src||k===COMM.tgt); }catch(e){return false;} }; // a message's source and target stay shown, whatever the body filters say, for as long as the message is on screen
 const kidsV=s=>kids(s).filter(moonShown);
 const kidsT=s=>kidsV(s).slice().sort((a,b)=>MOONS[a].r-MOONS[b].r); // the moons in the tables: by semi-major axis, smallest first
 const sysSetV=s=>Object.assign({[s]:{col:BODIES[s].col,vr:0}},...kidsV(s).map(k=>({[k]:MOONS[k]})));
@@ -684,7 +688,8 @@ function updateVis(){
 }
 updateVis();
 // your own body (or a moon's planet) is always shown
-const shown=k=>k==='sol'||VIS.has(k)||k===(MOONS[origin]?MOONS[origin].p:origin);
+const commKeepP=k=>{ try{ return !!COMM&&[COMM.src,COMM.tgt].some(b=>b===k||(MOONS[b]&&MOONS[b].p===k)); }catch(e){return false;} }; // (a moon in a message keeps its planet shown too)
+const shown=k=>k==='sol'||VIS.has(k)||k===(MOONS[origin]?MOONS[origin].p:origin)||commKeepP(k);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const fmtDist=km=>km<7.5e6?Math.round(km/1000)+'k km':(km/AU_KM).toFixed(2)+' AU';
 const fmtT=s=>s<60?s.toFixed(2)+' s':fmtTime(s);
@@ -1458,7 +1463,7 @@ function draw(P,rts,so0){
       let pp=pos3V(k,v);
       if(RYC&&dr2){ pp=pos3V(k,{x:q2[0],y:q2[1],z:q2[2]}); const [ax,ay]=azRot(dr2[0],dr2[1],az); pp=[pp[0]+ax*pxFinal,pp[1]+ay*pxFinal,pp[2]+dr2[2]*pxFinal]; } // 2D EQUAL/LOG: the moon sits on its ring where it was, and the planet's own drift while the message is out shows at the true px per AU (as in TRUE), so the rays start at fixed places, not on the bodies as they are now
       return {b:k,o:fo,p:pp}; }
-    if(far3){ const vT=solV(k,st); if(vT){ const q=FAR.fpj([vT[0]-FAR.O0[0]+FAR.co[0],vT[1]-FAR.O0[1]+FAR.co[1],vT[2]-FAR.O0[2]+FAR.co[2]]); return {p:[0,0,0],o:[0,0],s:[q[0],q[1]],x:true}; } } // EQUAL/LOG 3D: a body outside the system goes through the far orbit's own mapping, so it lands where the solar view puts it
+    if(far3){ const vT=solV(k,st); if(vT){ const q=FAR.fpj([vT[0]-FAR.O0[0]+FAR.co[0],vT[1]-FAR.O0[1]+FAR.co[1],vT[2]-FAR.O0[2]+FAR.co[2]]); return {p:[0,0,0],o:[0,0],s:[q[0],q[1]],d:1/(q[2]||1),x:true}; } } // EQUAL/LOG 3D: a body outside the system goes through the far orbit's own mapping, so it lands where the solar view puts it
     {const xp=extPos(k,st); if(xp)return {p:xp,o:sunOff(k),x:true};}
     const m=MOONS[k]; if(!m||jov||!SETD[m.p]||!st.ph)return null; let o=[0,0];
     { const nl=(NL&&(st===LK.a?NL.a:st===LK.b?NL.b:st===LK.c?NL.c:null))||(nestR&&{pos:nestR.pos,pl:nestR.pl}); if(nestR&&nestR.so===m.p&&nl&&nl.pos[k])o=[nestR.w*nestR.g0*(nl.pos[k][0]-nl.pl[0]),nestR.w*nestR.g0*(nl.pos[k][1]-nl.pl[1])]; }
@@ -1496,7 +1501,7 @@ function draw(P,rts,so0){
     const a=LK?lkEnd(LK.a,COMM.src):ep(COMM.src), z=LK?lkEnd(LK.b,COMM.tgt):ep(COMM.tgt), c3=LK?lkEnd(LK.c,COMM.src):null;
     if(a&&z&&(!LK||c3)&&(LK?!(a.x&&z.x&&c3.x):!(a.p&&z.p))&&(LK||a.b!==z.b||a.o[0]!==z.o[0]||a.o[1]!==z.o[1])){
       const sc=COL(COMM.src), tc=COL(COMM.tgt);
-      CPL=LK?{A:a.p,B:z.p,C:c3.p,oa:a.o,ob:z.o,oc:c3.o,sa:a.s,sb:z.s,sc:c3.s,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}:{A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
+      CPL=LK?{A:a.p,B:z.p,C:c3.p,oa:a.o,ob:z.o,oc:c3.o,sa:a.s,sb:z.s,sc:c3.s,da:a.d||1,db:z.d||1,dc:c3.d||1,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}:{A:a.p||pos3(a.b),B:z.p||pos3(z.b),oa:a.o,ob:z.o,sp,cp,zm:ZM,piv:PIV.slice(),cx,cy}; // the two ends in the schematic's 3D space and the camera, so the message is placed along the line in 3D (perspective included)
       const q=cpGeom(), at=(l,d)=>`${q[l].on?'':' style="display:none"'} x1="${q[l].x1}" y1="${q[l].y1}" x2="${q[l].x2}" y2="${q[l].y2}"`, dt=d=>`${q[d].on&&q[d].d?'':' style="display:none"'} cx="${q[d].x2}" cy="${q[d].y2}"`; // drawn already at the right place, so a redraw during a gesture never shows them missing
       back+=`<g opacity="${al(z.b||a.b)}" pointer-events="none"><line id="cpF" stroke="${sc}" stroke-width="2.4" stroke-linecap="round"${at('F')}/><circle id="cpFd" r="3" fill="${sc}"${dt('F')}/><line id="cpB" stroke="${tc}" stroke-width="2.4" stroke-linecap="round"${at('B')}/><circle id="cpBd" r="3" fill="${tc}"${dt('B')}/></g>`;
     }
@@ -1615,7 +1620,8 @@ function draw(P,rts,so0){
   $('map').innerHTML=s;
   lastLayout={jov,sys,mode:scaleMode,sc,px:jov?pxFinal:0,vr:Object.fromEntries(Object.keys(SETD).map(k=>[k,SETD[k].vr||0])),set:Object.fromEntries(orbitersD.map(k=>[k,SETD[k]]))};
   if((tween||povAnim||INTRO||focus||cursorBusy)&&!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(lastArgs)draw(...lastArgs);});
-  $('nts').textContent=lin&&useEcc?'':'NOT TO SCALE'+(lin?' (ECC OFF)':''); // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
+  { const why=[...(lin?[]:[scaleMode==='log'?'LOG':'EQUAL']),...(useEcc?[]:['ECC OFF'])]; $('nts').textContent=lin&&useEcc?'':'NOT TO SCALE'+(why.length?' ('+why.join(', ')+')':'');
+    const pu=!lin&&ZM>=10; $('nts').classList.toggle('pulse',pu); $('sc').classList.toggle('pulse',pu); } // zoomed in past about 1000% EQUAL and LOG give nothing, so the label and the SCALE button pulse as a hint to switch to TRUE // true scale only when LINEAR and ECC correction is on (otherwise orbits are circles)
   // scale indicator: LINEAR = true width of the schematic; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':(au*AU_KM>=1e4?Math.round(au*AU_KM/1000)+'k km':au*AU_KM>=10?Math.round(au*AU_KM)+' km':(au*AU_KM*1000).toFixed(au*AU_KM>=0.01?0:1)+' m'));
   {const ok_=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=lin&&sc>0?sc:(ok_?SETD[ok_].vr/SETD[ok_].r:(defR>1e-8?156/defR:1));
@@ -2068,11 +2074,11 @@ const inBox=(x,y)=>Math.abs(x-170)<=1500&&Math.abs(y-170)<=1500;
 function cpGeom(){ // where the two segments of the in-flight message go along the comms line: positions are worked out in 3D (the message moves at an even speed along the line in space), then projected with the camera of the last draw
   const p=commProg()||{fw:0,bk:0}, {A,B,oa,ob,sp,cp,zm,piv,cx,cy}=CPL, C=CPL.C||A, oc=CPL.oc||oa, f=n=>+n.toFixed(2);
   // a leg on screen runs from one end's spot (the planet's, shifted by the moon's offset in its little system) to the other's; how far along it the message is comes from the 3D positions (perspective included). Out: source to target; back: target to the source's spot at the reply (the same spot unless body motion is on)
-  const leg=(U,V,ou,ov,su,sv)=>{ const P0=pjz(U[0],U[1],U[2],sp,cp,zm,piv), P1=pjz(V[0],V[1],V[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
+  const leg=(U,V,ou,ov,su,sv,du,dv)=>{ const P0=pjz(U[0],U[1],U[2],sp,cp,zm,piv), P1=pjz(V[0],V[1],V[2],sp,cp,zm,piv), dx=P1[0]-P0[0], dy=P1[1]-P0[1], same=Math.hypot(dx,dy)<1e-6;
     const S0=su||[cx+P0[0]+ou[0],cy+P0[1]+ou[1]], S1=sv||[cx+P1[0]+ov[0],cy+P1[1]+ov[1]];
-    if(su||sv)return u=>[f(S0[0]+(S1[0]-S0[0])*u),f(S0[1]+(S1[1]-S0[1])*u)]; // (an end far away on the far orbit's own mapping: the message goes evenly along the screen line)
+    if(su||sv)return u=>{ const t=u*dv/((1-u)*du+u*dv); return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; }; // (an end far away on the far orbit's own mapping: the message goes evenly along the line in space, which perspective squeezes on screen by the two ends' depths (d = 1/scale), as in the solar view)
     return u=>{ let t=u; if(!same){const q=pjz(U[0]+(V[0]-U[0])*u,U[1]+(V[1]-U[1])*u,U[2]+(V[2]-U[2])*u,sp,cp,zm,piv); t=Math.abs(dx)>=Math.abs(dy)?(q[0]-P0[0])/dx:(q[1]-P0[1])/dy;} return [f(S0[0]+(S1[0]-S0[0])*t),f(S0[1]+(S1[1]-S0[1])*t)]; }; };
-  const out=leg(A,B,oa,ob,CPL.sa,CPL.sb), back=leg(B,C,ob,oc,CPL.sb,CPL.sc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
+  const out=leg(A,B,oa,ob,CPL.sa,CPL.sb,CPL.da,CPL.db), back=leg(B,C,ob,oc,CPL.sb,CPL.sc,CPL.db,CPL.dc), a=out(0), fe=out(p.fw), b=back(0), be=back(p.bk);
   const cl=(u,v,w)=>{ const c=w>0?clipSeg(u[0],u[1],v[0],v[1]):null; return c?{on:true,d:w<1&&inBox(v[0],v[1]),x1:f(c[0]),y1:f(c[1]),x2:f(c[2]),y2:f(c[3])}:{on:false,d:false,x1:u[0],y1:u[1],x2:v[0],y2:v[1]}; };
   return {F:cl(a,fe,p.fw),B:cl(b,be,p.bk)}; // d: the dot at the moving end, gone once it has arrived (it would hide the body's own dot)
 }
@@ -2088,6 +2094,7 @@ function fitTx(){ // the points on the TRANSMIT button keep their size whatever 
   b.style.setProperty('--sh',sh.toFixed(3)+'px'); b.style.setProperty('--sl',(r/(H/2)).toFixed(3)+'px'); b.style.setProperty('--gp',(6*sh).toFixed(3)+'px');
 }
 if(window.ResizeObserver)new ResizeObserver(fitTx).observe($('cTx'));
+const spanTxt=d=>{ const U=[['SECOND',1],['MINUTE',60],['HOUR',3600],['DAY',86400],['MONTH',2629800],['YEAR',31557600]], lim=[60,3600,86400,5184000,63115200,Infinity]; let i=lim.findIndex(l=>d<l); const n=Math.max(1,Math.round(d/U[i][1])); return n+' '+U[i][0]+(n===1?'':'S'); }; // a span of time in one rounded unit, e.g. 3 DAYS
 function commLoop(){CM.raf=0; renderComm();}
 function saveComm(){ // a message that has been sent is remembered across page loads (cleared when the section is closed)
   if(!COMM)return; // (closing the section clears it: see clearComm)
@@ -2095,6 +2102,7 @@ function saveComm(){ // a message that has been sent is remembered across page l
   if(CM.saved===v)return; CM.saved=v;
   try{if(v)localStorage.setItem('commsDelay.comm',v); else localStorage.removeItem('commsDelay.comm');}catch(e){}
 }
+
 function fitDist(){ // the distance between the names is shown only when there is room for it and a short line each side
   const d=$('cDist'); if(!d||$('comm').classList.contains('idle'))return; d.classList.remove('no'); const v=$('cDv'); if(!v.textContent){d.classList.add('no');return;}
   if(d.clientWidth<v.offsetWidth+2*(8+6)+12)d.classList.add('no');
@@ -2165,7 +2173,8 @@ function renderComm(){
   if(CM.armed&&!CM.armSt)CM.armSt=st; if(!CM.armed)CM.armSt=null;
   CM.st=st; const f=rtt>0?Math.min(1,e/rtt):0, rem=Math.max(0,rtt-e);
   // status, names, bar
-  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();fitDist();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS '+(()=>{ const d=Math.max(0,(COMM.sentMs-now)/1000), U=[['SECOND',1],['MINUTE',60],['HOUR',3600],['DAY',86400],['MONTH',2629800],['YEAR',31557600]], lim=[60,3600,86400,5184000,63115200,Infinity]; let i=lim.findIndex(l=>d<l); const n=Math.max(1,Math.round(d/U[i][1])); return n+' '+U[i][0]+(n===1?'':'S'); })()+' EARLIER THAN TRANSMIT DATE'})[st]||''; const h2=isLate?'REPLY OVERDUE':h;
+  cset('cStat','text',st); cset('cStat','color',CM_COL[st]); cset('cStw','color',CM_COL[st]); if(CM.stp!==st){CM.stp=st; const w=$('cStw'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); fitStat();fitDist();} { const h=({'SELECT TARGET':'TAP A BODY IN THE SCHEMATIC OR TABLE',PENDING:'CONFIRM TRANSMIT OR RESELECT TARGET',TRANSMITTED:f<0.5?'MESSAGE IS TRAVELLING TO TARGET':'TARGET\'S REPLY IS TRAVELLING BACK',SUCCESS:'MESSAGE AND REPLY SUCCESSFUL',FAILED:'NO REPLY FROM TARGET',CANCELLED:'ANY REPLY WILL BE IGNORED','SIM ERROR':'SIMULATION DATE IS '+spanTxt(Math.max(0,(COMM.sentMs-now)/1000))+' EARLIER THAN TRANSMIT DATE'})[st]||''; const ago=(st==='SUCCESS'||st==='FAILED'||st==='CANCELLED')&&COMM.sentMs>0&&(now-COMM.sentMs)/1000>=2*rtt?(st==='SUCCESS'?' ':', ')+spanTxt((now-COMM.sentMs)/1000)+' AGO':''; // a finished message that is long past (at least twice its round trip since it was sent) says how long ago
+  const h2=isLate?'REPLY OVERDUE':h+(h?ago:'');
     cset('cHint','text',h2); cset('cHint','color',isLate?'var(--fixed)':CM_COL[st]); cset('cHint','display',h2?'':'none'); }
   const md=playing?'SIM x'+(playDir<0?'-':'')+(DURS[durIdx][1]/1000).toLocaleString('en-US'):fixed?'SIM PAUSED':'REALTIME'; cset('cMode','text',md); cset('cMode','color',playing?'var(--amber)':fixed?'var(--fixed)':'var(--live)');
   cset('cHead','text',st==='TRANSMITTED'&&isLate?'REPLY OVERDUE':st); cset('cHead','color',CM_COL[st]);
@@ -2377,8 +2386,9 @@ document.querySelectorAll('.panel').forEach(p=>{
   }).observe(ci);
 }
 { try{ const c=JSON.parse(localStorage.getItem('commsDelay.comm')||'null'); // resume a message that was in flight
-    if(c&&c.src&&c.tgt&&BODIES[c.tgt]!==undefined&&c.sentMs>0&&c.rtt>0&&(c.status==='TRANSMITTED'||c.status==='CANCELLED')){
-      const lag=c.sentMs-Date.now(); if(lag>0){c.sentMs-=lag; if(c.cancelMs)c.cancelMs-=lag;} // saved while the clock was running ahead of real time: carry on from now
+    const okB=k=>k==='sol'||BODIES[k]!==undefined||!!MOONS[k];
+    if(c&&c.src&&c.tgt&&okB(c.tgt)&&okB(c.src)&&c.sentMs>0&&c.rtt>0&&(c.status==='TRANSMITTED'||c.status==='CANCELLED')){
+      // (the send time is restored exactly as it was, in simulated time, even if the clock is now live and the message shows as SIM ERROR or SUCCESS)
       COMM=c; CM.saved=JSON.stringify(c); $('comm').classList.remove('idle','collapsed'); }
   }catch(e){} }
 if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){INTRO={t0:performance.now(),dur:2200,phi0:0,az0:90,z0:1.5};phi=0;az=90;zoom=1.5;}
