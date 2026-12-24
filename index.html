@@ -713,6 +713,7 @@ const GIANTS=new Set(['jupiter','saturn','uranus','neptune']);
 function tempTxt(k){
   const c=k==='sol'?5772-273.15:MEAN_TEMP_C[k]; if(c===undefined)return '—';
   const f=n=>Math.round(n).toLocaleString('en-US').replace('-','−');
+  
   return f(c)+' °C ('+f(c+273.15)+' K)'+(GIANTS.has(k)?'*':'');
 }
 function phyRow(k,sep){ // size and mass, from the same figures as the call-outs
@@ -897,7 +898,8 @@ const ROLLR=()=>[Math.cos(rad(roll)),Math.sin(rad(roll))];
 let lens3d=true; const PERSP=1200;
 // Zoom: ZM scales the scene about the pivot PIV (px offsets, set in draw: the selected body slides to the centre as the zoom grows). In 3D the camera moves towards the pivot, so the
 // distance to it is PERSP/ZM and perspective grows with zoom; the third value returned is the size relative to the pivot plane, which markers and labels follow.
-const ZMAX=70000, ZHARD=1e9; // maximum zoom: 7,000,000%. A body whose real size is known (BODY_KM) can be zoomed on until its disc is 40% of the schematic (sunCap), however far that is, but never past ZHARD
+const ZMAX=70000, ZHARD=1e12; // maximum zoom: 7,000,000%. A body whose real size is known (BODY_KM) can be zoomed on until its disc is 40% of the schematic (sunCap), however far that is, but never past ZHARD (1e12: Apophis, the smallest, needs about 4e10 with all outer bodies shown)
+const zmTxt=z=>z<1000?Math.round(z*100)+'%':'×'+(z<1e5?Math.round(z).toLocaleString('en-US'):z.toExponential(1).replace('e+','e')); // zoom readout: percent up to 100,000%, then a multiplier
 const capOf=(zm,R)=>{const c=zm*68/R; return isFinite(c)?Math.max(1,c):Infinity;}; // safe zoom stop for a disc of radius R: a bad or missing size gives no stop at all
 const zTop=()=>Math.max(1,Math.min(isFinite(sunCap)?ZHARD:ZMAX,sunCap)); // the most the current body can be zoomed in
 const pivW=z=>{const u=Math.min(1,Math.max(0,Math.log(z)/Math.log(ZMAX))); return 1-Math.pow(1-u,3)/z;}; // how far the camera has moved to look straight at the selected body (the body glides to the centre over the whole zoom range, on a log scale)
@@ -1625,7 +1627,7 @@ function draw(P,rts,so0){
   // scale indicator: LINEAR = true width of the schematic; otherwise the real size of the outermost orbit
   const fmtLen=au=>au>=0.1?au.toFixed(au<10?2:1)+' AU':(au*AU_KM>=1e6?(au*AU_KM/1e6).toFixed(2)+'M km':(au*AU_KM>=1e4?Math.round(au*AU_KM/1000)+'k km':au*AU_KM>=10?Math.round(au*AU_KM)+' km':(au*AU_KM*1000).toFixed(au*AU_KM>=0.01?0:1)+' m'));
   {const ok_=orbitersD.reduce((a,k)=>(SETD[k].r>(SETD[a]?SETD[a].r:0)?k:a),''), pxAU=lin&&sc>0?sc:(ok_?SETD[ok_].vr/SETD[ok_].r:(defR>1e-8?156/defR:1));
-   $('zm').textContent=zoom>1.0005?(lens3d&&lin?'DIST '+fmtLen(PERSP/ZM/pxAU):'ZOOM '+Math.round(zoom*100)+'%'):'';}
+   $('zm').textContent=zoom>1.0005?(lens3d&&lin?'DIST '+fmtLen(PERSP/ZM/pxAU):'ZOOM '+zmTxt(zoom)):'';}
   $('ang').textContent='ALT '+Math.round(phi)+'° // AZ '+Math.round(((az%360)+360)%360)%360+'°'+(Math.abs(((roll+180)%360+360)%360-180)>0.5?' // ROLL '+Math.round(((roll%360)+360)%360)%360+'°':'');
   $('scl').textContent=!orbiters.length?'':lin?'WIDTH '+fmtLen(340/(scNew*zoom)):'OUTER RING ⌀ '+fmtLen(2*Math.max(...orbiters.map(k=>SET[k].r)));
   if(lastView!==viewMode){ // zoom in from a distance (entering a local system) or settle down from close up (returning to the solar view)
